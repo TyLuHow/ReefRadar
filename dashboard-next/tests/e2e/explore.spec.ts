@@ -23,6 +23,7 @@ interface SiteRow {
   latitude: number;
   longitude: number;
   licence: string;
+  reference_role: 'acoustic_reference' | 'location_only';
 }
 
 // tests/e2e -> tests -> dashboard-next -> repo root
@@ -81,6 +82,26 @@ test.describe('explore workspace', () => {
     const newTabLinks = inspector.locator('a[target="_blank"]');
     expect(await newTabLinks.count()).toBeGreaterThan(0);
     for (const link of await newTabLinks.all()) await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  test('renders its own header without the legacy Navbar and Footer', async ({ page }) => {
+    await openExplore(page, centred);
+    // The instrument header's "Primary" navigation is the only navigation; the legacy Footer is absent.
+    await expect(page.getByRole('navigation')).toHaveCount(1);
+    await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toHaveCount(0);
+  });
+
+  test('every contract site is a button; a location-only site says so in its name and draws dashed', async ({ page }) => {
+    await openExplore(page, centred);
+    await requireWebGL2(page);
+    const marks = page.locator('[data-mark-layer] button[data-mark]');
+    await expect(marks).toHaveCount(SITES.length);
+    const locationOnly = SITES.filter((site) => site.reference_role === 'location_only');
+    expect(locationOnly.length).toBeGreaterThan(0);
+    await expect(page.getByRole('button', { name: /, location only$/ })).toHaveCount(locationOnly.length);
+    const dashed = marks.locator('path[stroke-dasharray]');
+    await expect(dashed).toHaveCount(locationOnly.length);
   });
 
   test('A1: wheel over a mark zooms, drag from a mark pans, empty click clears', async ({ page }) => {

@@ -155,7 +155,14 @@ describe('findRawValues: planted violations', () => {
 });
 
 /** Directories and files the design-system code lives in; any that does not exist yet is skipped. */
-const SCAN_DIRS = ['src/features/ui', 'src/features/instrument', 'src/features/fixtures', 'src/app/dev'];
+const SCAN_DIRS = [
+  'src/features/ui',
+  'src/features/instrument',
+  'src/features/fixtures',
+  'src/app/dev',
+  'src/features/explore',
+  'src/app/explore',
+];
 const SCAN_FILES = [
   'src/features/charts/plot-theme.ts',
   'src/features/charts/StripPlot.tsx',

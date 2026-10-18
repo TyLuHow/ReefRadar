@@ -281,6 +281,54 @@ describe('no collision with a legacy name', () => {
   });
 });
 
+describe('workspace layout size tokens (06-01)', () => {
+  // UI-SPEC "Workspace layout": the docked panel and strip sizes the /explore grid reads. All multiples of 4.
+  const EXPECTED_SIZES: Record<string, number> = {
+    '--size-rail': 288,
+    '--size-inspector': 400,
+    '--size-inspector-narrow': 360,
+    '--size-bench': 320,
+    '--size-bench-short': 264,
+    '--size-bench-collapsed': 48,
+    '--size-atlas-header': 60,
+  };
+
+  // The surface-root block is the top-level rule that defines the base --gutter (not a direction block).
+  let surfaceRoot: Record<string, string> | undefined;
+  root.each((node) => {
+    if (node.type !== 'rule' || surfaceRoot !== undefined) return;
+    const found = declarations(node);
+    if (found['--gutter'] === '16px') surfaceRoot = found;
+  });
+
+  it('the surface-root block defines each size token with its UI-SPEC pixel value', () => {
+    expect(surfaceRoot, 'the block that defines --gutter: 16px').toBeDefined();
+    for (const [name, px] of Object.entries(EXPECTED_SIZES)) {
+      expect(surfaceRoot?.[name], name).toBe(`${px}px`);
+    }
+  });
+
+  it('every size token is a multiple of 4 px', () => {
+    for (const [name, px] of Object.entries(EXPECTED_SIZES)) {
+      expect(px % 4, name).toBe(0);
+      expect(Number.parseInt(surfaceRoot?.[name] ?? '', 10) % 4, name).toBe(0);
+    }
+  });
+
+  it('no direction block declares a --size-* token, and no rule other than the surface root does', () => {
+    for (const direction of DIRECTIONS) {
+      const sizeKeys = Object.keys(directions[direction]).filter((key) => key.startsWith('--size-'));
+      expect(sizeKeys, direction).toEqual([]);
+    }
+    const declaredIn = new Map<string, number>();
+    root.walkDecls((decl) => {
+      if (decl.prop.startsWith('--size-')) declaredIn.set(decl.prop, (declaredIn.get(decl.prop) ?? 0) + 1);
+    });
+    expect([...declaredIn.keys()].sort()).toEqual(Object.keys(EXPECTED_SIZES).sort());
+    for (const [name, count] of declaredIn) expect(count, `${name} is declared once`).toBe(1);
+  });
+});
+
 describe('scoping', () => {
   it('every style rule is scoped to an instrument surface (no legacy page can match one)', () => {
     const offenders: string[] = [];
