@@ -2,37 +2,37 @@
 gsd_state_version: 1.0
 milestone: v2
 milestone_name: Reef Soundscape Research Instrument
-current_phase: 4
-current_phase_name: Design System & Instrument Primitives
-status: executing
-stopped_at: Phase 6 context gathered
-last_updated: "2026-10-17T18:47:38.943Z"
-last_activity: 2026-10-16
-last_activity_desc: 04-15 complete (Transport in three sizes with the keyboard contract and focus kept through the loading moment, BandToggle with the computed above-limit rule and at-least-one-on, WindowStrip with unclassified and measured-energy cells only; three fixtures sections on the real ind_H1 clip)
-state_head: c95b30bcaad8fe6b1bc3883d1fbd800c9aab38d7
+current_phase: 6
+current_phase_name: Instrument Shell & Atlas
+status: planning
+stopped_at: Phase 5 complete, ready to plan Phase 6
+last_updated: "2026-10-18T20:39:45.535Z"
+last_activity: 2026-10-18
+last_activity_desc: Phase 5 verified by owner; autonomous run advancing to Phase 6 (Phase 4 verification deferred)
+state_head: 21df00fde7b728533d43920d265b297d576bd8ad
 progress:
   total_phases: 17
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 89
   completed_plans: 89
-  percent: 18
+  percent: 24
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-10-04)
+See: .planning/PROJECT.md (updated 2026-10-18)
 
 **Core value:** Every sound, label and number shown is real, traceable to its source, and honestly qualified — and a visitor can hear a real reef within seconds.
-**Current focus:** Phase 4 — Design System & Instrument Primitives
+**Current focus:** Phase 6 — Instrument Shell & Atlas
 
 ## Current Position
 
-Phase: 4 — Design System & Instrument Primitives
-Plan: Phase 5 complete (17/17) — production on reef_audio + per-window successor model, contract v2 stamps, drift MATCH (git d96c58c, 2026-10-16). Open: legacy-UI human check; Phase 5 verification. Preview: https://dashboard-next-9j34s2dnz-tyluhows-projects.vercel.app
-Status: Phase 4 complete in code; owner device checks deferred (/gsd-verify-work 4). Autonomous run continuing at Phase 5
-Last activity: 2026-10-16 — 05-17 production deploy verified
+Phase: 6 — Instrument Shell & Atlas
+Plan: Not started (Phase 4 verification deferred: /gsd-verify-work 4)
+Status: Ready to plan
+Last activity: 2026-10-18 — Phase 5 human checks passed (owner); ready to plan Phase 6
 
 Progress: [████████████████████] 20/20 plans ([██░░░░░░░░] 18%)
 
@@ -40,7 +40,7 @@ Progress: [████████████████████] 20/20 p
 
 **Velocity:**
 
-- Total plans completed: 48
+- Total plans completed: 65
 - Average duration: -
 - Total execution time: 0 hours
 
@@ -51,6 +51,7 @@ Progress: [████████████████████] 20/20 p
 | 1 | 20 | - | - |
 | 2 | 13 | - | - |
 | 3 | 15 | - | - |
+| 5 | 17 | - | - |
 
 **Recent Trend:**
 
@@ -261,5 +262,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-10-17T18:47:37.659Z
-Stopped at: Phase 6 context gathered
+Stopped at: Phase 5 complete, ready to plan Phase 6
 Resume file: .planning/phases/06-instrument-shell-atlas/06-CONTEXT.md

@@ -61,7 +61,7 @@ Decimal phases appear between their surrounding integers in numeric order. Numer
 - [x] **Phase 2: Data Contract v1** - Versioned, immutable contract with full per-site provenance and coverage flags becomes the app's only reference-data source (completed 2026-10-02)
 - [x] **Phase 3: Platform Upgrade & Stack Consolidation** - Next.js 16 / React 19, one map and chart stack, feature-module fence, monitoring, vitality layer retired (completed 2026-10-03)
 - [ ] **Phase 4: Design System & Instrument Primitives** - Light scientific-editorial tokens, CVD-safe status palette, dark spectrogram wells, accessible primitives, fixtures route
-- [ ] **Phase 5: Preprocessing Parity & Grouped Evaluation** - [Data & ML] Shared `reef_audio` library, per-window live pipeline, all-site similarity, OOD, leave-one-site-out evaluation
+- [x] **Phase 5: Preprocessing Parity & Grouped Evaluation** - [Data & ML] Shared `reef_audio` library, per-window live pipeline, all-site similarity, OOD, leave-one-site-out evaluation (completed 2026-10-18)
 - [ ] **Phase 6: Instrument Shell & Atlas** - One workspace (Atlas, Inspector, Bench) with semantic-zoom map, sound-space layout, filters, site table and URL state
 - [ ] **Phase 7: Listening Bench** - Real spectrograms, attribution, band isolation, fair A/B/C comparison and the South Sulawesi recovery ladder
 - [ ] **Phase 8: Guarded Upstream Ingestion** - [Data & ML] Budget alarm, verified MARRS timezone, MARRS audio + manifest + detections and Irma pre/post in S3
