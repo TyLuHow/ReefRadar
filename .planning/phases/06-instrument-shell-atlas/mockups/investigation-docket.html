@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investigation Docket</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Spline+Sans+Mono:wght@400;600&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--dir-ground)}
+body{--font-newsreader-italic:'Newsreader';--font-newsreader-roman:'Newsreader';--font-hanken:'Hanken Grotesk';--font-spline-mono:'Spline Sans Mono';--font-archivo-black:'Archivo Black';
+  background:var(--dir-ground);color:var(--dir-ink);font:400 16px/1.4 var(--dir-font-body);-webkit-font-smoothing:antialiased}
+a{color:var(--dir-accent);text-decoration:underline;text-underline-offset:3px}
+.data{font-family:var(--dir-font-data);font-variant-numeric:tabular-nums}
+data,tspan[data-computed]{font-variant-numeric:tabular-nums}
+.eyebrow{font:400 12px/1.3 var(--dir-font-data);text-transform:uppercase;letter-spacing:.1em}
+.small{font-size:14px}.muted{color:var(--dir-muted)}.b{font-weight:600}
+.lead{font:400 24px/1.2 var(--dir-font-display);font-style:var(--display-style)}
+.id28{font:400 28px/1.15 var(--dir-font-data);overflow-wrap:anywhere}
+.id24{font:400 24px/1.1 var(--dir-font-data)}
+.row{display:flex;align-items:center;gap:8px}
+.mk{flex:none;display:block}
+.chip{display:inline-flex;align-items:center;gap:6px;border:var(--rule-w) solid var(--dir-rule-strong);padding:2px 8px;font:400 12px/1.4 var(--dir-font-data);background:var(--dir-ground);border-radius:var(--dir-radius-control)}
+.btn{min-height:44px;padding:0 16px;border:var(--rule-w) solid var(--dir-control);background:var(--dir-ground);color:var(--dir-ink);font:600 16px var(--dir-font-body);display:inline-flex;align-items:center;gap:8px;border-radius:var(--dir-radius-control);white-space:nowrap}
+.btn.primary{background:var(--dir-control);color:var(--dir-on-control)}
+.btn.quiet{border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+.btn.icon{width:44px;padding:0;justify-content:center}
+.btn[disabled]{opacity:1;color:var(--dir-muted);border-color:var(--dir-rule-strong)}
+.tg{display:inline-flex;border:var(--rule-w) solid var(--dir-control);border-radius:var(--dir-radius-control);overflow:hidden}
+.tg span{min-height:38px;padding:0 14px;display:inline-flex;align-items:center;font:400 14px var(--dir-font-body)}
+.tg span[aria-pressed=true]{background:var(--dir-control);color:var(--dir-on-control);font-weight:600}
+.hdr{height:63px;display:flex;align-items:center;gap:32px;padding:0 var(--gutter,24px);border-bottom:3px solid var(--dir-rule-heavy);background:var(--dir-ground)}
+.wordmark{font:400 26px/1 var(--dir-font-display);font-style:var(--display-style);text-transform:var(--display-case);letter-spacing:var(--display-tracking)}
+.nav{display:flex;gap:24px;flex:1}
+.nav a{color:var(--dir-ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center;border-bottom:2px solid transparent}
+.nav a[aria-current=page]{color:var(--dir-accent);font-weight:600;border-bottom-color:var(--dir-accent)}
+.contract-chip{font:400 12px var(--dir-font-data)}
+.ws{display:grid;grid-template-columns:288px minmax(0,1fr) 400px;grid-template-rows:60px minmax(0,1fr) 320px;grid-template-areas:"rail ahead insp" "rail atlas insp" "rail bench insp";height:calc(100vh - 63px);min-height:0}
+.rail{grid-area:rail;background:var(--dir-panel);padding:20px;overflow:hidden;display:flex;flex-direction:column;gap:16px;border-right:1px solid var(--dir-rule)}
+.ahead{grid-area:ahead;display:flex;align-items:center;gap:16px;padding:0 16px;border-bottom:1px solid var(--dir-rule);flex-wrap:wrap}
+.ahead .sp{flex:1}
+.atlas{grid-area:atlas;position:relative;overflow:hidden;min-height:0}
+.atlas-svg{width:100%;height:100%;display:block}
+.grat line{stroke:var(--dir-rule);stroke-width:1}.grat line.eq{stroke:var(--dir-rule-strong)}
+.hexn{font:600 16px var(--dir-font-data);fill:var(--dir-ink)}
+.atlas .note{position:absolute;left:12px;bottom:10px;font-size:14px;color:var(--dir-muted);background:var(--dir-ground);padding:2px 6px}
+.atlas .zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px}
+.bench{grid-area:bench;border-top:1px solid var(--dir-rule);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.bench-h{min-height:48px;display:flex;align-items:center;gap:16px;padding:0 16px;border-bottom:1px solid var(--dir-rule)}
+.bench-b{flex:1;display:flex;gap:16px;padding:12px 16px;min-height:0}
+.well{background:var(--dir-well);color:var(--dir-well-ink);position:relative;display:flex;flex:1;min-width:0;min-height:0}
+.well canvas{width:100%;height:100%;display:block;image-rendering:auto}
+.well-wrap{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:4px}
+.well-row{display:flex;gap:8px;flex:1;min-height:0}
+.yax{display:flex;flex-direction:column;justify-content:space-between;font:400 12px var(--dir-font-data);color:var(--dir-muted);text-align:right;min-width:44px}
+.xax{display:flex;justify-content:space-between;font:400 12px var(--dir-font-data);color:var(--dir-muted);margin-left:52px}
+.cbar{display:flex;align-items:center;gap:8px;font:400 12px var(--dir-font-data);color:var(--dir-muted)}
+.cbar i{display:block;width:160px;height:10px}
+.insp{grid-area:insp;background:var(--dir-panel);padding:16px 20px;overflow:hidden;display:flex;flex-direction:column;gap:11px;border-left:1px solid var(--dir-rule)}
+.block{display:flex;flex-direction:column;gap:6px}
+.block.labelrule{border-top:var(--rule-w-heavy) solid var(--dir-rule-heavy);padding-top:10px}
+.frow{min-height:44px;display:flex;align-items:center;gap:10px;padding:0 8px;border:0;background:transparent;font:400 16px var(--dir-font-body);color:var(--dir-ink)}
+.frow .grow{flex:1}.frow.sel{background:var(--dir-selected)}
+.card{display:flex;flex-direction:column;gap:0}
+.card>.hd{display:flex;align-items:center;gap:8px;min-height:44px;justify-content:space-between}
+.nrow{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:40px;padding:2px 0;border-top:1px solid var(--dir-rule)}
+.nrow [data-rank]{font:600 16px var(--dir-font-data);width:24px}
+.nrow .sub{flex:1 1 auto;font-size:14px;color:var(--dir-muted)}
+dl.src{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+dl.src .wide{grid-column:1/-1}
+dl.src dt{font:400 12px var(--dir-font-data);text-transform:uppercase;letter-spacing:.1em;color:var(--dir-muted)}
+dl.src dd{font-size:16px;overflow-wrap:anywhere}
+.integrity{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:20px var(--gutter,24px);border-top:3px solid var(--dir-rule-heavy);background:var(--dir-panel)}
+.integrity h2{font:400 12px var(--dir-font-data);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+.integrity ul{list-style:none;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.integrity li::before{content:"\2013  ";color:var(--dir-muted)}
+.filters-btn{display:none}
+@media (max-width:1279px){
+  .ws{grid-template-columns:minmax(0,1fr) 360px;grid-template-areas:"ahead insp" "atlas insp" "bench insp"}
+  .rail{display:none}.filters-btn{display:inline-flex}
+}
+@media (max-width:1023px){
+  .contract-chip{display:none}
+  .ws{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 440px auto auto;grid-template-areas:"ahead" "atlas" "insp" "bench"}
+  .ahead{padding:8px 16px;min-height:60px}
+  .insp{border-left:0;border-top:1px solid var(--dir-rule);overflow:visible}
+  .bench{height:auto}.bench-b{flex-direction:column}.well{height:160px}
+  .integrity{grid-template-columns:1fr}
+}
+
+.alt{display:grid;gap:0;min-height:calc(100vh - 63px)}
+.bar{min-height:60px;display:flex;align-items:center;gap:16px;padding:8px var(--gutter,24px);border-bottom:1px solid var(--dir-rule);flex-wrap:wrap}
+.bar .sp{flex:1}
+.panel{background:var(--dir-panel);padding:20px}
+.minimap{display:block;background:var(--dir-ground);border:1px solid var(--dir-rule)}
+.plot{position:relative;flex:none}
+.plot svg{display:block}
+.axt{position:absolute;font:400 12px var(--dir-font-data);background:var(--dir-ground);padding:0 4px}
+.tray{display:flex;flex-direction:column;gap:6px;border-left:1px solid var(--dir-rule);padding:16px}
+.trow{min-height:44px;display:flex;align-items:center;gap:10px;border-top:1px solid var(--dir-rule)}
+.trow .data{font-size:13px;overflow-wrap:anywhere}
+.method{padding:12px var(--gutter,24px);font-size:14px;color:var(--dir-muted);border-top:1px solid var(--dir-rule);max-width:1040px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;padding:0 var(--gutter,24px) 24px}
+.tile{border:1px solid var(--dir-rule-strong);background:var(--dir-ground);display:flex;flex-direction:column;gap:6px;padding:8px;min-height:132px}
+.tile.chosen{outline:3px solid var(--dir-accent);outline-offset:0}
+.tile .th{height:48px;background:var(--dir-well);display:flex}
+.tile .th canvas{width:100%;height:100%;display:block}
+.tile .noclip{height:48px;border:1px dashed var(--dir-rule-strong);display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:var(--dir-muted);padding:2px 6px;line-height:1.2}
+.tile .top{display:flex;align-items:center;gap:6px}
+.tile .rk{margin-left:auto;font:400 12px var(--dir-font-data);color:var(--dir-muted)}
+.tile .rk [data-rank]{font-weight:600;color:var(--dir-ink)}
+.tile .ds{font-size:12px;color:var(--dir-muted);line-height:1.25}
+.sect{padding:16px var(--gutter,24px) 8px;display:flex;flex-direction:column;gap:4px}
+.stave{display:grid;grid-template-columns:320px minmax(0,1fr);border-top:1px solid var(--dir-rule)}
+.stave .margin{padding:16px 20px;display:flex;flex-direction:column;gap:8px;background:var(--dir-panel);border-right:1px solid var(--dir-rule)}
+.stave .wellcol{padding:12px 16px;display:flex;flex-direction:column;justify-content:center}
+.staves{position:relative}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--dir-playhead);box-shadow:0 0 0 1px var(--dir-ink);pointer-events:none}
+.playhead span{position:absolute;top:-4px;left:6px;font:600 12px var(--dir-font-data);background:var(--dir-ground);color:var(--dir-ink);padding:0 4px;box-shadow:0 0 0 1px var(--dir-ink)}
+.steps{list-style:none;counter-reset:step;display:flex;flex-direction:column;gap:12px}
+.steps li{counter-increment:step;border:1px solid var(--dir-rule-strong);background:var(--dir-ground);padding:12px 12px 12px 52px;position:relative;display:flex;flex-direction:column;gap:6px}
+.steps li::before{content:counter(step);position:absolute;left:12px;top:10px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;background:var(--dir-control);color:var(--dir-on-control);font:600 14px var(--dir-font-data);border-radius:var(--dir-radius-control)}
+.steps .url{font:400 13px/1.35 var(--dir-font-data);overflow-wrap:anywhere}
+.field{border:1px solid var(--dir-rule-strong);min-height:64px;padding:8px;color:var(--dir-muted);font-size:14px;background:var(--dir-ground)}
+@media (max-width:1023px){.stave{grid-template-columns:1fr}.stave .margin{border-right:0}.playhead{display:none}}
+</style></head>
+<body data-direction="atlas" style="--dir-ground:#ffffff;--dir-panel:#f1f2f6;--dir-panel-hover:#e7e9f0;--dir-selected:#e7e9f0;--dir-track:#e9ebf1;--dir-ink:#0d0f14;--dir-muted:#4f5563;--dir-rule:#b9bdca;--dir-rule-strong:#7c8394;--dir-rule-heavy:#0d0f14;--dir-accent:#4338ca;--dir-focus:#4338ca;--dir-control:#0d0f14;--dir-on-control:#ffffff;--dir-control-hover:#2b3040;--dir-control-pressed:#000000;--dir-well:#0b0d12;--dir-well-raised:#161a22;--dir-well-ink:#e7e9ee;--dir-well-muted:#a9b0bc;--dir-well-rule:#7a8492;--dir-focus-on-well:#a5b4fc;--dir-band:#0b0d12;--dir-on-band:#f6f3ec;--dir-on-band-muted:#b9becb;--dir-band-control-hover:#ffffff;--dir-band-control-pressed:#d9dce4;--dir-accent-block:#4338ca;--dir-on-accent-block:#ffffff;--dir-focus-on-accent:#ffffff;--dir-block-alt:#4338ca;--dir-on-block-alt:#ffffff;--dir-inverse:#ffffff;--dir-on-inverse:#0d0f14;--dir-playhead:#ffffff;--dir-scrim:rgba(13, 15, 20, 0.56);--dir-mark-outline:#0d0f14;--dir-mark-fill-unknown:#ffffff;--dir-hab-degraded:#914615;--dir-hab-restored-early:#b47f24;--dir-hab-restored-mid:#1d77ad;--dir-hab-healthy:#124068;--dir-hab-unknown:#85888d;--dir-font-display:var(--font-newsreader-italic, Georgia), Georgia, serif;--dir-font-body:var(--font-hanken, system-ui), system-ui, sans-serif;--dir-font-data:var(--font-spline-mono, ui-monospace), ui-monospace, monospace;--dir-font-numeral:var(--font-newsreader-roman, Georgia), Georgia, serif;--display-style:italic;--display-case:none;--display-tracking:-0.025em;--display-leading:0.95;--dir-radius-surface:0;--dir-radius-control:0;--rule-w:1px;--rule-w-heavy:3px;--focus-w:2px;--mark-outline-w:1px;--space-block:32px;--max-blocks:1;--dir-gutter-wide:48px;--dir-display-xl:clamp(3.5rem, 9vw, 8rem);--dir-display-l:clamp(2.75rem, 7vw, 6.5rem);--dir-display-m:clamp(2.25rem, 5vw, 4rem);--dir-numeral:clamp(5.5rem, 12vw, 10.5rem)">
+<header class="hdr"><span class="wordmark">ReefRadar</span><nav class="nav" aria-label="Primary"><a href="#">Listen</a><a href="#" aria-current="page">Explore</a><a href="#">Analyze</a><a href="#">Methods</a></nav>
+  <span class="contract-chip chip">Contract v<data value="2" data-computed="contract_version">2</data> &middot; <data value="54" data-computed="sites_total">54</data> sites</span></header>
+<main class="alt" style="grid-template-columns:420px minmax(0,1fr)">
+  <aside class="panel" aria-label="Docket" style="display:flex;flex-direction:column;gap:14px;border-right:1px solid var(--dir-rule)">
+    <div><span class="eyebrow">Investigation</span><h1 class="lead">South Sulawesi, one site and its neighbours</h1>
+      <p class="small muted">Each step is a sentence and a frozen workspace link. Choosing a step restores that state on the right.</p></div>
+    <ol class="steps"><li><span>The South Sulawesi, Indonesia cluster: <data value="21" data-computed="region_count:South Sulawesi">21</data> sites shown as one hexagon on the map.</span><a class="url" href="#">/explore/?cluster=south-sulawesi&amp;cv=<data value="2" data-computed="contract_version">2</data></a><span class="row small muted"><span class="chip">Made with contract v<data value="2" data-computed="contract_version">2</data></span></span></li><li><span>One site, ind_H1: reference label Healthy (H), assigned by MARRS research team (Williams, Jones et al. 2025).</span><a class="url" href="#">/explore/?site=ind_H1&amp;cv=<data value="2" data-computed="contract_version">2</data></a><span class="row small muted"><span class="chip">Made with contract v<data value="2" data-computed="contract_version">2</data></span></span></li><li><span>The same site in the By sound layout; the Inspector lists its <data value="5" data-computed="nearest_n">5</data> nearest sites by rank.</span><a class="url" href="#">/explore/?lens=sound&amp;site=ind_H1&amp;cv=<data value="2" data-computed="contract_version">2</data></a><span class="row small muted"><span class="chip">Made with contract v<data value="2" data-computed="contract_version">2</data></span></span></li></ol>
+    <div class="block"><span class="eyebrow">Add a step from the current state</span><div class="field">Note for this step</div><button class="btn primary" style="align-self:flex-start">Add step</button></div>
+    <p class="small b">Saved in this browser only; nothing is uploaded.</p>
+  </aside>
+  <div style="display:flex;flex-direction:column;min-width:0">
+    <div class="bar"><span class="b"><data value="54" data-computed="sites_total">54</data> sites</span>
+      <div class="tg" role="group" aria-label="View"><span aria-pressed="true">Map</span><span aria-pressed="false">Table</span></div>
+      <div class="tg" role="group" aria-label="Layout"><span aria-pressed="true">By place</span><span aria-pressed="false">By sound</span></div>
+      <span class="sp"></span><span class="small muted">The first step is restored on the map</span></div>
+    <div style="position:relative;flex:1;min-height:520px"><svg class="atlas-svg" viewBox="0 0 1000 520" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Clusters on the map">
+      <rect width="1000" height="520" fill="var(--dir-ground)"/>
+      <g class="grat"><line x1="-18.6" y1="0" x2="-18.6" y2="520" /><line x1="69.1" y1="0" x2="69.1" y2="520" /><line x1="156.9" y1="0" x2="156.9" y2="520" /><line x1="244.7" y1="0" x2="244.7" y2="520" /><line x1="332.5" y1="0" x2="332.5" y2="520" /><line x1="420.3" y1="0" x2="420.3" y2="520" /><line x1="508.1" y1="0" x2="508.1" y2="520" /><line x1="595.9" y1="0" x2="595.9" y2="520" /><line x1="683.7" y1="0" x2="683.7" y2="520" /><line x1="771.5" y1="0" x2="771.5" y2="520" /><line x1="859.2" y1="0" x2="859.2" y2="520" /><line x1="947.0" y1="0" x2="947.0" y2="520" /><line x1="1034.8" y1="0" x2="1034.8" y2="520" /><line x1="0" y1="534.7" x2="1000" y2="534.7" class=""/><line x1="0" y1="446.9" x2="1000" y2="446.9" class=""/><line x1="0" y1="359.1" x2="1000" y2="359.1" class=""/><line x1="0" y1="271.4" x2="1000" y2="271.4" class="eq"/><line x1="0" y1="183.6" x2="1000" y2="183.6" class=""/><line x1="0" y1="95.8" x2="1000" y2="95.8" class=""/><line x1="0" y1="8.0" x2="1000" y2="8.0" class=""/></g>
+      <line x1="242.5" y1="226.3" x2="251.1" y2="217.8" stroke="var(--dir-ink)" stroke-width="1"/><path d="M248.1 217.8h6M251.1 214.8v6" stroke="var(--dir-ink)" stroke-width="1"/><line x1="278.0" y1="191.1" x2="269.4" y2="199.6" stroke="var(--dir-ink)" stroke-width="1"/><path d="M266.4 199.6h6M269.4 196.6v6" stroke="var(--dir-ink)" stroke-width="1"/><g class="hex" data-cluster="caribbean-coast">
+    <polygon points="264.5,226.3 253.5,245.4 231.5,245.4 220.5,226.3 231.5,207.3 253.5,207.3" fill="var(--dir-ground)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="264.5,226.3 253.5,245.4 231.5,245.4 220.5,226.3 231.5,207.3 253.5,207.3" fill="var(--dir-ground)" stroke="var(--dir-ink)" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="220.5" y="249.4" width="12.6" height="6" fill="var(--dir-hab-degraded)"/><rect x="233.1" y="249.4" width="6.3" height="6" fill="var(--dir-hab-restored-early)"/><rect x="239.4" y="249.4" width="6.3" height="6" fill="var(--dir-hab-restored-mid)"/><rect x="245.7" y="249.4" width="18.9" height="6" fill="var(--dir-hab-healthy)"/>
+    <text x="242.5" y="231.8" text-anchor="middle" class="hexn"><tspan value="7" data-computed="region_count:Caribbean Coast">7</tspan></text>
+    
+  </g><g class="hex" data-cluster="florida-keys">
+    <polygon points="300.0,191.1 289.0,210.1 267.0,210.1 256.0,191.1 267.0,172.0 289.0,172.0" fill="var(--dir-ground)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="300.0,191.1 289.0,210.1 267.0,210.1 256.0,191.1 267.0,172.0 289.0,172.0" fill="var(--dir-ground)" stroke="var(--dir-ink)" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="256.0" y="214.1" width="44.0" height="6" fill="var(--dir-hab-unknown)"/>
+    <text x="278.0" y="196.6" text-anchor="middle" class="hexn"><tspan value="6" data-computed="region_count:Florida Keys">6</tspan></text>
+    
+  </g><g class="hex" data-cluster="great-barrier-reef">
+    <polygon points="958.0,320.7 947.0,339.7 925.0,339.7 914.0,320.7 925.0,301.6 947.0,301.6" fill="var(--dir-ground)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="958.0,320.7 947.0,339.7 925.0,339.7 914.0,320.7 925.0,301.6 947.0,301.6" fill="var(--dir-ground)" stroke="var(--dir-ink)" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="914.0" y="343.7" width="18.9" height="6" fill="var(--dir-hab-degraded)"/><rect x="932.9" y="343.7" width="6.3" height="6" fill="var(--dir-hab-restored-mid)"/><rect x="939.1" y="343.7" width="18.9" height="6" fill="var(--dir-hab-healthy)"/>
+    <text x="936.0" y="326.2" text-anchor="middle" class="hexn"><tspan value="7" data-computed="region_count:Great Barrier Reef">7</tspan></text>
+    
+  </g><g class="hex" data-cluster="mombasa-coast">
+    <polygon points="650.1,277.8 639.1,296.9 617.1,296.9 606.1,277.8 617.1,258.8 639.1,258.8" fill="var(--dir-ground)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="650.1,277.8 639.1,296.9 617.1,296.9 606.1,277.8 617.1,258.8 639.1,258.8" fill="var(--dir-ground)" stroke="var(--dir-ink)" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="606.1" y="300.9" width="17.6" height="6" fill="var(--dir-hab-degraded)"/><rect x="623.7" y="300.9" width="8.8" height="6" fill="var(--dir-hab-restored-early)"/><rect x="632.5" y="300.9" width="17.6" height="6" fill="var(--dir-hab-healthy)"/>
+    <text x="628.1" y="283.3" text-anchor="middle" class="hexn"><tspan value="5" data-computed="region_count:Mombasa Coast">5</tspan></text>
+    
+  </g><g class="hex" data-cluster="north-male-atoll">
+    <polygon points="743.5,257.1 732.5,276.1 710.5,276.1 699.5,257.1 710.5,238.0 732.5,238.0" fill="var(--dir-ground)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="743.5,257.1 732.5,276.1 710.5,276.1 699.5,257.1 710.5,238.0 732.5,238.0" fill="var(--dir-ground)" stroke="var(--dir-ink)" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="699.5" y="280.1" width="17.6" height="6" fill="var(--dir-hab-degraded)"/><rect x="717.1" y="280.1" width="8.8" height="6" fill="var(--dir-hab-restored-early)"/><rect x="725.9" y="280.1" width="17.6" height="6" fill="var(--dir-hab-healthy)"/>
+    <text x="721.5" y="262.6" text-anchor="middle" class="hexn"><tspan value="5" data-computed="region_count:North Male Atoll">5</tspan></text>
+    
+  </g><g class="hex" data-cluster="society-islands">
+    <polygon points="86.0,319.6 75.0,338.7 53.0,338.7 42.0,319.6 53.0,300.6 75.0,300.6" fill="var(--dir-ground)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="86.0,319.6 75.0,338.7 53.0,338.7 42.0,319.6 53.0,300.6 75.0,300.6" fill="var(--dir-ground)" stroke="var(--dir-ink)" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="42.0" y="342.7" width="44.0" height="6" fill="var(--dir-hab-unknown)"/>
+    <text x="64.0" y="325.1" text-anchor="middle" class="hexn"><tspan value="3" data-computed="region_count:Society Islands">3</tspan></text>
+    
+  </g><g class="hex" data-cluster="south-sulawesi">
+    <polygon points="879.2,285.8 868.2,304.8 846.2,304.8 835.2,285.8 846.2,266.7 868.2,266.7" fill="var(--dir-ground)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="879.2,285.8 868.2,304.8 846.2,304.8 835.2,285.8 846.2,266.7 868.2,266.7" fill="var(--dir-ground)" stroke="var(--dir-ink)" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="835.2" y="308.8" width="12.6" height="6" fill="var(--dir-hab-degraded)"/><rect x="847.8" y="308.8" width="6.3" height="6" fill="var(--dir-hab-restored-early)"/><rect x="854.1" y="308.8" width="12.6" height="6" fill="var(--dir-hab-restored-mid)"/><rect x="866.7" y="308.8" width="12.6" height="6" fill="var(--dir-hab-healthy)"/>
+    <text x="857.2" y="291.3" text-anchor="middle" class="hexn"><tspan value="21" data-computed="region_count:South Sulawesi">21</tspan></text>
+    <circle cx="857.2" cy="285.8" r="30" fill="none" stroke="var(--dir-accent)" stroke-width="3"/>
+  </g>
+    </svg><p class="small muted" style="position:absolute;left:12px;bottom:10px;background:var(--dir-ground);padding:2px 6px">Basemap tiles are not drawn in this mockup.</p></div>
+  </div>
+</main>
+<section class="integrity" aria-label="Integrity">
+    <div><h2>Phase 6 requirements this layout still satisfies</h2><ul><li>Every step is a Phase 6 workspace URL</li><li>The contract version is pinned per step with the cv key</li><li>The Atlas on the right is the same workspace as the default</li></ul></div>
+    <div><h2>Integrity checks shown on this board</h2><ul><li>Local-only storage is stated beside the docket</li><li>Each step shows the contract version it was made with</li><li>Step sentences say what is shown, with no claim about condition or change over time</li></ul></div></section>
+<script>
+(function(){var L=[0,0,4,1,0,5,1,1,6,1,1,8,2,1,9,2,2,11,2,2,13,3,3,15,3,3,18,4,4,20,5,4,22,6,5,24,6,5,26,7,6,28,8,7,30,9,7,32,10,8,34,11,9,36,12,9,38,13,10,41,14,11,43,16,11,45,17,12,47,18,13,49,19,13,52,20,14,54,21,14,56,22,15,59,24,15,61,25,16,63,26,16,66,28,16,68,29,17,71,30,17,73,32,17,75,33,17,78,34,17,80,36,18,83,37,18,85,39,18,88,41,17,90,42,17,92,44,17,95,45,17,97,47,17,99,49,17,101,51,16,103,52,16,105,54,16,107,56,16,108,57,15,110,59,15,112,61,15,113,63,15,114,64,15,116,66,15,117,68,15,118,69,16,119,71,16,120,73,16,120,74,16,121,76,17,122,78,17,123,79,18,123,81,18,124,82,19,124,84,19,125,86,20,125,87,21,126,89,21,126,90,22,126,92,22,127,93,23,127,95,24,127,96,24,128,98,25,128,100,26,128,101,26,128,103,27,128,104,28,129,106,28,129,107,29,129,109,29,129,110,30,129,112,31,129,114,31,129,115,32,129,117,33,129,118,33,129,120,34,129,121,34,130,123,35,130,124,35,130,126,36,130,128,37,130,129,37,129,131,38,129,132,38,129,134,39,129,136,39,129,137,40,129,139,41,129,140,41,129,142,42,129,144,42,129,145,43,129,147,43,128,148,44,128,150,44,128,152,45,128,153,45,128,155,46,127,156,46,127,158,47,127,160,47,127,161,48,126,163,48,126,165,49,126,166,49,125,168,50,125,170,51,125,171,51,124,173,52,124,174,52,123,176,53,123,178,53,123,179,54,122,181,54,122,183,55,121,184,55,121,186,56,120,188,57,120,189,57,119,191,58,119,192,58,118,194,59,117,196,60,117,197,60,116,199,61,115,200,62,115,202,62,114,204,63,113,205,64,113,207,64,112,208,65,111,210,66,111,211,67,110,213,68,109,214,69,108,216,69,108,217,70,107,219,71,106,220,72,105,222,73,104,223,74,104,224,76,103,226,77,102,227,78,101,228,79,100,229,80,100,231,82,99,232,83,98,233,84,98,234,86,97,235,87,96,236,88,96,237,90,95,238,91,94,239,93,94,240,95,94,241,96,93,242,98,93,242,100,92,243,101,92,244,103,92,244,105,92,245,107,92,246,108,92,246,110,92,247,112,92,247,114,92,248,116,92,248,118,92,249,120,93,249,121,93,249,123,93,250,125,94,250,127,94,250,129,95,251,131,95,251,133,96,251,135,97,252,137,97,252,138,98,252,140,99,252,142,100,252,144,101,253,146,102,253,148,103,253,150,104,253,152,105,253,154,106,253,155,107,254,157,108,254,159,109,254,161,110,254,163,111,254,165,113,254,167,114,254,169,115,254,170,116,254,172,118,254,174,119,254,176,120,254,178,122,254,180,123,254,182,124,254,183,126,254,185,127,254,187,129,254,189,130,254,191,132,254,193,133,254,194,135,254,196,136,254,198,138,254,200,140,254,202,141,254,204,143,254,205,144,254,207,146,254,209,148,254,211,149,254,213,151,254,215,153,254,216,154,253,218,156,253,220,158,253,222,160,253,224,161,253,226,163,253,227,165,253,229,167,253,231,169,253,233,170,253,235,172,252,236,174,252,238,176,252,240,178,252,242,180,252,244,182,252,246,184,252,247,185,252,249,187,252,251,189,252,253,191];
+document.querySelectorAll('canvas[data-levels]').forEach(function(c){var b=atob(c.getAttribute('data-levels')),x=c.getContext('2d'),im=x.createImageData(c.width,c.height);
+for(var i=0;i<b.length;i++){var k=b.charCodeAt(i)*3,o=i*4;im.data[o]=L[k];im.data[o+1]=L[k+1];im.data[o+2]=L[k+2];im.data[o+3]=255}
+x.putImageData(im,0,0)})})();
+</script>
+</body></html>

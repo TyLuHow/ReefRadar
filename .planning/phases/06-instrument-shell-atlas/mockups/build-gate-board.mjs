@@ -692,13 +692,13 @@ function wellBlock(ctx, siteId, { height = 220 } = {}) {
   const s = ctx.siteById[siteId];
   const c = ctx.data.citations[ctx.data.audio.dataset.citation_id];
   const yt = [2, 1, 0].map((i) => `<span>${ctx.D(`tick_khz:${siteId}:${i}`)}</span>`).join('');
-  const xt = [0, 1, 2, 3].map((i) => `<span>${ctx.D(`tick_s:${siteId}:${i}`)}</span>`).join('');
+  const xt = [0, 1, 2, 3].map((i) => `<span>${ctx.D(`tick_s:${siteId}:${i}`)}${i === 3 ? ' s' : ''}</span>`).join('');
   const stops = [0, 64, 128, 192, 255].map((i) => `rgb(${ctx.data.lut[i * 3]},${ctx.data.lut[i * 3 + 1]},${ctx.data.lut[i * 3 + 2]}) ${(i / 255 * 100).toFixed(0)}%`).join(',');
   const wellStyle = height ? ` style="height:${height}px"` : '';
   return `<div class="well-wrap">
     <div class="well-row"><div class="yax"><span class="small">kHz</span>${yt}</div>
       <div class="well"${wellStyle}><canvas width="${SG_W}" height="${SG_H}" data-levels="${ctx.levelsOf(siteId)}" aria-label="Spectrogram of ${esc(siteId)}"></canvas></div></div>
-    <div class="xax"><span>s</span>${xt}</div>
+    <div class="xax">${xt}</div>
     <div class="cbar"><i style="background:linear-gradient(90deg,${stops})"></i><span>${ctx.D('spec_db_min')} to ${ctx.D('spec_db_max')} dB re full scale, fixed for every clip, uncalibrated. FFT ${ctx.D('spec_fft')}, hop ${ctx.D('spec_hop')}, Hann.</span></div>
     <p class="small">${esc(siteId)}, ${esc(s.dataset_name)}, recorded ${ctx.D(`rec_date:${siteId}`)} ${ctx.D(`rec_time:${siteId}`)} (recorder clock, timezone unverified)</p>
     <p class="small muted">Audio: ${esc(c.authors.join(', '))} (${esc(c.year)}). ${esc(c.title)}. ${esc(c.publisher)}. ${esc(c.licence)}.</p>
@@ -739,8 +739,259 @@ function renderAtlasDefault(ctx, direction = 'atlas') {
   return pageHtml(ctx, { title: `Atlas default (${direction})`, direction, body });
 }
 
+/* ---- shared pieces of the four alternatives ---- */
+
+const ALT_CSS = `
+.alt{display:grid;gap:0;min-height:calc(100vh - 63px)}
+.bar{min-height:60px;display:flex;align-items:center;gap:16px;padding:8px var(--gutter,24px);border-bottom:1px solid var(--dir-rule);flex-wrap:wrap}
+.bar .sp{flex:1}
+.panel{background:var(--dir-panel);padding:20px}
+.minimap{display:block;background:var(--dir-ground);border:1px solid var(--dir-rule)}
+.plot{position:relative;flex:none}
+.plot svg{display:block}
+.axt{position:absolute;font:400 12px var(--dir-font-data);background:var(--dir-ground);padding:0 4px}
+.tray{display:flex;flex-direction:column;gap:6px;border-left:1px solid var(--dir-rule);padding:16px}
+.trow{min-height:44px;display:flex;align-items:center;gap:10px;border-top:1px solid var(--dir-rule)}
+.trow .data{font-size:13px;overflow-wrap:anywhere}
+.method{padding:12px var(--gutter,24px);font-size:14px;color:var(--dir-muted);border-top:1px solid var(--dir-rule);max-width:1040px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;padding:0 var(--gutter,24px) 24px}
+.tile{border:1px solid var(--dir-rule-strong);background:var(--dir-ground);display:flex;flex-direction:column;gap:6px;padding:8px;min-height:132px}
+.tile.chosen{outline:3px solid var(--dir-accent);outline-offset:0}
+.tile .th{height:48px;background:var(--dir-well);display:flex}
+.tile .th canvas{width:100%;height:100%;display:block}
+.tile .noclip{height:48px;border:1px dashed var(--dir-rule-strong);display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:var(--dir-muted);padding:2px 6px;line-height:1.2}
+.tile .top{display:flex;align-items:center;gap:6px}
+.tile .rk{margin-left:auto;font:400 12px var(--dir-font-data);color:var(--dir-muted)}
+.tile .rk [data-rank]{font-weight:600;color:var(--dir-ink)}
+.tile .ds{font-size:12px;color:var(--dir-muted);line-height:1.25}
+.sect{padding:16px var(--gutter,24px) 8px;display:flex;flex-direction:column;gap:4px}
+.stave{display:grid;grid-template-columns:320px minmax(0,1fr);border-top:1px solid var(--dir-rule)}
+.stave .margin{padding:16px 20px;display:flex;flex-direction:column;gap:8px;background:var(--dir-panel);border-right:1px solid var(--dir-rule)}
+.stave .wellcol{padding:12px 16px;display:flex;flex-direction:column;justify-content:center}
+.staves{position:relative}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--dir-playhead);box-shadow:0 0 0 1px var(--dir-ink);pointer-events:none}
+.playhead span{position:absolute;top:-4px;left:6px;font:600 12px var(--dir-font-data);background:var(--dir-ground);color:var(--dir-ink);padding:0 4px;box-shadow:0 0 0 1px var(--dir-ink)}
+.steps{list-style:none;counter-reset:step;display:flex;flex-direction:column;gap:12px}
+.steps li{counter-increment:step;border:1px solid var(--dir-rule-strong);background:var(--dir-ground);padding:12px 12px 12px 52px;position:relative;display:flex;flex-direction:column;gap:6px}
+.steps li::before{content:counter(step);position:absolute;left:12px;top:10px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;background:var(--dir-control);color:var(--dir-on-control);font:600 14px var(--dir-font-data);border-radius:var(--dir-radius-control)}
+.steps .url{font:400 13px/1.35 var(--dir-font-data);overflow-wrap:anywhere}
+.field{border:1px solid var(--dir-rule-strong);min-height:64px;padding:8px;color:var(--dir-muted);font-size:14px;background:var(--dir-ground)}
+@media (max-width:1023px){.stave{grid-template-columns:1fr}.stave .margin{border-right:0}.playhead{display:none}}
+`;
+
+function integrityBand(satisfies, checks) {
+  const li = (a) => a.map((t) => `<li>${esc(t)}</li>`).join('');
+  return `<section class="integrity" aria-label="Integrity">
+    <div><h2>Phase 6 requirements this layout still satisfies</h2><ul>${li(satisfies)}</ul></div>
+    <div><h2>Integrity checks shown on this board</h2><ul>${li(checks)}</ul></div></section>`;
+}
+
+/** Locator: every site at its real coordinates on a plain equirectangular frame. */
+function miniMap(ctx, w, h, highlight = []) {
+  const { sites } = ctx.data;
+  const cam = worldCamera(sites, w, h, 14);
+  const marks = sites.map((s) => markAt(ctx, s.status, cam.x(s.longitude), cam.y(s.latitude), 9, { locationOnly: s.reference_role === 'location_only' })).join('');
+  const rings = highlight.map((id) => ring(cam.x(ctx.siteById[id].longitude), cam.y(ctx.siteById[id].latitude), 9)).join('');
+  return `<svg class="minimap" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Where the sites are">${marks}${rings}</svg>`;
+}
+
+const bySiteId = (a, b) => (a.site_id < b.site_id ? -1 : 1);
+const statusWord = (ctx, st) => ctx.data.shapes.STATUS_LABELS[st];
+
+/* ---- D3: Sound-space First ---- */
+
+function renderSoundFirst(ctx) {
+  const { sites } = ctx.data;
+  const W = 740;
+  const H = 500;
+  const fit = plotFit(sites, W, H);
+  const embedded = sites.filter((s) => s.projection).sort(bySiteId);
+  const focus = ctx.siteById[FOCUS];
+  const brush = brushOf(sites);
+  const bx0 = fit.px(brush.x0);
+  const bx1 = fit.px(brush.x1);
+  const by0 = fit.py(brush.y1);
+  const by1 = fit.py(brush.y0);
+  const marks = embedded.filter((s) => s.site_id !== FOCUS).map((s) => markAt(ctx, s.status, fit.px(s.projection.x), fit.py(s.projection.y), 20)).join('');
+  const fx = fit.px(focus.projection.x);
+  const fy = fit.py(focus.projection.y);
+  const svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Sites placed by sound">
+    <rect width="${W}" height="${H}" fill="var(--dir-ground)"/>
+    <line x1="${fit.px(0).toFixed(1)}" y1="0" x2="${fit.px(0).toFixed(1)}" y2="${H}" stroke="var(--dir-rule)" stroke-width="1"/>
+    <line x1="0" y1="${fit.py(0).toFixed(1)}" x2="${W}" y2="${fit.py(0).toFixed(1)}" stroke="var(--dir-rule)" stroke-width="1"/>
+    <rect x="${bx0.toFixed(1)}" y="${by0.toFixed(1)}" width="${(bx1 - bx0).toFixed(1)}" height="${(by1 - by0).toFixed(1)}" fill="none" stroke="var(--dir-ink)" stroke-width="1" stroke-dasharray="4 3"/>
+    ${marks}${markAt(ctx, focus.status, fx, fy, 24)}${ring(fx, fy)}
+    <text x="${(fx + 30).toFixed(1)}" y="${(fy + 5).toFixed(1)}" style="font:400 14px var(--dir-font-data);fill:var(--dir-ink)">${esc(FOCUS)}</text></svg>`;
+
+  const inBrush = embedded.filter((s) => s.projection.x >= brush.x0 && s.projection.x <= brush.x1 && s.projection.y >= brush.y0 && s.projection.y <= brush.y1);
+  const queue = inBrush.filter((s) => ctx.excerptBySite[s.site_id]);
+  if (String(inBrush.length) !== ctx.v('brush_n') || String(queue.length) !== ctx.v('queue_n')) throw new Error('brush counts disagree with the table');
+  const queueRows = queue.map((s) => `<div class="nrow">${markSvg(ctx, s.status)}<span class="data">${idHtml(s.site_id)}</span><span class="sub">${esc(statusWord(ctx, s.status))} &middot; ${esc(s.dataset_name)}</span></div>`).join('');
+
+  const tray = sites.filter((s) => !s.projection).sort(bySiteId).map((s) => `<div class="trow">${markSvg(ctx, s.status, 20, { locationOnly: true })}<span class="data">${idHtml(s.site_id)}</span><span class="small muted">${esc(s.dataset_name)}</span></div>`).join('');
+
+  const body = `${header(ctx)}
+<main class="alt" style="grid-template-columns:minmax(0,1fr) 400px">
+  <div style="display:flex;flex-direction:column;min-width:0">
+    <div class="bar"><span class="b">${ctx.D('sites_total')} sites</span>
+      <div class="tg" role="group" aria-label="Layout"><span aria-pressed="true">By sound</span><span aria-pressed="false">By place</span></div>
+      <span class="sp"></span><span class="small muted">Sound-space is the default canvas in this alternative. The place layout is one toggle away.</span></div>
+    <div style="display:flex;min-width:0">
+      <div class="plot" style="width:${W}px">${svg}
+        <span class="axt" style="right:8px;top:${(fit.py(0) - 22).toFixed(0)}px">Component 1 &middot; ${ctx.D('variance_pc1')}% of variance</span>
+        <span class="axt" style="left:${(fit.px(0) + 8).toFixed(0)}px;top:8px">Component 2 &middot; ${ctx.D('variance_pc2')}%</span>
+      </div>
+      <aside class="tray" style="flex:1;min-width:240px" aria-label="Not positioned">
+        <span class="eyebrow">Minimap of real coordinates</span>${miniMap(ctx, 232, 100, [FOCUS])}
+        <div class="b" style="margin-top:10px">No acoustic position: ${ctx.D('sites_location_only')} sites</div>
+        <p class="small muted">These sites have no embedding, so they cannot be placed by sound. Their locations are on the map.</p>${tray}</aside></div>
+    <p class="method">Position = PCA of SurfPerch embeddings, ${ctx.D('variance_total')}% of variance, axes have no units, distance is approximate. Near here does not mean similar in sound; the Inspector&rsquo;s nearest-site list is computed from all ${ctx.D('embed_dim')} dimensions and is the authority. Marks may overlap: the table lists every site. <a href="#">Methods and limits</a></p>
+  </div>
+  <aside class="panel" aria-label="Inspector" style="display:flex;flex-direction:column;gap:14px;border-left:1px solid var(--dir-rule)">
+    <div class="block"><span class="eyebrow">Site</span><div class="id28">${idHtml(FOCUS)}</div><div class="row">${markSvg(ctx, focus.status)}<span class="b">${esc(statusWord(ctx, focus.status))}</span></div>
+      <p class="small">${esc(focus.label_original)}, assigned by ${esc(focus.label_assigned_by)}</p></div>
+    ${nearestBlock(ctx)}
+    <p class="small b">The nearest-site list above is computed from all ${ctx.D('embed_dim')} dimensions and is the authority. The plot is an illustration of ${ctx.D('variance_total')}% of the variance.</p>
+    <section class="block labelrule"><span class="eyebrow">Listening queue from the brushed region</span>
+      <p class="small muted">${ctx.D('brush_n')} sites fall inside the dashed brush; ${ctx.D('queue_n')} have a recording. Membership is position on the plot, not similarity.</p>${queueRows}</section>
+  </aside>
+</main>
+${integrityBand(
+    ['Selection sync between the plot, the table and the Inspector', 'Filters and the URL state of the workspace', 'A tray for the sites that have no acoustic position'],
+    ['No contours, zones, density or grouping labels: the plot cannot read as a classifier', 'The full-dimension nearest list is the authority and shows rank only', 'The method line is always on screen; the front door does not land here'],
+  )}`;
+  return pageHtml(ctx, { title: 'Sound-space First', body, css: ALT_CSS });
+}
+
+/* ---- D2: Specimen Drawer ---- */
+
+function renderDrawer(ctx) {
+  const { sites } = ctx.data;
+  const chosen = ctx.siteById[FOCUS];
+  const rank = (s) => Number(ctx.v(`sim_rank:${s.site_id}`));
+  const tile = (s, { rankIt = true, chosenTile = false } = {}) => {
+    const clip = ctx.excerptBySite[s.site_id];
+    const th = clip
+      ? `<div class="th"><canvas width="${SG_W}" height="${SG_H}" data-levels="${ctx.levelsOf(s.site_id)}" aria-label="Spectrogram of ${esc(s.site_id)}"></canvas></div>`
+      : `<div class="noclip">${s.reference_role === 'location_only' ? 'No spectrogram: no recording and no embedding' : 'No recording in this contract'}</div>`;
+    const rk = chosenTile
+      ? '<span class="rk">Chosen tile</span>'
+      : rankIt
+        ? `<span class="rk">Rank <data value="${esc(ctx.v(`sim_rank:${s.site_id}`))}" data-computed="sim_rank:${esc(s.site_id)}" data-rank>${esc(ctx.v(`sim_rank:${s.site_id}`))}</data></span>`
+        : '<span class="rk">Not ranked</span>';
+    return `<article class="tile${chosenTile ? ' chosen' : ''}"><div class="top">${markSvg(ctx, s.status, 18, { locationOnly: s.reference_role === 'location_only' })}<span class="data small">${idHtml(s.site_id)}</span>${rk}</div>${th}<div class="ds">${esc(s.dataset_name)}<br>${esc(s.location_label)}</div></article>`;
+  };
+  const ranked = sites.filter((s) => s.projection && s.site_id !== FOCUS).sort((a, b) => rank(a) - rank(b));
+  const unranked = sites.filter((s) => !s.projection).sort(bySiteId);
+  const groups = STATUS_ORDER.map((st) => `<span class="row small">${markSvg(ctx, st, 16)}${esc(statusWord(ctx, st))} <span class="data">${ctx.D(`status_count:${st}`)}</span></span>`).join('');
+
+  const body = `${header(ctx)}
+<main class="alt">
+  <div class="bar"><span class="b">${ctx.D('sites_total')} sites</span>
+    <span class="eyebrow">Sort</span>
+    <div class="tg" role="group" aria-label="Sort"><span aria-pressed="false">Place</span><span aria-pressed="false">Status</span><span aria-pressed="false">Dataset</span><span aria-pressed="true">Similarity to ${esc(FOCUS)}</span></div>
+    <span class="sp"></span><div style="display:flex;align-items:center;gap:8px"><span class="eyebrow">Locator</span>${miniMap(ctx, 160, 72, [FOCUS])}</div></div>
+  <div class="sect"><p class="small">Sorted by similarity to ${esc(FOCUS)}. Rank among ${ctx.D('others_n')} other reference sites, by SurfPerch embedding, all ${ctx.D('embed_dim')} dimensions, cosine similarity. Rank only: there is no percentage and no score.</p>
+    <p class="small muted">Tiles for neighbouring ranks can come from the same dataset or place; the dataset and place are printed on every tile so that is visible.</p></div>
+  <div class="sect"><h2 class="b">Grouped by label</h2>
+    <p class="small muted">Choosing Status groups the tiles under each dataset&rsquo;s own labels, in label order. It is a grouping, not a ranking.</p>
+    <div class="row" style="gap:20px;flex-wrap:wrap">${groups}</div></div>
+  <div class="tiles">${tile(chosen, { chosenTile: true })}${ranked.map((s) => tile(s)).join('')}</div>
+  <div class="sect"><h2 class="b">No acoustic position: ${ctx.D('sites_location_only')} sites</h2>
+    <p class="small muted">These sites have no embedding, so they cannot be ranked or shown as a spectrogram. Their locations are on the locator.</p></div>
+  <div class="tiles">${unranked.map((s) => tile(s, { rankIt: false })).join('')}</div>
+</main>
+${integrityBand(
+    ['The same filters and selection as the Atlas', 'Table-equivalent sort: place, status, dataset and similarity', 'Inspector provenance: label, who assigned it, dataset, DOI, licence'],
+    ['Similarity sort shows rank only, never a percentage', 'Status grouping says grouped by label, not ranked', 'The location-only row has no spectrograms and says why', 'Thumbnails are real spectrograms of the committed excerpts at the fixed dB range'],
+  )}`;
+  return pageHtml(ctx, { title: 'Specimen Drawer', body, css: ALT_CSS });
+}
+
+/* ---- D1: The Score ---- */
+
+function renderScore(ctx) {
+  const story = ctx.data.audio.gallery.stories.healthy_vs_degraded;
+  const ids = story.sample_ids.map((eid) => ctx.data.audio.excerpts.find((e) => e.excerpt_id === eid).site_id);
+  const lead = ids[0];
+  const c = ctx.data.citations[ctx.data.audio.dataset.citation_id];
+  const staves = ids.map((id) => {
+    const s = ctx.siteById[id];
+    const yt = [2, 1, 0].map((i) => `<span>${ctx.D(`tick_khz:${id}:${i}`)}</span>`).join('');
+    return `<section class="stave" aria-label="Stave ${esc(id)}">
+      <div class="margin"><div class="id24">${idHtml(id)}</div>
+        <div class="row">${markSvg(ctx, s.status)}<span class="b">${esc(statusWord(ctx, s.status))}</span></div>
+        <div><span class="eyebrow">Reference label</span><div class="small b">${esc(s.label_original)}</div><div class="small muted">&ldquo;${esc(s.label_definition)}&rdquo;</div><div class="small">Assigned by ${esc(s.label_assigned_by)}</div></div>
+        <div class="small"><span class="eyebrow" style="display:block">Recorded</span>${ctx.D(`rec_date:${id}`)} ${ctx.D(`rec_time:${id}`)} (recorder clock, timezone unverified)</div>
+        <div class="small">${esc(s.dataset_name)} &middot; <a href="https://doi.org/${esc(s.doi)}" class="data">${esc(s.doi)}</a> &middot; ${esc(s.licence)}</div></div>
+      <div class="wellcol"><div class="well-row" style="height:150px"><div class="yax"><span class="small">kHz</span>${yt}</div>
+        <div class="well"><canvas width="${SG_W}" height="${SG_H}" data-levels="${ctx.levelsOf(id)}" aria-label="Spectrogram of ${esc(id)}"></canvas></div></div></div></section>`;
+  }).join('');
+  const xt = [0, 1, 2, 3].map((i) => `<span>${ctx.D(`tick_s:${lead}:${i}`)}${i === 3 ? ' s' : ''}</span>`).join('');
+  const stops = [0, 64, 128, 192, 255].map((i) => `rgb(${ctx.data.lut[i * 3]},${ctx.data.lut[i * 3 + 1]},${ctx.data.lut[i * 3 + 2]}) ${(i / 255 * 100).toFixed(0)}%`).join(',');
+  const body = `${header(ctx, 'Listen')}
+<main class="alt" style="grid-template-rows:auto auto auto auto 1fr">
+  <div class="bar" style="align-items:flex-start"><div style="flex:1;min-width:280px"><h1 class="lead">${esc(story.title)}</h1><p class="small muted">${esc(story.subtitle)}</p></div>
+    <div style="display:flex;align-items:center;gap:8px"><span class="eyebrow">Locator</span>${miniMap(ctx, 200, 90, ids)}</div></div>
+  <div class="bar"><button class="btn primary">${playIcon} Play</button><span class="data small">0:00 / 0:${ctx.D(`rec_duration:${lead}`)}</span>
+    <span class="small muted">One playhead, one time axis and one dB scale run through every stave.</span></div>
+  <div class="staves">${staves}<div class="playhead" style="left:calc(320px + (100% - 320px - 32px - 52px) * 0.4 + 16px + 52px)"><span>0:${ctx.D('playhead_s')}</span></div></div>
+  <div style="display:grid;grid-template-columns:320px minmax(0,1fr);border-top:1px solid var(--dir-rule)"><div class="panel small muted">Shared time axis</div>
+    <div style="padding:8px 16px"><div class="xax" style="margin-left:52px">${xt}</div>
+      <div class="cbar" style="margin-top:6px"><i style="background:linear-gradient(90deg,${stops})"></i><span>${ctx.D('spec_db_min')} to ${ctx.D('spec_db_max')} dB re full scale, one scale for every stave, uncalibrated. FFT ${ctx.D('spec_fft')}, hop ${ctx.D('spec_hop')}, Hann.</span></div></div></div>
+  <div class="sect"><p class="small">The staves are different sites at one location, not one reef changing over time. No line joins them.</p>
+    <p class="small muted">Audio: ${esc(c.authors.join(', '))} (${esc(c.year)}). ${esc(c.title)}. ${esc(c.publisher)}. ${esc(c.licence)}.</p></div>
+</main>
+${integrityBand(
+    ['Selection and the compare set carried in the URL', 'Inspector provenance in the stave margin: label, who assigned it, dataset, DOI, licence', 'Real, attributed audio only'],
+    ['The margin prints each stave’s recording date and recorder-clock time so confounds are visible', 'No line connects rungs: nothing implies a trajectory', 'One fixed dB range for both staves'],
+  )}`;
+  return pageHtml(ctx, { title: 'The Score', body, css: ALT_CSS });
+}
+
+/* ---- D4: Investigation Docket ---- */
+
+function renderDocket(ctx) {
+  const focus = ctx.siteById[FOCUS];
+  const region = focus.region;
+  const cv = ctx.D('contract_version');
+  const steps = [
+    { text: `The ${esc(focus.location_label)} cluster: ${ctx.D(`region_count:${region}`)} sites shown as one hexagon on the map.`, url: `/explore/?cluster=${slug(region)}&amp;cv=` },
+    { text: `One site, ${esc(FOCUS)}: reference label ${esc(focus.label_original)}, assigned by ${esc(focus.label_assigned_by)}.`, url: `/explore/?site=${esc(FOCUS)}&amp;cv=` },
+    { text: `The same site in the By sound layout; the Inspector lists its ${ctx.D('nearest_n')} nearest sites by rank.`, url: `/explore/?lens=sound&amp;site=${esc(FOCUS)}&amp;cv=` },
+  ];
+  const items = steps.map((s) => `<li><span>${s.text}</span><a class="url" href="#">${s.url}${cv}</a><span class="row small muted"><span class="chip">Made with contract v${cv}</span></span></li>`).join('');
+  const { svg } = atlasSvg(ctx, 1000, 520, { selectedRegion: region });
+  const body = `${header(ctx)}
+<main class="alt" style="grid-template-columns:420px minmax(0,1fr)">
+  <aside class="panel" aria-label="Docket" style="display:flex;flex-direction:column;gap:14px;border-right:1px solid var(--dir-rule)">
+    <div><span class="eyebrow">Investigation</span><h1 class="lead">South Sulawesi, one site and its neighbours</h1>
+      <p class="small muted">Each step is a sentence and a frozen workspace link. Choosing a step restores that state on the right.</p></div>
+    <ol class="steps">${items}</ol>
+    <div class="block"><span class="eyebrow">Add a step from the current state</span><div class="field">Note for this step</div><button class="btn primary" style="align-self:flex-start">Add step</button></div>
+    <p class="small b">Saved in this browser only; nothing is uploaded.</p>
+  </aside>
+  <div style="display:flex;flex-direction:column;min-width:0">
+    <div class="bar"><span class="b">${ctx.D('sites_total')} sites</span>
+      <div class="tg" role="group" aria-label="View"><span aria-pressed="true">Map</span><span aria-pressed="false">Table</span></div>
+      <div class="tg" role="group" aria-label="Layout"><span aria-pressed="true">By place</span><span aria-pressed="false">By sound</span></div>
+      <span class="sp"></span><span class="small muted">The first step is restored on the map</span></div>
+    <div style="position:relative;flex:1;min-height:520px">${svg}<p class="small muted" style="position:absolute;left:12px;bottom:10px;background:var(--dir-ground);padding:2px 6px">Basemap tiles are not drawn in this mockup.</p></div>
+  </div>
+</main>
+${integrityBand(
+    ['Every step is a Phase 6 workspace URL', 'The contract version is pinned per step with the cv key', 'The Atlas on the right is the same workspace as the default'],
+    ['Local-only storage is stated beside the docket', 'Each step shows the contract version it was made with', 'Step sentences say what is shown, with no claim about condition or change over time'],
+  )}`;
+  return pageHtml(ctx, { title: 'Investigation Docket', body, css: ALT_CSS });
+}
+
 export const BOARDS = {
   'atlas-default': { file: 'atlas-default.html', render: (ctx) => renderAtlasDefault(ctx, 'atlas'), widths: [1440] },
+  'sound-space-first': { file: 'sound-space-first.html', render: renderSoundFirst, widths: [1440] },
+  'specimen-drawer': { file: 'specimen-drawer.html', render: renderDrawer, widths: [1440] },
+  'the-score': { file: 'the-score.html', render: renderScore, widths: [1440] },
+  'investigation-docket': { file: 'investigation-docket.html', render: renderDocket, widths: [1440] },
 };
 
 /* ============================================================================================
