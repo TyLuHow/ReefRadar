@@ -60,6 +60,31 @@ Task IDs are filled by the planner; the requirement → test map below is the co
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
+### Planner task map (filled by gsd-planner, 2026-10-18)
+
+| Requirement / gate | Plan.Task that creates or extends the test |
+|--------------------|--------------------------------------------|
+| ATLAS-01 selection sync | 06-01.T2 (tracer: map), 06-11.T3 (map, table, nearest list), 06-12.T1 (Bench follows) |
+| ATLAS-01 focus never moves, live region | 06-01.T2, 06-03.T3, 06-07.T1 |
+| ATLAS-02 semantic zoom, offsets, hexagon collisions | 06-05.T1, 06-05.T2 (explore-offsets.test.ts), 06-05.T3 |
+| ATLAS-02 reduced motion (tokens 0 ms, jumpTo) | 06-05.T1 (fly token), 06-09.T1 (morph token), 06-17.T2 (reduced-motion.spec.ts) |
+| ATLAS-03 lens morph, tray, method line | 06-09.T1, 06-09.T2 (explore-geometry.test.ts), 06-09.T3; 06-17.T3 (explore-copy.test.ts) |
+| ATLAS-04 dashed encoding, Location only, computed counts | 06-01.T2, 06-04.T2/T3, 06-09.T3, 06-11.T1 |
+| ATLAS-05 facet counts, Include/Exclude, shared map and table | 06-04.T1, 06-04.T2 (explore-filters.test.ts), 06-04.T3 |
+| ATLAS-06 table sort in URL, keyboard | 06-11.T2 (data-table.test.tsx), 06-11.T3 (explore-keyboard.spec.ts) |
+| ATLAS-07 Inspector provenance | 06-01.T2, 06-06.T1/T2, 06-08.T1/T2/T3 |
+| ATLAS-07 nearest = numpy reference, embeddings loader rejects tampering | 06-10.T1, 06-10.T2 (explore-nearest.test.ts, contract-client.test.ts, contract-embeddings.test.tsx) |
+| ATLAS-08 four destinations, mobile menu | 06-14.T1/T2 (explore-nav.spec.ts); 06-01.T3 (conditional-shell.test.tsx) |
+| PERSIST-01 parsers, push vs replace, sanitize, rounding | 06-03.T2 (explore-url.test.ts) |
+| PERSIST-01 fresh-context restore, history deltas | 06-03.T1 (selection + camera), 06-17.T1 (every key) |
+| Integrity / tokens / fence | 06-01.T3 (SCAN_DIRS), 06-17.T3 (explore-copy.test.ts); fence scripts in every plan's verification |
+| A11y / targets | 06-15.T2 (fixtures, three directions), 06-17.T2 (explore-a11y.spec.ts, explore-targets.spec.ts) |
+| Legacy | 06-14.T1 (Navbar untouched), 06-17.T2 (legacy-isolation.spec.ts), legacy-baselines.test.ts in 06-11, 06-16, 06-18 |
+| Visual (SC 5) | 06-16.T1/T2 (explore-shots project), 06-18.T1 (dispatch), 06-18.T2 (explore-baselines.test.ts), 06-18.T3 (owner review) |
+| Wave 0 spikes | A1 and A3 in 06-01.T2; A3 confirmed on the real swap in 06-11.T3; A5 in 06-03.T1/T2 |
+
+Note: `tests/unit/explore-baselines.test.ts` lands in 06-18 after the dispatch, not in Wave 0: a guard expecting baselines that do not exist yet would fail the web job, and the visual job (which needs the web job) could then never regenerate them.
+
 ---
 
 ## Wave 0 Requirements

@@ -410,7 +410,63 @@ Plans:
   4. Opening a copied URL in a fresh browser restores layout, lens, filters, selection, compare set and zoom exactly.
   5. Navigation is reduced to Listen · Explore · Analyze · Methods with an accessible mobile menu (Escape closes, focus managed, aria state); end-to-end tests and a visual review of the workspace at desktop and tablet widths pass.
 
-**Plans**: TBD
+**Plans**: 18 plans (12 waves; two parallel lanes after 06-04: map/workspace and Inspector)
+
+Plans:
+
+**Wave 1**
+
+- [ ] 06-01-PLAN.md — nuqs legitimacy gate; tracer: /explore route, DOM mark overlay on MapLibre, click a site -> URL, ring, Inspector provenance (A1/A3 spikes)
+- [ ] 06-02-PLAN.md — D-04 gate board: Atlas default plus four structural alternatives and two directions as static mockups from real contract data
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 06-03-PLAN.md — URL state complete (every key, validation, one-replace cleanup, camera sync, history rules), live region, skip links, header count and Copy link
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 06-04-PLAN.md — Faceted filter rail (status/stage, place, dataset, evidence) with live counts, Include/Exclude, empty state
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 06-05-PLAN.md — Semantic zoom: region hexagons with counts, shared overlap resolver with leader lines, fly-to, zoom controls
+- [ ] 06-06-PLAN.md — Inspector Overview and Dataset views (computed counts, attribution, honest absences)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
+- [ ] 06-07-PLAN.md — Mark keyboard (one tab stop, cone arrows, Enter/Escape), label chip, hover linking, nearest-centre presses
+- [ ] 06-08-PLAN.md — Inspector Cluster view (mini-table, add to compare) and full Site view
+
+**Wave 6** *(blocked on Wave 5 completion)*
+
+- [ ] 06-09-PLAN.md — Sound-space lens: CSS morph, method line, location-only tray, reduced motion
+- [ ] 06-10-PLAN.md — Verified embeddings loader, cosine nearest sites vs numpy reference, Inspector nearest list
+
+**Wave 7** *(blocked on Wave 6 completion)*
+
+- [ ] 06-11-PLAN.md — Map | Table toggle, controllable DataTable, sort in URL, selection sync across map, table and nearest list
+
+**Wave 8** *(blocked on Wave 7 completion)*
+
+- [ ] 06-12-PLAN.md — Bench strip with the selected site's real clip, compare chips and Compare recordings dialog
+
+**Wave 9** *(blocked on Wave 8 completion)*
+
+- [ ] 06-13-PLAN.md — Tablet/phone: InspectorSheet (Peek/Half/Full), filters Sheet, Bench in the site view
+- [ ] 06-14-PLAN.md — Navigation: Listen · Explore · Analyze · Methods with real links and accessible mobile menu
+
+**Wave 10** *(blocked on Wave 9 completion)*
+
+- [ ] 06-15-PLAN.md — /dev/fixtures Explore workspace section under every direction (axe, motion, targets)
+
+**Wave 11** *(blocked on Wave 10 completion)*
+
+- [ ] 06-16-PLAN.md — explore-shots screenshot project, CI dispatch wiring, LFS
+- [ ] 06-17-PLAN.md — Cross-cutting gates: fresh-context URL restore, axe, targets, reduced motion, legacy isolation, copy integrity
+
+**Wave 12** *(blocked on Wave 11 completion)*
+
+- [ ] 06-18-PLAN.md — Snapshot dispatch, fail-closed explore gate, review page, owner visual review (workspace, directions, D-04 alternatives)
 **UI hint**: yes
 
 ### Phase 7: Listening Bench

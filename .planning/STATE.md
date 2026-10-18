@@ -4,16 +4,16 @@ milestone: v2
 milestone_name: Reef Soundscape Research Instrument
 current_phase: 6
 current_phase_name: Instrument Shell & Atlas
-status: planning
-stopped_at: Phase 5 complete, ready to plan Phase 6
-last_updated: "2026-10-18T20:39:45.535Z"
+status: executing
+stopped_at: Phase 6 UI-SPEC approved
+last_updated: "2026-10-18T22:30:25.384Z"
 last_activity: 2026-10-18
 last_activity_desc: Phase 5 verified by owner; autonomous run advancing to Phase 6 (Phase 4 verification deferred)
-state_head: 21df00fde7b728533d43920d265b297d576bd8ad
+state_head: cccd5389402fc31d6b534baabb91b9ad1f04a3cc
 progress:
   total_phases: 17
   completed_phases: 4
-  total_plans: 89
+  total_plans: 107
   completed_plans: 89
   percent: 24
 ---
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 
 ## Current Position
 
-Phase: 6 — Instrument Shell & Atlas
+Phase: 6 (Instrument Shell & Atlas) — READY TO EXECUTE
 Plan: Not started (Phase 4 verification deferred: /gsd-verify-work 4)
-Status: Ready to plan
+Status: Ready to execute
 Last activity: 2026-10-18 — Phase 5 human checks passed (owner); ready to plan Phase 6
 
 Progress: [████████████████████] 20/20 plans ([██░░░░░░░░] 18%)
@@ -261,6 +261,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-10-17T18:47:37.659Z
-Stopped at: Phase 5 complete, ready to plan Phase 6
-Resume file: .planning/phases/06-instrument-shell-atlas/06-CONTEXT.md
+Last session: 2026-10-18T20:53:59.004Z
+Stopped at: Phase 6 UI-SPEC approved
+Resume file: .planning/phases/06-instrument-shell-atlas/06-UI-SPEC.md
