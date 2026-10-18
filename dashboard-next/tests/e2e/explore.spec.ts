@@ -1,0 +1,178 @@
+import { test, expect, type Page } from '@playwright/test';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { expectNoUnhandledApiCalls } from './support/mock-api';
+import { exploreMapState, hasWebGL2, isolatedSite, openExplore } from './support/explore';
+
+/**
+ * The /explore workspace, tracer slice (06-01): click a site on the map and the URL, the mark's ring and
+ * the docked Inspector change together. The same file settles two assumptions before later plans build on
+ * the mark layer: A1 (wheel, drag and click on overlay marks reach MapLibre correctly) and A3 (a view
+ * transition over the live map canvas completes).
+ *
+ * Every test installs mockApi and stubs the OSM tile host through openExplore; the specs run against
+ * contract v1 (the default pointer fixture), which has the same sites as v2.
+ */
+
+test.afterEach(({ page }) => {
+  expectNoUnhandledApiCalls(page);
+});
+
+interface SiteRow {
+  site_id: string;
+  latitude: number;
+  longitude: number;
+  licence: string;
+  reference_role: 'acoustic_reference' | 'location_only';
+}
+
+// tests/e2e -> tests -> dashboard-next -> repo root
+const SITES_FILE = path.join(__dirname, '..', '..', '..', 'contracts', 'bucket', 'v1', 'sites.json');
+const SITES = (JSON.parse(fs.readFileSync(SITES_FILE, 'utf8')) as { sites: SiteRow[] }).sites;
+const TARGET = isolatedSite(SITES);
+
+/** The real-render tests need WebGL2: a machine without it skips them, CI (which sets CI) fails instead. */
+async function requireWebGL2(page: Page) {
+  const available = await hasWebGL2(page);
+  test.info().annotations.push({ type: 'webgl2', description: available ? 'WebGL2 available' : 'WebGL2 NOT available' });
+  if (process.env.CI) {
+    expect(available, 'CI image must provide WebGL2 (software GL); the explore map tests may not be skipped in CI').toBe(true);
+  } else {
+    test.skip(!available, 'No WebGL2 in this browser: the real-render branch cannot run here.');
+  }
+}
+
+const centred = `?lat=${TARGET.latitude}&lng=${TARGET.longitude}&z=12`;
+
+function markOf(page: Page) {
+  return page.getByRole('button', { name: new RegExp(`^${TARGET.site_id},`) });
+}
+
+async function centreOf(locator: ReturnType<typeof markOf>) {
+  const box = await locator.boundingBox();
+  if (box === null) throw new Error('the mark has no bounding box');
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+function siteParam(page: Page): string | null {
+  return new URL(page.url()).searchParams.get('site');
+}
+
+test.describe('explore workspace', () => {
+  test('tracer: selecting a site updates URL, ring and Inspector', async ({ page }) => {
+    await openExplore(page, centred);
+    await requireWebGL2(page);
+
+    const mark = markOf(page);
+    await expect(mark).toBeVisible();
+    await expect(mark).toHaveAttribute('aria-pressed', 'false');
+    await mark.click();
+
+    await expect.poll(() => siteParam(page)).toBe(TARGET.site_id);
+    await expect(mark).toHaveAttribute('aria-pressed', 'true');
+    // Selection never moves focus: the clicked mark keeps it.
+    await expect(mark).toBeFocused();
+    await expect(mark.locator('[data-selected-ring]')).toHaveCount(1);
+
+    const inspector = page.getByRole('complementary', { name: 'Inspector' });
+    await expect(inspector).toContainText(TARGET.site_id);
+    await expect(inspector).toContainText('Assigned by');
+    await expect(inspector).toContainText(TARGET.licence);
+    // Every new-tab link in the source block carries rel="noopener noreferrer" (the dataset link at least).
+    const newTabLinks = inspector.locator('a[target="_blank"]');
+    expect(await newTabLinks.count()).toBeGreaterThan(0);
+    for (const link of await newTabLinks.all()) await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  test('renders its own header without the legacy Navbar and Footer', async ({ page }) => {
+    await openExplore(page, centred);
+    // The instrument header's "Primary" navigation is the only navigation; the legacy Footer is absent.
+    await expect(page.getByRole('navigation')).toHaveCount(1);
+    await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toHaveCount(0);
+  });
+
+  test('every contract site is a button; a location-only site says so in its name and draws dashed', async ({ page }) => {
+    await openExplore(page, centred);
+    await requireWebGL2(page);
+    const marks = page.locator('[data-mark-layer] button[data-mark]');
+    await expect(marks).toHaveCount(SITES.length);
+    const locationOnly = SITES.filter((site) => site.reference_role === 'location_only');
+    expect(locationOnly.length).toBeGreaterThan(0);
+    await expect(page.getByRole('button', { name: /, location only$/ })).toHaveCount(locationOnly.length);
+    const dashed = marks.locator('path[stroke-dasharray]');
+    await expect(dashed).toHaveCount(locationOnly.length);
+  });
+
+  test('A1: wheel over a mark zooms, drag from a mark pans, empty click clears', async ({ page }) => {
+    await openExplore(page, centred);
+    await requireWebGL2(page);
+
+    const mark = markOf(page);
+    await expect(mark).toBeVisible();
+    const at = await centreOf(mark);
+
+    // Wheel over the mark zooms the map.
+    const before = await exploreMapState(page);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.wheel(0, -400);
+    await expect.poll(async () => (await exploreMapState(page)).zoom).toBeGreaterThan(before.zoom);
+
+    // A drag that starts on the mark pans the map and selects nothing.
+    const afterZoom = await exploreMapState(page);
+    const grab = await centreOf(mark);
+    await page.mouse.move(grab.x, grab.y);
+    await page.mouse.down();
+    await page.mouse.move(grab.x + 120, grab.y, { steps: 12 });
+    await page.mouse.up();
+    await expect.poll(async () => Math.abs((await exploreMapState(page)).lng - afterZoom.lng)).toBeGreaterThan(0);
+    expect(siteParam(page)).toBeNull();
+    await expect(mark).toHaveAttribute('aria-pressed', 'false');
+
+    // A click on the mark selects it; a click on empty map, away from every mark, clears the selection.
+    await mark.click();
+    await expect.poll(() => siteParam(page)).toBe(TARGET.site_id);
+    const selected = await centreOf(mark);
+    await page.mouse.click(selected.x - 200, selected.y);
+    await expect.poll(() => siteParam(page)).toBeNull();
+    await expect(mark).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('A3: a view transition over the map canvas completes', async ({ page }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(message.text());
+    });
+    const pageErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+
+    await openExplore(page, centred);
+    await requireWebGL2(page);
+    await expect(markOf(page)).toBeVisible();
+
+    const outcome = await page.evaluate(async () => {
+      if (typeof document.startViewTransition !== 'function') return 'unsupported';
+      const section = document.querySelector('section[aria-label="Atlas"]');
+      if (section === null) return 'no-atlas';
+      const transition = document.startViewTransition(() => {
+        section.toggleAttribute('data-probe');
+      });
+      const timeout = new Promise<string>((resolve) => setTimeout(() => resolve('timeout'), 2000));
+      const finished = transition.finished.then(
+        () => 'finished',
+        (error: unknown) => `rejected: ${String(error)}`,
+      );
+      return Promise.race([finished, timeout]);
+    });
+    test.info().annotations.push({ type: 'view-transition', description: outcome });
+    expect(outcome).toBe('finished');
+
+    // The map is still loaded and its marks are still there.
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __exploreMap?: { loaded(): boolean } }).__exploreMap?.loaded() ?? false))
+      .toBe(true);
+    await expect(markOf(page)).toBeVisible();
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors.filter((text) => !/client-error|favicon/i.test(text))).toEqual([]);
+  });
+});
