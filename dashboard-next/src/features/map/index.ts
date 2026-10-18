@@ -1,5 +1,6 @@
 export { ReefMap } from './ReefMap';
-export { MapShell, MapErrorBoundary, prefersReducedMotion, detectWebGL2Support } from './MapShell';
+export { MapShell, MapErrorBoundary, prefersReducedMotion, detectWebGL2Support, isFatalMapError } from './MapShell';
+export { mapLib, MAPLIBRE_WORKER_URL } from './setup';
 export { SitePopup } from './SitePopup';
 export { WorldMap, MapLegend } from './WorldMap';
 export { MiniMap } from './MiniMap';

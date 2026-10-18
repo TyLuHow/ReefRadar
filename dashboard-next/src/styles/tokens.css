@@ -245,6 +245,16 @@ html:has([data-surface='instrument'][data-direction='poster']),
 [data-surface='instrument'],
 html:has([data-surface='instrument']) {
   --gutter: 16px;
+
+  /* Workspace layout sizes (06-01, UI-SPEC "Workspace layout"), all multiples of 4. Direction-independent,
+     so they live here and in no direction block. */
+  --size-rail: 288px;
+  --size-inspector: 400px;
+  --size-inspector-narrow: 360px;
+  --size-bench: 320px;
+  --size-bench-short: 264px;
+  --size-bench-collapsed: 48px;
+  --size-atlas-header: 60px;
 }
 
 @media (min-width: 640px) {
