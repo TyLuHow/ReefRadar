@@ -1,19 +1,24 @@
 ---
-status: partial
+status: testing
 phase: 04-design-system-instrument-primitives
 source: [04-VERIFICATION.md]
 started: 2026-10-05T00:00:00Z
-updated: 2026-10-11T12:00:00Z
+updated: 2026-10-18T23:00:00Z
 ---
 
 ## Current Test
+<!-- OVERWRITE each test - shows where we are -->
 
-[testing paused — 5 items outstanding; deferred by owner 2026-10-11, resume with /gsd-verify-work 4]
+number: 1
+name: Audible playback on a real device
+expected: |
+  At http://192.168.86.39:3000/dev/fixtures/transport/ and /dev/fixtures/compare/ on a device, play, pause, step, scrub, crossfade and level match behave correctly by ear (band selection filters no audio yet, by design).
+awaiting: user response
 
 ## Tests
 
 ### 1. Audible playback on a real device
-expected: At http://192.168.0.133:3000/dev/fixtures/transport/ and /compare/ on a device, play, pause, step, scrub, crossfade and level match behave correctly by ear (band selection filters no audio yet, by design).
+expected: At http://192.168.86.39:3000/dev/fixtures/transport/ and /dev/fixtures/compare/ on a device, play, pause, step, scrub, crossfade and level match behave correctly by ear (band selection filters no audio yet, by design).
 result: [pending]
 
 ### 2. Playhead frame pacing on a tablet
