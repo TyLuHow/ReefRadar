@@ -44,3 +44,5 @@ next-env.d.ts
 
 # Review-only captures (03-14): produced by playwright.review.config.ts, never committed
 /review-captures/
+
+certificates
