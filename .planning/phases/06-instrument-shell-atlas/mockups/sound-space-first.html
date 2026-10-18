@@ -120,17 +120,27 @@ dl.src dd{font-size:16px;overflow-wrap:anywhere}
 .steps li::before{content:counter(step);position:absolute;left:12px;top:10px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;background:var(--dir-control);color:var(--dir-on-control);font:600 14px var(--dir-font-data);border-radius:var(--dir-radius-control)}
 .steps .url{font:400 13px/1.35 var(--dir-font-data);overflow-wrap:anywhere}
 .field{border:1px solid var(--dir-rule-strong);min-height:64px;padding:8px;color:var(--dir-muted);font-size:14px;background:var(--dir-ground)}
-@media (max-width:1023px){.stave{grid-template-columns:1fr}.stave .margin{border-right:0}.playhead{display:none}}
+.alt.cols-insp{grid-template-columns:minmax(0,1fr) 400px}
+.alt.cols-docket{grid-template-columns:420px minmax(0,1fr)}
+.plotrow{display:flex;min-width:0}
+.axisrow{display:grid;grid-template-columns:320px minmax(0,1fr);border-top:1px solid var(--dir-rule)}
+@media (max-width:1023px){
+  .stave{grid-template-columns:minmax(0,1fr)}.stave .margin{border-right:0}.playhead{display:none}
+  .alt.cols-insp,.alt.cols-docket{grid-template-columns:minmax(0,1fr)}
+  .axisrow{grid-template-columns:minmax(0,1fr)}.axisrow .panel{display:none}
+  .plotrow{flex-wrap:wrap}.tray{border-left:0;border-top:1px solid var(--dir-rule);flex:1 1 100%!important}
+  .alt aside.panel{border-right:0!important;border-left:0!important;border-top:1px solid var(--dir-rule)}
+}
 </style></head>
 <body data-direction="atlas" style="--dir-ground:#ffffff;--dir-panel:#f1f2f6;--dir-panel-hover:#e7e9f0;--dir-selected:#e7e9f0;--dir-track:#e9ebf1;--dir-ink:#0d0f14;--dir-muted:#4f5563;--dir-rule:#b9bdca;--dir-rule-strong:#7c8394;--dir-rule-heavy:#0d0f14;--dir-accent:#4338ca;--dir-focus:#4338ca;--dir-control:#0d0f14;--dir-on-control:#ffffff;--dir-control-hover:#2b3040;--dir-control-pressed:#000000;--dir-well:#0b0d12;--dir-well-raised:#161a22;--dir-well-ink:#e7e9ee;--dir-well-muted:#a9b0bc;--dir-well-rule:#7a8492;--dir-focus-on-well:#a5b4fc;--dir-band:#0b0d12;--dir-on-band:#f6f3ec;--dir-on-band-muted:#b9becb;--dir-band-control-hover:#ffffff;--dir-band-control-pressed:#d9dce4;--dir-accent-block:#4338ca;--dir-on-accent-block:#ffffff;--dir-focus-on-accent:#ffffff;--dir-block-alt:#4338ca;--dir-on-block-alt:#ffffff;--dir-inverse:#ffffff;--dir-on-inverse:#0d0f14;--dir-playhead:#ffffff;--dir-scrim:rgba(13, 15, 20, 0.56);--dir-mark-outline:#0d0f14;--dir-mark-fill-unknown:#ffffff;--dir-hab-degraded:#914615;--dir-hab-restored-early:#b47f24;--dir-hab-restored-mid:#1d77ad;--dir-hab-healthy:#124068;--dir-hab-unknown:#85888d;--dir-font-display:var(--font-newsreader-italic, Georgia), Georgia, serif;--dir-font-body:var(--font-hanken, system-ui), system-ui, sans-serif;--dir-font-data:var(--font-spline-mono, ui-monospace), ui-monospace, monospace;--dir-font-numeral:var(--font-newsreader-roman, Georgia), Georgia, serif;--display-style:italic;--display-case:none;--display-tracking:-0.025em;--display-leading:0.95;--dir-radius-surface:0;--dir-radius-control:0;--rule-w:1px;--rule-w-heavy:3px;--focus-w:2px;--mark-outline-w:1px;--space-block:32px;--max-blocks:1;--dir-gutter-wide:48px;--dir-display-xl:clamp(3.5rem, 9vw, 8rem);--dir-display-l:clamp(2.75rem, 7vw, 6.5rem);--dir-display-m:clamp(2.25rem, 5vw, 4rem);--dir-numeral:clamp(5.5rem, 12vw, 10.5rem)">
 <header class="hdr"><span class="wordmark">ReefRadar</span><nav class="nav" aria-label="Primary"><a href="#">Listen</a><a href="#" aria-current="page">Explore</a><a href="#">Analyze</a><a href="#">Methods</a></nav>
   <span class="contract-chip chip">Contract v<data value="2" data-computed="contract_version">2</data> &middot; <data value="54" data-computed="sites_total">54</data> sites</span></header>
-<main class="alt" style="grid-template-columns:minmax(0,1fr) 400px">
+<main class="alt cols-insp">
   <div style="display:flex;flex-direction:column;min-width:0">
     <div class="bar"><span class="b"><data value="54" data-computed="sites_total">54</data> sites</span>
       <div class="tg" role="group" aria-label="Layout"><span aria-pressed="true">By sound</span><span aria-pressed="false">By place</span></div>
       <span class="sp"></span><span class="small muted">Sound-space is the default canvas in this alternative. The place layout is one toggle away.</span></div>
-    <div style="display:flex;min-width:0">
+    <div class="plotrow">
       <div class="plot" style="width:740px"><svg viewBox="0 0 740 500" width="740" height="500" role="img" aria-label="Sites placed by sound">
     <rect width="740" height="500" fill="var(--dir-ground)"/>
     <line x1="389.5" y1="0" x2="389.5" y2="500" stroke="var(--dir-rule)" stroke-width="1"/>

@@ -395,7 +395,7 @@ function markAt(ctx, status, cx, cy, size = 20, { locationOnly = false, casing =
   if (locationOnly) attrs = `fill="var(--dir-ground)" stroke="${col}" stroke-width="2" stroke-dasharray="3 2"`;
   else if (status === 'unknown') attrs = `fill="var(--dir-mark-fill-unknown)" stroke="${col}" stroke-width="2.5"`;
   else attrs = `fill="${col}" stroke="var(--dir-mark-outline)" stroke-width="var(--mark-outline-w)"`;
-  const casingPath = casing ? `<path d="${d}" fill="none" stroke="#fff" stroke-width="3.5" vector-effect="non-scaling-stroke"/>` : '';
+  const casingPath = casing ? `<path d="${d}" fill="none" stroke="var(--dir-ground)" stroke-width="3.5" vector-effect="non-scaling-stroke"/>` : '';
   return `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${k}) translate(-8 -8)">${casingPath}<path d="${d}" ${attrs} vector-effect="non-scaling-stroke"/></g>`;
 }
 
@@ -417,7 +417,7 @@ function hexagon(ctx, region, cx, cy, { selected = false } = {}) {
     x += w;
   }
   return `<g class="hex" data-cluster="${esc(slug(region))}">
-    <polygon points="${pts}" fill="var(--dir-ground)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="${pts}" fill="var(--dir-ground)" stroke="var(--dir-ground)" stroke-width="5" stroke-linejoin="round"/>
     <polygon points="${pts}" fill="var(--dir-ground)" stroke="var(--dir-ink)" stroke-width="2" stroke-linejoin="round"/>
     ${strip.join('')}
     <text x="${cx.toFixed(1)}" y="${(cy + 5.5).toFixed(1)}" text-anchor="middle" class="hexn">${ctx.Ds(`region_count:${region}`)}</text>
@@ -776,14 +776,58 @@ const ALT_CSS = `
 .steps li::before{content:counter(step);position:absolute;left:12px;top:10px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;background:var(--dir-control);color:var(--dir-on-control);font:600 14px var(--dir-font-data);border-radius:var(--dir-radius-control)}
 .steps .url{font:400 13px/1.35 var(--dir-font-data);overflow-wrap:anywhere}
 .field{border:1px solid var(--dir-rule-strong);min-height:64px;padding:8px;color:var(--dir-muted);font-size:14px;background:var(--dir-ground)}
-@media (max-width:1023px){.stave{grid-template-columns:1fr}.stave .margin{border-right:0}.playhead{display:none}}
+.alt.cols-insp{grid-template-columns:minmax(0,1fr) 400px}
+.alt.cols-docket{grid-template-columns:420px minmax(0,1fr)}
+.plotrow{display:flex;min-width:0}
+.axisrow{display:grid;grid-template-columns:320px minmax(0,1fr);border-top:1px solid var(--dir-rule)}
+@media (max-width:1023px){
+  .stave{grid-template-columns:minmax(0,1fr)}.stave .margin{border-right:0}.playhead{display:none}
+  .alt.cols-insp,.alt.cols-docket{grid-template-columns:minmax(0,1fr)}
+  .axisrow{grid-template-columns:minmax(0,1fr)}.axisrow .panel{display:none}
+  .plotrow{flex-wrap:wrap}.tray{border-left:0;border-top:1px solid var(--dir-rule);flex:1 1 100%!important}
+  .alt aside.panel{border-right:0!important;border-left:0!important;border-top:1px solid var(--dir-rule)}
+}
 `;
 
-function integrityBand(satisfies, checks) {
+/** What each board is, the Phase 6 requirements it must still satisfy and its integrity checks (UI-SPEC "Structural alternatives"). One source for the pages and the index. */
+const ALT_INFO = {
+  'atlas-default': {
+    name: 'Atlas default',
+    what: 'Filter rail, the Atlas as map or sound-space, a docked Inspector and a Bench strip for the selected site’s real clip. This layout is the build target.',
+    satisfies: ['One selection drives the Atlas ring, the Inspector and the Bench', 'Filters, table view, URL state and the four-destination navigation', 'Inspector provenance: label, who assigned it, dataset, DOI, licence'],
+    checks: ['Every count, variance figure and nearest rank is computed from the contract', 'Every label shows who assigned it', 'Location-only sites are drawn dashed and counted, never given an acoustic position'],
+  },
+  'sound-space-first': {
+    name: 'Sound-space First',
+    what: 'The By sound plot is the default canvas with its method line and the tray for sites that have no acoustic position. Geography is a minimap and a second layout; brushing a region builds a listening queue in the Inspector.',
+    satisfies: ['Selection sync between the plot, the table and the Inspector', 'Filters and the URL state of the workspace', 'A tray for the sites that have no acoustic position'],
+    checks: ['No contours, zones, density or grouping labels: the plot cannot read as a classifier', 'The full-dimension nearest list is the authority and shows rank only', 'The method line is always on screen; the front door does not land here'],
+  },
+  'specimen-drawer': {
+    name: 'Specimen Drawer',
+    what: 'A grid with one tile per site: status mark, id, dataset and a real spectrogram thumbnail where a clip exists. Sortable by place, status, dataset or similarity to a chosen tile, with a small locator map.',
+    satisfies: ['The same filters and selection as the Atlas', 'Table-equivalent sort: place, status, dataset and similarity', 'Inspector provenance: label, who assigned it, dataset, DOI, licence'],
+    checks: ['Similarity sort shows rank only, never a percentage', 'Status grouping says grouped by label, not ranked', 'The location-only row has no spectrograms and says why', 'Thumbnails are real spectrograms of the committed excerpts at the fixed dB range'],
+  },
+  'the-score': {
+    name: 'The Score',
+    what: 'Selected recordings as stacked staves that share one time axis, one dB scale and one playhead. The map is a locator thumbnail in the header and the Inspector is the stave margin.',
+    satisfies: ['Selection and the compare set carried in the URL', 'Inspector provenance in the stave margin: label, who assigned it, dataset, DOI, licence', 'Real, attributed audio only'],
+    checks: ['The margin prints each stave’s recording date and recorder-clock time so confounds are visible', 'No line connects rungs: nothing implies a trajectory', 'One fixed dB range for both staves'],
+  },
+  'investigation-docket': {
+    name: 'Investigation Docket',
+    what: 'A numbered list of steps on the left, each a sentence plus a frozen workspace URL; the Atlas on the right restores the chosen step. A step can be added from the current state.',
+    satisfies: ['Every step is a Phase 6 workspace URL', 'The contract version is pinned per step with the cv key', 'The Atlas on the right is the same workspace as the default'],
+    checks: ['Local-only storage is stated beside the docket', 'Each step shows the contract version it was made with', 'Step sentences say what is shown, with no claim about condition or change over time'],
+  },
+};
+
+function integrityBand(info) {
   const li = (a) => a.map((t) => `<li>${esc(t)}</li>`).join('');
   return `<section class="integrity" aria-label="Integrity">
-    <div><h2>Phase 6 requirements this layout still satisfies</h2><ul>${li(satisfies)}</ul></div>
-    <div><h2>Integrity checks shown on this board</h2><ul>${li(checks)}</ul></div></section>`;
+    <div><h2>Phase 6 requirements this layout still satisfies</h2><ul>${li(info.satisfies)}</ul></div>
+    <div><h2>Integrity checks shown on this board</h2><ul>${li(info.checks)}</ul></div></section>`;
 }
 
 /** Locator: every site at its real coordinates on a plain equirectangular frame. */
@@ -831,12 +875,12 @@ function renderSoundFirst(ctx) {
   const tray = sites.filter((s) => !s.projection).sort(bySiteId).map((s) => `<div class="trow">${markSvg(ctx, s.status, 20, { locationOnly: true })}<span class="data">${idHtml(s.site_id)}</span><span class="small muted">${esc(s.dataset_name)}</span></div>`).join('');
 
   const body = `${header(ctx)}
-<main class="alt" style="grid-template-columns:minmax(0,1fr) 400px">
+<main class="alt cols-insp">
   <div style="display:flex;flex-direction:column;min-width:0">
     <div class="bar"><span class="b">${ctx.D('sites_total')} sites</span>
       <div class="tg" role="group" aria-label="Layout"><span aria-pressed="true">By sound</span><span aria-pressed="false">By place</span></div>
       <span class="sp"></span><span class="small muted">Sound-space is the default canvas in this alternative. The place layout is one toggle away.</span></div>
-    <div style="display:flex;min-width:0">
+    <div class="plotrow">
       <div class="plot" style="width:${W}px">${svg}
         <span class="axt" style="right:8px;top:${(fit.py(0) - 22).toFixed(0)}px">Component 1 &middot; ${ctx.D('variance_pc1')}% of variance</span>
         <span class="axt" style="left:${(fit.px(0) + 8).toFixed(0)}px;top:8px">Component 2 &middot; ${ctx.D('variance_pc2')}%</span>
@@ -856,10 +900,7 @@ function renderSoundFirst(ctx) {
       <p class="small muted">${ctx.D('brush_n')} sites fall inside the dashed brush; ${ctx.D('queue_n')} have a recording. Membership is position on the plot, not similarity.</p>${queueRows}</section>
   </aside>
 </main>
-${integrityBand(
-    ['Selection sync between the plot, the table and the Inspector', 'Filters and the URL state of the workspace', 'A tray for the sites that have no acoustic position'],
-    ['No contours, zones, density or grouping labels: the plot cannot read as a classifier', 'The full-dimension nearest list is the authority and shows rank only', 'The method line is always on screen; the front door does not land here'],
-  )}`;
+${integrityBand(ALT_INFO['sound-space-first'])}`;
   return pageHtml(ctx, { title: 'Sound-space First', body, css: ALT_CSS });
 }
 
@@ -901,10 +942,7 @@ function renderDrawer(ctx) {
     <p class="small muted">These sites have no embedding, so they cannot be ranked or shown as a spectrogram. Their locations are on the locator.</p></div>
   <div class="tiles">${unranked.map((s) => tile(s, { rankIt: false })).join('')}</div>
 </main>
-${integrityBand(
-    ['The same filters and selection as the Atlas', 'Table-equivalent sort: place, status, dataset and similarity', 'Inspector provenance: label, who assigned it, dataset, DOI, licence'],
-    ['Similarity sort shows rank only, never a percentage', 'Status grouping says grouped by label, not ranked', 'The location-only row has no spectrograms and says why', 'Thumbnails are real spectrograms of the committed excerpts at the fixed dB range'],
-  )}`;
+${integrityBand(ALT_INFO['specimen-drawer'])}`;
   return pageHtml(ctx, { title: 'Specimen Drawer', body, css: ALT_CSS });
 }
 
@@ -936,16 +974,13 @@ function renderScore(ctx) {
   <div class="bar"><button class="btn primary">${playIcon} Play</button><span class="data small">0:00 / 0:${ctx.D(`rec_duration:${lead}`)}</span>
     <span class="small muted">One playhead, one time axis and one dB scale run through every stave.</span></div>
   <div class="staves">${staves}<div class="playhead" style="left:calc(320px + (100% - 320px - 32px - 52px) * 0.4 + 16px + 52px)"><span>0:${ctx.D('playhead_s')}</span></div></div>
-  <div style="display:grid;grid-template-columns:320px minmax(0,1fr);border-top:1px solid var(--dir-rule)"><div class="panel small muted">Shared time axis</div>
+  <div class="axisrow"><div class="panel small muted">Shared time axis</div>
     <div style="padding:8px 16px"><div class="xax" style="margin-left:52px">${xt}</div>
       <div class="cbar" style="margin-top:6px"><i style="background:linear-gradient(90deg,${stops})"></i><span>${ctx.D('spec_db_min')} to ${ctx.D('spec_db_max')} dB re full scale, one scale for every stave, uncalibrated. FFT ${ctx.D('spec_fft')}, hop ${ctx.D('spec_hop')}, Hann.</span></div></div></div>
   <div class="sect"><p class="small">The staves are different sites at one location, not one reef changing over time. No line joins them.</p>
     <p class="small muted">Audio: ${esc(c.authors.join(', '))} (${esc(c.year)}). ${esc(c.title)}. ${esc(c.publisher)}. ${esc(c.licence)}.</p></div>
 </main>
-${integrityBand(
-    ['Selection and the compare set carried in the URL', 'Inspector provenance in the stave margin: label, who assigned it, dataset, DOI, licence', 'Real, attributed audio only'],
-    ['The margin prints each stave’s recording date and recorder-clock time so confounds are visible', 'No line connects rungs: nothing implies a trajectory', 'One fixed dB range for both staves'],
-  )}`;
+${integrityBand(ALT_INFO['the-score'])}`;
   return pageHtml(ctx, { title: 'The Score', body, css: ALT_CSS });
 }
 
@@ -963,7 +998,7 @@ function renderDocket(ctx) {
   const items = steps.map((s) => `<li><span>${s.text}</span><a class="url" href="#">${s.url}${cv}</a><span class="row small muted"><span class="chip">Made with contract v${cv}</span></span></li>`).join('');
   const { svg } = atlasSvg(ctx, 1000, 520, { selectedRegion: region });
   const body = `${header(ctx)}
-<main class="alt" style="grid-template-columns:420px minmax(0,1fr)">
+<main class="alt cols-docket">
   <aside class="panel" aria-label="Docket" style="display:flex;flex-direction:column;gap:14px;border-right:1px solid var(--dir-rule)">
     <div><span class="eyebrow">Investigation</span><h1 class="lead">South Sulawesi, one site and its neighbours</h1>
       <p class="small muted">Each step is a sentence and a frozen workspace link. Choosing a step restores that state on the right.</p></div>
@@ -979,20 +1014,72 @@ function renderDocket(ctx) {
     <div style="position:relative;flex:1;min-height:520px">${svg}<p class="small muted" style="position:absolute;left:12px;bottom:10px;background:var(--dir-ground);padding:2px 6px">Basemap tiles are not drawn in this mockup.</p></div>
   </div>
 </main>
-${integrityBand(
-    ['Every step is a Phase 6 workspace URL', 'The contract version is pinned per step with the cv key', 'The Atlas on the right is the same workspace as the default'],
-    ['Local-only storage is stated beside the docket', 'Each step shows the contract version it was made with', 'Step sentences say what is shown, with no claim about condition or change over time'],
-  )}`;
+${integrityBand(ALT_INFO['investigation-docket'])}`;
   return pageHtml(ctx, { title: 'Investigation Docket', body, css: ALT_CSS });
 }
 
-export const BOARDS = {
-  'atlas-default': { file: 'atlas-default.html', render: (ctx) => renderAtlasDefault(ctx, 'atlas'), widths: [1440] },
-  'sound-space-first': { file: 'sound-space-first.html', render: renderSoundFirst, widths: [1440] },
-  'specimen-drawer': { file: 'specimen-drawer.html', render: renderDrawer, widths: [1440] },
-  'the-score': { file: 'the-score.html', render: renderScore, widths: [1440] },
-  'investigation-docket': { file: 'investigation-docket.html', render: renderDocket, widths: [1440] },
-};
+/* ---- the gate board index ---- */
+
+const INDEX_CSS = `
+.gb{max-width:1360px;margin:0 auto;padding:24px var(--gutter,24px) 48px;display:flex;flex-direction:column;gap:20px}
+.gb h1{font:400 40px/1.05 var(--dir-font-display);font-style:var(--display-style);text-transform:var(--display-case);letter-spacing:var(--display-tracking)}
+.gb .top{border:var(--rule-w-heavy) solid var(--dir-rule-heavy);padding:14px 16px;font:600 18px/1.3 var(--dir-font-body);background:var(--dir-panel)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.gcard{border:1px solid var(--dir-rule-strong);background:var(--dir-ground);display:flex;flex-direction:column;gap:10px;padding:14px}
+.gcard.wide{grid-column:1/-1}
+.gcard img{width:100%;height:auto;display:block;border:1px solid var(--dir-rule)}
+.gcard h2{font:400 26px/1.1 var(--dir-font-display);font-style:var(--display-style)}
+.gcard .links{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+.gcard h3{font:400 12px var(--dir-font-data);text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
+.gcard ul{list-style:none;display:flex;flex-direction:column;gap:3px;font-size:14px}
+.gcard li::before{content:"\\2013  ";color:var(--dir-muted)}
+.dirrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.dirrow figure{display:flex;flex-direction:column;gap:6px}
+.dirrow img{width:100%;height:auto;border:1px solid var(--dir-rule)}
+@media (max-width:1023px){.cards,.dirrow{grid-template-columns:minmax(0,1fr)}}
+`;
+
+export const BOARDS = {};
+
+function renderIndex(ctx) {
+  const li = (a) => a.map((t) => `<li>${esc(t)}</li>`).join('');
+  const link = (name, w) => `<a href="captures/${name}-${w}.png">${w === 1440 ? 'Desktop' : 'Tablet'} capture</a>`;
+  const card = (key, { wide = false } = {}) => {
+    const i = ALT_INFO[key];
+    return `<article class="gcard${wide ? ' wide' : ''}" id="${key}"><h2>${esc(i.name)}</h2>
+      <a href="${BOARDS[key].file}"><img src="captures/${key}-1440.png" alt="${esc(i.name)} board at desktop width"></a>
+      <p>${esc(i.what)}</p>
+      <div class="links"><a href="${BOARDS[key].file}">Open the page</a>${link(key, 1440)}${link(key, 768)}</div>
+      <h3>Phase 6 requirements it still satisfies</h3><ul>${li(i.satisfies)}</ul>
+      <h3>Integrity checks on the board</h3><ul>${li(i.checks)}</ul></article>`;
+  };
+  const dir = (key, label) => `<figure><a href="${BOARDS[key].file}"><img src="captures/${key}-1440.png" alt="Atlas default in the ${esc(label)} direction"></a><figcaption class="small">${esc(label)}</figcaption></figure>`;
+  const body = `${header(ctx)}
+<main class="gb">
+  <div><span class="eyebrow">Phase 6 design gate</span><h1>The Atlas default beside four structural alternatives</h1></div>
+  <p class="top">Atlas is the build target unless the owner picks an alternative at the Phase 6 review.</p>
+  <p class="small muted">Every site, count, label, variance figure, nearest-site rank and spectrogram on these boards is computed from the committed contract (version ${ctx.D('contract_version')}, ${ctx.D('sites_total')} sites, ${ctx.D('sites_embedded')} with an acoustic position, ${ctx.D('sites_location_only')} location only) and the committed excerpts. The boards are throwaway mockups: nothing here ships in the app, and the generator checks that nothing on them was typed by hand.</p>
+  <section class="cards" aria-label="Boards">
+    ${card('atlas-default', { wide: true })}
+    ${['sound-space-first', 'specimen-drawer', 'the-score', 'investigation-docket'].map((k) => card(k)).join('')}
+  </section>
+  <section aria-label="Direction variants"><h2 class="lead" style="margin-bottom:8px">The Atlas default in the three token directions</h2>
+    <p class="small muted" style="margin-bottom:10px">The same layout rendered with the Atlas, Nocturne and Poster token sets read from tokens.css.</p>
+    <div class="dirrow">${dir('atlas-default', 'Atlas')}${dir('atlas-default-nocturne', 'Nocturne')}${dir('atlas-default-poster', 'Poster')}</div></section>
+</main>`;
+  return pageHtml(ctx, { title: 'Phase 6 design gate board', body, css: ALT_CSS + INDEX_CSS });
+}
+
+Object.assign(BOARDS, {
+  'atlas-default': { file: 'atlas-default.html', render: (ctx) => renderAtlasDefault(ctx, 'atlas'), widths: [1440, 768] },
+  'sound-space-first': { file: 'sound-space-first.html', render: renderSoundFirst, widths: [1440, 768] },
+  'specimen-drawer': { file: 'specimen-drawer.html', render: renderDrawer, widths: [1440, 768] },
+  'the-score': { file: 'the-score.html', render: renderScore, widths: [1440, 768] },
+  'investigation-docket': { file: 'investigation-docket.html', render: renderDocket, widths: [1440, 768] },
+  'atlas-default-nocturne': { file: 'atlas-default-nocturne.html', render: (ctx) => renderAtlasDefault(ctx, 'nocturne'), widths: [1440] },
+  'atlas-default-poster': { file: 'atlas-default-poster.html', render: (ctx) => renderAtlasDefault(ctx, 'poster'), widths: [1440] },
+  index: { file: 'index.html', render: renderIndex, widths: [] },
+});
 
 /* ============================================================================================
    Capture
@@ -1029,9 +1116,99 @@ async function capture(jobs) {
    Main
    ============================================================================================ */
 
+/* ============================================================================================
+   --check: the gate. Never writes, never captures.
+   ============================================================================================ */
+
+/** Phrases from dashboard-next/tests/unit/copy-claims.test.ts (BANNED list only) plus three of our own. */
+export function bannedPhrases() {
+  const text = fs.readFileSync(path.join(DASH, 'tests/unit/copy-claims.test.ts'), 'utf8');
+  const start = text.indexOf('export const BANNED');
+  const end = text.indexOf('interface AllowEntry');
+  if (start < 0 || end < start) throw new Error('could not find the BANNED list in copy-claims.test.ts');
+  const phrases = [...text.slice(start, end).matchAll(/phrase:\s*'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1].toLowerCase());
+  if (phrases.length < 10) throw new Error('parsed too few banned phrases; the copy-claims file format changed');
+  return [...phrases, 'diagnos', 'health score', 'match %'];
+}
+
+/** Computed elements in a page: <data> and the <tspan> twin. */
+export function computedElements(html) {
+  return [...html.matchAll(/<(data|tspan)\b([^>]*\bdata-computed="([^"]*)"[^>]*)>([^<]*)<\/\1>/g)].map((m) => {
+    const value = /\bvalue="([^"]*)"/.exec(m[2]);
+    return { key: m[3], value: value ? value[1] : null, text: m[4] };
+  });
+}
+
+const unesc = (s) => s.replace(/&quot;/g, '"').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+
+/** Page text with computed elements, style, script and all tag markup removed. */
+export function strippedText(html) {
+  return html
+    .replace(/<(data|tspan)\b[^>]*\bdata-computed="[^"]*"[^>]*>[^<]*<\/\1>/g, '')
+    .replace(/<style[\s\S]*?<\/style>/g, '')
+    .replace(/<script[\s\S]*?<\/script>/g, '')
+    .replace(/<[^>]*>/g, '');
+}
+
+async function runCheck() {
+  const problems = [];
+  const bad = (m) => problems.push(m);
+  const data = await loadData();
+  const ctx = makeCtx(data, buildTable(data));
+  const fresh = buildTable(await loadData()); // a second, independent read of every file
+  const banned = bannedPhrases();
+  let computedCount = 0;
+
+  for (const [name, b] of Object.entries(BOARDS)) {
+    const file = path.join(HERE, b.file);
+    if (!fs.existsSync(file)) {
+      bad(`${b.file}: missing`);
+      continue;
+    }
+    const disk = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    const expected = b.render(ctx);
+    if (disk !== expected) {
+      let i = 0;
+      while (i < disk.length && disk[i] === expected[i]) i += 1;
+      bad(`${b.file}: differs from a fresh render (first difference at character ${i})`);
+    }
+    for (const w of b.widths) if (!fs.existsSync(path.join(CAPTURES, `${name}-${w}.png`))) bad(`captures/${name}-${w}.png: missing`);
+
+    for (const el of computedElements(disk)) {
+      computedCount += 1;
+      if (!fresh.has(el.key)) bad(`${b.file}: data-computed="${el.key}" is not a computed key`);
+      else if (el.value === null || unesc(el.value) !== fresh.get(el.key) || unesc(el.text) !== fresh.get(el.key)) {
+        bad(`${b.file}: ${el.key} shows "${el.text}" (value "${el.value}"), recomputed "${fresh.get(el.key)}"`);
+      }
+    }
+
+    const lower = disk.replace(/data-levels="[^"]*"/g, '').toLowerCase();
+    for (const phrase of banned) if (lower.includes(phrase)) bad(`${b.file}: banned phrase "${phrase}"`);
+
+    for (const m of disk.matchAll(/<[a-z]+[^>]*\bdata-rank\b[^>]*>([^<]*)</g)) {
+      if (!/^[0-9]+$/.test(m[1])) bad(`${b.file}: data-rank text "${m[1]}" is not a bare integer`);
+    }
+
+    const left = strippedText(disk);
+    if (/\d+ sites/.test(left)) bad(`${b.file}: a typed count "${/\d+ sites/.exec(left)[0]}" sits outside a computed element`);
+    if (/Contract v\d/.test(left)) bad(`${b.file}: a typed contract version sits outside a computed element`);
+  }
+  for (const key of ['sound-space-first', 'specimen-drawer']) {
+    const html = fs.existsSync(path.join(HERE, BOARDS[key].file)) ? fs.readFileSync(path.join(HERE, BOARDS[key].file), 'utf8') : '';
+    if (!/\bdata-rank\b/.test(html)) bad(`${BOARDS[key].file}: no data-rank element`);
+  }
+
+  if (problems.length) {
+    for (const p of problems) console.error(`FAIL: ${p}`);
+    console.error(`${problems.length} problem(s)`);
+    process.exit(1);
+  }
+  console.log(`check ok: ${Object.keys(BOARDS).length} pages byte-identical to a fresh render, ${computedCount} computed values recomputed, no banned phrase, no typed count`);
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
-  if (opts.check) fail('--check is added in the final task of plan 06-02');
+  if (opts.check) return runCheck();
   const data = await loadData();
   const table = buildTable(data);
   const ctx = makeCtx(data, table);
