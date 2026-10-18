@@ -410,14 +410,14 @@ Plans:
   4. Opening a copied URL in a fresh browser restores layout, lens, filters, selection, compare set and zoom exactly.
   5. Navigation is reduced to Listen · Explore · Analyze · Methods with an accessible mobile menu (Escape closes, focus managed, aria state); end-to-end tests and a visual review of the workspace at desktop and tablet widths pass.
 
-**Plans**: 18 plans (12 waves; two parallel lanes after 06-04: map/workspace and Inspector)
+**Plans**: 2/18 plans executed (12 waves; two parallel lanes after 06-04: map/workspace and Inspector)
 
 Plans:
 
 **Wave 1**
 
-- [ ] 06-01-PLAN.md — nuqs legitimacy gate; tracer: /explore route, DOM mark overlay on MapLibre, click a site -> URL, ring, Inspector provenance (A1/A3 spikes)
-- [ ] 06-02-PLAN.md — D-04 gate board: Atlas default plus four structural alternatives and two directions as static mockups from real contract data
+- [x] 06-01-PLAN.md — nuqs legitimacy gate; tracer: /explore route, DOM mark overlay on MapLibre, click a site -> URL, ring, Inspector provenance (A1/A3 spikes)
+- [x] 06-02-PLAN.md — D-04 gate board: Atlas default plus four structural alternatives and two directions as static mockups from real contract data
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -467,6 +467,7 @@ Plans:
 **Wave 12** *(blocked on Wave 11 completion)*
 
 - [ ] 06-18-PLAN.md — Snapshot dispatch, fail-closed explore gate, review page, owner visual review (workspace, directions, D-04 alternatives)
+
 **UI hint**: yes
 
 ### Phase 7: Listening Bench
@@ -671,7 +672,7 @@ Numeric order (1 → 17) is a valid order. With parallelization, Data & ML phase
 | 3. Platform Upgrade & Stack Consolidation | 15/15 | Complete    | 2026-10-03 |
 | 4. Design System & Instrument Primitives | 24/24 | In Progress|  |
 | 5. Preprocessing Parity & Grouped Evaluation | 17/17 | Complete    | 2026-10-16 |
-| 6. Instrument Shell & Atlas | 0/TBD | Not started | - |
+| 6. Instrument Shell & Atlas | 2/18 | In Progress|  |
 | 7. Listening Bench | 0/TBD | Not started | - |
 | 8. Guarded Upstream Ingestion | 0/TBD | Not started | - |
 | 9. Analysis Results as Search | 0/TBD | Not started | - |
