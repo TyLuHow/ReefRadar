@@ -1,0 +1,30 @@
+import type { ContractSite } from '@/features/contract';
+import { STATUS_LABELS } from '@/features/ui';
+
+/**
+ * The explore workspace's computed strings (06-03, UI-SPEC "Copywriting Contract"). Every number is a
+ * parameter, so no count is ever typed in a component (copy-claims.test.ts scans src/** for that).
+ */
+
+/** "{n} sites", or "1 site". */
+export function pluralSites(n: number): string {
+  return `${n} ${n === 1 ? 'site' : 'sites'}`;
+}
+
+/** The Atlas header's result count: "{n} sites", or "{k} of {n} sites" while a filter is active. */
+export function countLine(k: number, n: number, filtered: boolean): string {
+  return filtered ? `${k} of ${pluralSites(n)}` : pluralSites(n);
+}
+
+/** Announced when a site is selected anywhere (focus stays on the control that was used). */
+export function selectionAnnouncement(site: Pick<ContractSite, 'site_id' | 'status' | 'dataset_name'>): string {
+  return `Selected ${site.site_id}, ${STATUS_LABELS[site.status]}, ${site.dataset_name}. Inspector updated.`;
+}
+
+/** Announced when a place cluster is selected. */
+export function clusterAnnouncement(placeLabel: string, n: number): string {
+  return `Selected cluster ${placeLabel}, ${pluralSites(n)}.`;
+}
+
+export const LINK_COPIED = 'Link copied.';
+export const LINK_COPY_FAILED = 'Link could not be copied. Copy it from the address bar.';

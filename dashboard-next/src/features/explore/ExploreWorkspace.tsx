@@ -1,16 +1,32 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useReferenceSites } from '@/features/contract';
-import { InstrumentHeader } from '@/features/instrument';
+import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react';
+import { useReferenceSites, type ContractSite } from '@/features/contract';
+import { AttributionFooter, InstrumentHeader } from '@/features/instrument';
 import { ErrorState, LoadingState, Skeleton } from '@/features/ui';
+import { CITATIONS } from '@/lib/citations';
+import { AtlasHeader } from './AtlasHeader';
 import { InspectorPanel } from './InspectorPanel';
-import { useSelection } from './url-state';
+import { clusterSlug } from './ids';
+import { recordedSiteIds } from './recordings';
+import { useExploreStore } from './store';
+import { sanitizeExploreState, useExploreActions, useExploreState, useSelection } from './url-state';
+import { clusterAnnouncement, selectionAnnouncement } from './workspace-copy';
 
 /**
  * ExploreWorkspace (06-01, UI-SPEC "Workspace layout"): the header over a two-column area, the Atlas in
- * the centre and the docked Inspector on the right. The tracer carries one lens (place) and site marks
- * only; plans 06-02 onward add the rail, the view and lens toggles, the table and the Bench around it.
+ * the centre under its own header and the docked Inspector on the right. The tracer carries one lens
+ * (place) and site marks only; plans 06-04 onward add the rail, the view and lens toggles, the table and
+ * the Bench around it.
+ *
+ * 06-03 adds what makes the URL the whole view state and keeps selection from moving focus:
+ * - two skip links ("Skip to Atlas", "Skip to Inspector") first in the tab order, and one polite live
+ *   region that announces selections and notices (the control used keeps focus);
+ * - `UrlCleanup`: once the contract has loaded, the URL is validated against it and cleaned with one
+ *   history replace, and what was dropped is announced and shown in the Inspector;
+ * - the attribution row under the 100dvh shell, reachable by page scroll: the citation, DOI and licence
+ *   of every dataset in the contract.
  *
  * `useReferenceSites` is the only data source. The map is loaded with next/dynamic (ssr: false) and
  * its loading fallback is a Skeleton in instrument tokens. The surface root is the server layout's,
@@ -21,46 +37,178 @@ const AtlasStage = dynamic(() => import('./AtlasStage').then((module) => module.
   loading: () => <Skeleton className="h-full w-full" />,
 });
 
+const SKIP_LINK =
+  'sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center ' +
+  'focus:bg-control focus:px-5 focus:text-body focus:font-semibold focus:text-on-control focus:focus-ring';
+
+function SkipLink({ targetId, children }: { targetId: string; children: ReactNode }) {
+  return (
+    <a
+      href={`#${targetId}`}
+      className={SKIP_LINK}
+      onClick={(event) => {
+        // A fragment link only scrolls; the target is focused explicitly so keyboard users land in it.
+        event.preventDefault();
+        document.getElementById(targetId)?.focus();
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
+/** Announces a selection in the live region, whatever control made it. Never moves focus. */
+function SelectionAnnouncer({ sites }: { sites: readonly ContractSite[] }) {
+  const { siteId, clusterId } = useSelection();
+  const announce = useExploreStore((state) => state.announce);
+  const setNotice = useExploreStore((state) => state.setNotice);
+  const message = useMemo(() => {
+    const site = siteId === null ? undefined : sites.find((candidate) => candidate.site_id === siteId);
+    if (site !== undefined) return selectionAnnouncement(site);
+    if (clusterId === null) return null;
+    const members = sites.filter((candidate) => clusterSlug(candidate.region) === clusterId);
+    const first = members[0];
+    return first === undefined ? null : clusterAnnouncement(first.location_label, members.length);
+  }, [sites, siteId, clusterId]);
+
+  useEffect(() => {
+    if (message === null) return;
+    announce(message);
+    // A new selection replaces the notice about what the URL carried when it was opened.
+    setNotice(null);
+  }, [message, announce, setNotice]);
+  return null;
+}
+
+/**
+ * Once the contract has loaded, validate the URL against it and clean it with one replace
+ * (UI-SPEC "Invalid values"). Runs once per loaded site list; the notices go to the Inspector and the
+ * live region. Rendered after `SelectionAnnouncer`, so its announcement is the last one made.
+ */
+function UrlCleanup({ sites, version }: { sites: readonly ContractSite[]; version: number | undefined }) {
+  const [state] = useExploreState();
+  const { applyPatch } = useExploreActions();
+  const announce = useExploreStore((store) => store.announce);
+  const setNotice = useExploreStore((store) => store.setNotice);
+  const doneFor = useRef<readonly ContractSite[] | null>(null);
+
+  useEffect(() => {
+    if (doneFor.current === sites) return;
+    doneFor.current = sites;
+    const { patch, notices } = sanitizeExploreState(state, {
+      sites,
+      recorded: recordedSiteIds(),
+      version,
+      raw: new URLSearchParams(window.location.search),
+    });
+    if (patch !== null) applyPatch(patch);
+    if (notices.length > 0) {
+      const text = notices.join(' ');
+      setNotice(text);
+      announce(text);
+    }
+  }, [sites, version, state, applyPatch, announce, setNotice]);
+  return null;
+}
+
+/** The citation, DOI and licence of every dataset in the contract, ordered by dataset name. */
+function AttributionRow({ sites }: { sites: readonly ContractSite[] }) {
+  const datasets = useMemo(() => {
+    const byId = new Map<string, { id: string; name: string; licence: string }>();
+    for (const site of sites) {
+      if (!byId.has(site.dataset_id)) byId.set(site.dataset_id, { id: site.dataset_id, name: site.dataset_name, licence: site.licence });
+    }
+    return [...byId.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1));
+  }, [sites]);
+
+  return (
+    <section aria-label="Dataset attribution" className="border-rule bg-ground border-t px-(--gutter) py-8">
+      <h2 className="type-eyebrow text-muted">Data sources</h2>
+      <div className="mt-3 flex flex-col gap-3">
+        {datasets.map((dataset) =>
+          Object.hasOwn(CITATIONS, dataset.id) ? (
+            <AttributionFooter key={dataset.id} citationId={dataset.id} />
+          ) : (
+            <p key={dataset.id} className="text-small text-muted">
+              {dataset.name}. {dataset.licence}.
+            </p>
+          ),
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function ExploreWorkspace() {
   const sites = useReferenceSites();
   const { siteId, selectSite, clearSelection } = useSelection();
+  const announcement = useExploreStore((state) => state.announcement);
+  const atlasId = useId();
+  const inspectorId = useId();
   const list = sites.data;
-  // A `site` that is not a contract site id is no selection (06-03 adds the cleanup and the notice).
+  // A `site` that is not a contract site id is no selection (UrlCleanup removes it from the URL).
   const selectedId = list?.some((site) => site.site_id === siteId) ? siteId : null;
 
   return (
-    <div className="h-dvh grid grid-rows-[auto_minmax(0,1fr)]">
-      <div className="px-(--gutter) pt-3">
-        <h1 className="sr-only">Explore: reference sites</h1>
-        <InstrumentHeader current="Explore" contractVersion={sites.version} siteCount={list?.length} />
+    <>
+      <SkipLink targetId={atlasId}>Skip to Atlas</SkipLink>
+      <SkipLink targetId={inspectorId}>Skip to Inspector</SkipLink>
+      <div role="status" aria-live="polite" className="sr-only">
+        {announcement}
       </div>
-      <div className="flex min-h-0">
-        <section aria-label="Atlas" className="relative min-w-0 flex-1 bg-ground">
-          <div className="absolute inset-0">
-            {list !== undefined ? (
-              <AtlasStage sites={list} selectedId={selectedId} onSelect={selectSite} onClear={clearSelection} />
-            ) : sites.error !== null ? (
-              <div className="p-5">
-                <ErrorState
-                  announce="status"
-                  title="Sites could not be loaded."
-                  body="Check your connection, then try again."
-                  onRetry={() => void sites.refetch()}
-                />
+      {list !== undefined ? (
+        <>
+          <SelectionAnnouncer sites={list} />
+          <UrlCleanup sites={list} version={sites.version} />
+        </>
+      ) : null}
+      <div className="h-dvh grid grid-rows-[auto_minmax(0,1fr)]">
+        <div className="px-(--gutter) pt-3">
+          <h1 className="sr-only">Explore: reference sites</h1>
+          <InstrumentHeader current="Explore" contractVersion={sites.version} siteCount={list?.length} />
+        </div>
+        <div className="flex min-h-0">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <AtlasHeader shown={list?.length} total={list?.length} />
+            <section
+              id={atlasId}
+              tabIndex={-1}
+              aria-label="Atlas"
+              className="bg-ground focus-visible:focus-ring-inset relative min-h-0 flex-1"
+            >
+              <div className="absolute inset-0">
+                {list !== undefined ? (
+                  <AtlasStage sites={list} selectedId={selectedId} onSelect={selectSite} onClear={clearSelection} />
+                ) : sites.error !== null ? (
+                  <div className="p-5">
+                    <ErrorState
+                      announce="status"
+                      title="Sites could not be loaded."
+                      body="Check your connection, then try again."
+                      onRetry={() => void sites.refetch()}
+                    />
+                  </div>
+                ) : (
+                  <div className="p-5 h-full">
+                    <LoadingState label="Loading sites…" className="h-full">
+                      <Skeleton className="h-full min-h-48 w-full" />
+                    </LoadingState>
+                  </div>
+                )}
               </div>
-            ) : (
-              <div className="p-5 h-full">
-                <LoadingState label="Loading sites…" className="h-full">
-                  <Skeleton className="h-full min-h-48 w-full" />
-                </LoadingState>
-              </div>
-            )}
+            </section>
           </div>
-        </section>
-        <aside aria-label="Inspector" className="w-(--size-inspector-narrow) xl:w-(--size-inspector) shrink-0 bg-panel">
-          <InspectorPanel sites={list ?? []} />
-        </aside>
+          <aside
+            id={inspectorId}
+            tabIndex={-1}
+            aria-label="Inspector"
+            className="focus-visible:focus-ring-inset w-(--size-inspector-narrow) xl:w-(--size-inspector) shrink-0 bg-panel"
+          >
+            <InspectorPanel sites={list ?? []} />
+          </aside>
+        </div>
       </div>
-    </div>
+      {list !== undefined ? <AttributionRow sites={list} /> : null}
+    </>
   );
 }

@@ -30,6 +30,8 @@ test.afterEach(({ page }) => {
 interface SiteRow {
   site_id: string;
   region: string;
+  dataset_id: string;
+  dataset_name: string;
   latitude: number;
   longitude: number;
 }
@@ -164,5 +166,69 @@ test.describe('explore URL state', () => {
     await markOf(page, TARGET.site_id).click();
     await expect.poll(() => searchParam(page, 'site')).toBe(TARGET.site_id);
     expect(searchParam(page, 'cv')).toBe('1');
+  });
+
+  test('unknown id is cleaned with one replace', async ({ page }) => {
+    await openExplore(page);
+    const baseline = await historyLength(page);
+
+    // Opening the link is one navigation; the cleanup must add nothing to it.
+    await page.goto('/explore/?site=nope', { waitUntil: 'load' });
+    const inspector = page.getByRole('complementary', { name: 'Inspector' });
+    await expect(inspector).toContainText('No site with the id “nope” in contract v1.');
+    await expect.poll(() => searchParam(page, 'site')).toBeNull();
+    await expect(inspector).toContainText('Select a site or a cluster.');
+    expect(await historyLength(page)).toBe(baseline + 1);
+  });
+
+  test('skip links come first in the tab order and move focus into the regions', async ({ page }) => {
+    await openExplore(page);
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Skip to Atlas' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Skip to Inspector' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('complementary', { name: 'Inspector' })).toBeFocused();
+    await page.getByRole('link', { name: 'Skip to Atlas' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('region', { name: 'Atlas' })).toBeFocused();
+  });
+
+  test('a selection is announced in the live region and focus stays on the mark', async ({ page }) => {
+    await openExplore(page, `?${cameraQuery(TARGET_CAMERA)}`);
+    await requireWebGL2(page);
+    const mark = markOf(page, TARGET.site_id);
+    await mark.click();
+    const live = page.getByRole('status').filter({ hasText: 'Inspector updated.' });
+    await expect(live).toHaveText(new RegExp(`^Selected ${TARGET.site_id}, .+, ${TARGET.dataset_name}\\. Inspector updated\\.$`));
+    await expect(mark).toBeFocused();
+  });
+
+  test('the header counts the sites and Copy link copies the address', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openExplore(page, '?cv=1');
+    await expect(page.getByText(`${SITES.length} sites`, { exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Copy link' }).click();
+    await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Link copied.' })).toHaveCount(1);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+  });
+
+  test('the attribution row lists the citation of every dataset in the contract', async ({ page }) => {
+    await openExplore(page);
+    const citations = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'data', 'citations.json'), 'utf8'),
+    ) as { citations: Record<string, unknown> };
+    const datasets = new Set(SITES.map((site) => site.dataset_id));
+    const cited = [...datasets].filter((id) => Object.hasOwn(citations.citations, id));
+    expect(cited.length).toBeGreaterThan(0);
+
+    const row = page.getByRole('region', { name: 'Dataset attribution' });
+    await row.scrollIntoViewIfNeeded();
+    await expect(row).toBeVisible();
+    await expect(row.locator('footer')).toHaveCount(cited.length);
+    // Reachable by page scroll: the row sits below the first screen.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(true);
   });
 });
