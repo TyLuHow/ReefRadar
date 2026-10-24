@@ -6,15 +6,15 @@ current_phase: 6
 current_phase_name: Instrument Shell & Atlas
 status: executing
 stopped_at: Phase 6 UI-SPEC approved
-last_updated: "2026-10-18T22:34:33.306Z"
-last_activity: 2026-10-18
-last_activity_desc: Phase 6 execution started
-state_head: fa426da131ff6ca945956bf4fce872f110dfb756
+last_updated: "2026-10-24T17:55:32.686Z"
+last_activity: 2026-10-24
+last_activity_desc: Phase 6 execution resumed (wave continue)
+state_head: 46c43b19c2733700bdbfe1962c5ccaf3a9ffc764
 progress:
   total_phases: 17
   completed_phases: 4
   total_plans: 107
-  completed_plans: 89
+  completed_plans: 91
   percent: 24
 ---
 
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 Phase: 6 (Instrument Shell & Atlas) — EXECUTING
 Plan: 1 of 18
 Status: Executing Phase 6
-Last activity: 2026-10-18 — Phase 6 execution started
+Last activity: 2026-10-24 — Phase 6 execution resumed (wave continue)
 
 Progress: [████████████████████] 20/20 plans ([██░░░░░░░░] 18%)
 
