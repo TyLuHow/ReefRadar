@@ -23,6 +23,7 @@ interface SiteRow {
   dataset_name: string;
   region: string;
   location_label: string;
+  status: string;
   reference_role: 'acoustic_reference' | 'location_only';
   licence: string;
   doi: string | null;
@@ -37,6 +38,10 @@ const CITATIONS = (
     citations: Record<string, { doi: string | null }>;
   }
 ).citations;
+
+const AUDIO = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'data', 'audio-manifest.json'), 'utf8')) as {
+  excerpts: { site_id: string }[];
+};
 
 const GROUPED = new Intl.NumberFormat('en');
 const DATASET_IDS = [...new Set(SITES.map((site) => site.dataset_id))];
@@ -154,5 +159,52 @@ test.describe('cluster view and hierarchy', () => {
     await expect.poll(() => searchParam(page, 'cluster')).toBe(slug);
     expect(searchParam(page, 'site')).toBeNull();
     await expect(inspector.getByTestId('cluster-view')).toBeVisible();
+  });
+
+  test('cluster add-to-compare and footer', async ({ page }) => {
+    const slug = 'south-sulawesi';
+    const members = SITES.filter((site) => slugOf(site.region) === slug).sort(byId);
+    const recorded = new Set(AUDIO.excerpts.map((excerpt) => excerpt.site_id));
+    const withClip = members.find((site) => recorded.has(site.site_id))!;
+    const withoutClip = members.find((site) => !recorded.has(site.site_id))!;
+    expect(withClip).toBeDefined();
+    expect(withoutClip).toBeDefined();
+    // A status filter that hides some of the cluster's sites; the hidden count is computed here.
+    const keep = withClip.status;
+    const hidden = members.filter((site) => site.status !== keep).length;
+    expect(hidden).toBeGreaterThan(0);
+
+    await openExplore(page, `?cluster=${slug}`);
+    const inspector = page.getByRole('complementary', { name: 'Inspector' });
+    const view = inspector.getByTestId('cluster-view');
+
+    // Counts under the place name are computed from the contract.
+    const acoustic = members.filter((site) => site.reference_role === 'acoustic_reference').length;
+    await expect(view.getByTestId('cluster-lines')).toContainText(
+      `${members.length} sites · ${acoustic} ${acoustic === 1 ? 'acoustic reference' : 'acoustic references'} · ${members.length - acoustic} location only`,
+    );
+    await expect(view.getByTestId('cluster-footer')).toHaveText(`Showing ${members.length} of ${members.length} sites in this cluster`);
+    await expect(view.getByRole('button', { name: `Fly to ${members[0]!.location_label}` })).toBeVisible();
+
+    // A site without a clip cannot join, and says why.
+    const blocked = view.getByRole('button', { name: `Add ${withoutClip.site_id} to compare` });
+    await expect(blocked).toBeDisabled();
+    await expect(view.getByRole('row', { name: withoutClip.site_id })).toContainText('No recording for this site.');
+
+    // A site with a clip joins as A, the URL records it and it is announced.
+    await view.getByRole('button', { name: `Add ${withClip.site_id} to compare` }).click();
+    await expect.poll(() => searchParam(page, 'cmp')).toBe(withClip.site_id);
+    await expect(page.getByRole('status').filter({ hasText: 'Added' })).toHaveText(`Added ${withClip.site_id} to compare as A.`);
+    expect(searchParam(page, 'cluster')).toBe(slug);
+    await expect(view.getByRole('button', { name: `Remove ${withClip.site_id} from compare` })).toBeVisible();
+
+    // Filters that hide members: the footer says how many, and Clear filters brings them back.
+    await page.goto(`/explore/?cluster=${slug}&status=${keep}`, { waitUntil: 'load' });
+    const shown = members.length - hidden;
+    await expect(view.getByTestId('cluster-footer')).toContainText(`Showing ${shown} of ${members.length} sites in this cluster`);
+    await expect(view.getByTestId('cluster-footer')).toContainText(`Filters hide ${hidden} ${hidden === 1 ? 'site' : 'sites'}.`);
+    await view.getByRole('button', { name: 'Clear filters' }).click();
+    await expect.poll(() => searchParam(page, 'status')).toBeNull();
+    await expect(view.getByTestId('cluster-footer')).toHaveText(`Showing ${members.length} of ${members.length} sites in this cluster`);
   });
 });
