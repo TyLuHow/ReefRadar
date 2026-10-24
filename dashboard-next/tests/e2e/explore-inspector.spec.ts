@@ -208,3 +208,25 @@ test.describe('cluster view and hierarchy', () => {
     await expect(view.getByTestId('cluster-footer')).toHaveText(`Showing ${members.length} of ${members.length} sites in this cluster`);
   });
 });
+
+// ---- 06-10: the nearest-sites section ---------------------------------------
+
+test.describe('nearest sites', () => {
+  test('nearest sites', async ({ page }) => {
+    await openExplore(page, '?site=ind_H1');
+    const inspector = page.getByRole('complementary', { name: 'Inspector' });
+    const section = inspector.getByTestId('site-nearest');
+    await expect(section.getByText('NEAREST SITES', { exact: true })).toBeVisible();
+
+    // Five rows, never the site itself.
+    const rows = section.getByRole('button');
+    await expect(rows).toHaveCount(5);
+    const ids = await rows.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-site-id')));
+    expect(ids).not.toContain('ind_H1');
+
+    // Pressing the first row selects that site (a site= push).
+    await rows.first().click();
+    await expect.poll(() => searchParam(page, 'site')).toBe(ids[0]);
+    await expect(inspector.getByTestId('site-id')).toHaveText(ids[0]!);
+  });
+});

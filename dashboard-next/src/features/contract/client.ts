@@ -64,16 +64,13 @@ export function resolveArtifactUrl(base: string, uri: string, version?: number):
 }
 
 /**
- * GET one contract object, verify it and parse it.
- * `expectedSha256` null means the root of trust (the pointer) or an
- * unverifiable pinned manifest; every other call passes the promised hash.
+ * GET one contract object's bytes and verify them (the one fetch call of this
+ * module). `expectedSha256` null means the root of trust (the pointer) or an
+ * unverifiable pinned manifest; every other call passes the promised hash. The
+ * request carries `credentials: 'omit'` and no headers, so it stays a CORS
+ * "simple" request with no preflight (contract-no-preflight.test.ts).
  */
-async function fetchVerified<T>(
-  url: string,
-  expectedSha256: string | null,
-  schema: ZodType<T>,
-  where: Where
-): Promise<T> {
+export async function fetchVerifiedBytes(url: string, expectedSha256: string | null, where: Where): Promise<ArrayBuffer> {
   let response: Response;
   try {
     response = await fetch(url, { credentials: 'omit' });
@@ -101,6 +98,20 @@ async function fetchVerified<T>(
       throw new ContractIntegrityError('Contract data does not match its published sha256 and was rejected.', where);
     }
   }
+  return bytes;
+}
+
+/**
+ * GET one contract object, verify it and parse it (bytes verified by
+ * fetchVerifiedBytes, then JSON.parse and Zod).
+ */
+async function fetchVerified<T>(
+  url: string,
+  expectedSha256: string | null,
+  schema: ZodType<T>,
+  where: Where
+): Promise<T> {
+  const bytes = await fetchVerifiedBytes(url, expectedSha256, where);
 
   let json: unknown;
   try {
@@ -198,4 +209,47 @@ export async function loadContractSites(manifest: ContractManifest): Promise<Con
     });
   }
   return file.sites;
+}
+
+/**
+ * The reference embeddings as one row-major matrix: row `rowOf.get(site_id)` holds that site's
+ * `dim` values. Row order is the manifest's `row_site_ids`.
+ */
+export interface EmbeddingMatrix {
+  matrix: Float32Array;
+  count: number;
+  dim: number;
+  rowSiteIds: readonly string[];
+  rowOf: ReadonlyMap<string, number>;
+}
+
+/**
+ * Load, verify and decode the manifest's embeddings artifact (float32, little-endian). The bytes are
+ * checked against the manifest's sha256 (fetchVerifiedBytes), then their length against both the
+ * manifest's `bytes` and `count x dim x 4`; any mismatch is a ContractIntegrityError and nothing is
+ * returned. Values are read with DataView and an explicit little-endian flag, never through a typed
+ * array view over the buffer, so the result does not depend on the host's byte order.
+ */
+export async function loadEmbeddings(manifest: ContractManifest): Promise<EmbeddingMatrix> {
+  const version = manifest.contract_version;
+  const entry = manifest.artifacts.embeddings as ArtifactEntry | undefined;
+  if (!isPresent(entry)) {
+    throw new ContractNotFoundError('This contract version does not contain "embeddings".', { version, path: 'embeddings' });
+  }
+  const embeddings = manifest.artifacts.embeddings;
+  const where: Where = { version, path: entry.uri };
+  const url = resolveArtifactUrl(contractBaseUrl(), entry.uri, version);
+  const bytes = await fetchVerifiedBytes(url, entry.sha256, where);
+
+  const { count, dim } = embeddings;
+  if (bytes.byteLength !== entry.bytes || bytes.byteLength !== count * dim * 4 || embeddings.row_site_ids.length !== count) {
+    throw new ContractIntegrityError('The embeddings size does not match the manifest.', where);
+  }
+
+  const view = new DataView(bytes);
+  const matrix = new Float32Array(count * dim);
+  for (let index = 0; index < matrix.length; index += 1) matrix[index] = view.getFloat32(index * 4, true);
+
+  const rowSiteIds = [...embeddings.row_site_ids];
+  return { matrix, count, dim, rowSiteIds, rowOf: new Map(rowSiteIds.map((id, row) => [id, row])) };
 }

@@ -21,6 +21,7 @@ import { recordedSiteIds } from '../recordings';
 import { useExploreStore } from '../store';
 import { exploreParsers, useExploreActions, useFilters } from '../url-state';
 import { LINK_COPIED, LINK_COPY_FAILED } from '../workspace-copy';
+import { NearestSites } from './NearestSites';
 
 /**
  * SiteView (06-01, completed in 06-08; UI-SPEC "Inspector" Site view items 1 to 3 and 5 to 7): the
@@ -213,6 +214,8 @@ export function SiteView({ site, headingId, sites }: SiteViewProps) {
         ) : null}
         <span>{evidenceLine(site)}</span>
       </p>
+
+      <NearestSites site={site} />
 
       <section aria-labelledby="site-source-heading" data-testid="site-source">
         <div className="flex flex-wrap items-center gap-3">
