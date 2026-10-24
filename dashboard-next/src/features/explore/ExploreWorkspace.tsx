@@ -7,11 +7,13 @@ import { AttributionFooter, InstrumentHeader } from '@/features/instrument';
 import { ErrorState, LoadingState, Skeleton } from '@/features/ui';
 import { CITATIONS } from '@/lib/citations';
 import { AtlasHeader } from './AtlasHeader';
+import { FilterRail } from './FilterRail';
 import { InspectorPanel } from './InspectorPanel';
+import { activeFilterCount, filterSites } from './derive';
 import { clusterSlug } from './ids';
 import { recordedSiteIds } from './recordings';
 import { useExploreStore } from './store';
-import { sanitizeExploreState, useExploreActions, useExploreState, useSelection } from './url-state';
+import { sanitizeExploreState, useExploreActions, useExploreState, useFilters, useSelection } from './url-state';
 import { clusterAnnouncement, selectionAnnouncement } from './workspace-copy';
 
 /**
@@ -148,6 +150,13 @@ export function ExploreWorkspace() {
   const list = sites.data;
   // A `site` that is not a contract site id is no selection (UrlCleanup removes it from the URL).
   const selectedId = list?.some((site) => site.site_id === siteId) ? siteId : null;
+  // The filtered set is computed once per render pass and feeds the map, the count line and (later) the
+  // table and the Inspector. Filtered-out sites are removed, not dimmed.
+  const filters = useFilters();
+  const filtered = useMemo(
+    () => (list === undefined ? undefined : filterSites(list, filters, recordedSiteIds())),
+    [list, filters],
+  );
 
   return (
     <>
@@ -168,8 +177,13 @@ export function ExploreWorkspace() {
           <InstrumentHeader current="Explore" contractVersion={sites.version} siteCount={list?.length} />
         </div>
         <div className="flex min-h-0">
+          {list !== undefined ? (
+            <div className="border-rule hidden shrink-0 xl:block xl:border-e">
+              <FilterRail sites={list} filters={filters} />
+            </div>
+          ) : null}
           <div className="flex min-w-0 flex-1 flex-col">
-            <AtlasHeader shown={list?.length} total={list?.length} />
+            <AtlasHeader shown={filtered?.length} total={list?.length} filtered={activeFilterCount(filters) > 0} />
             <section
               id={atlasId}
               tabIndex={-1}
@@ -177,8 +191,8 @@ export function ExploreWorkspace() {
               className="bg-ground focus-visible:focus-ring-inset relative min-h-0 flex-1"
             >
               <div className="absolute inset-0">
-                {list !== undefined ? (
-                  <AtlasStage sites={list} selectedId={selectedId} onSelect={selectSite} onClear={clearSelection} />
+                {filtered !== undefined ? (
+                  <AtlasStage sites={filtered} selectedId={selectedId} onSelect={selectSite} onClear={clearSelection} />
                 ) : sites.error !== null ? (
                   <div className="p-5">
                     <ErrorState

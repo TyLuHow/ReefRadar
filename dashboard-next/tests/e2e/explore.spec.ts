@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { expectNoUnhandledApiCalls } from './support/mock-api';
-import { exploreMapState, hasWebGL2, isolatedSite, openExplore } from './support/explore';
+import { exploreMapState, hasWebGL2, historyLength, isolatedSite, openExplore, searchParam } from './support/explore';
 
 /**
  * The /explore workspace, tracer slice (06-01): click a site on the map and the URL, the mark's ring and
@@ -23,6 +23,7 @@ interface SiteRow {
   latitude: number;
   longitude: number;
   licence: string;
+  status: 'degraded' | 'restored_early' | 'restored_mid' | 'healthy' | 'unknown';
   reference_role: 'acoustic_reference' | 'location_only';
 }
 
@@ -174,5 +175,45 @@ test.describe('explore workspace', () => {
     await expect(markOf(page)).toBeVisible();
     expect(pageErrors).toEqual([]);
     expect(consoleErrors.filter((text) => !/client-error|favicon/i.test(text))).toEqual([]);
+  });
+});
+
+/** "{n} sites", or "1 site": the count line's wording, with the numbers computed in the test. */
+function sitesWord(n: number): string {
+  return `${n} ${n === 1 ? 'site' : 'sites'}`;
+}
+
+function row(page: Page, facet: string, value: string) {
+  return page.locator(`[data-facet-row="${facet}:${value}"]`);
+}
+
+test.describe('explore filter rail', () => {
+  test('filters: a status narrows the map, the count and the URL', async ({ page }) => {
+    await openExplore(page);
+    await requireWebGL2(page);
+
+    const total = SITES.length;
+    const healthy = SITES.filter((site) => site.status === 'healthy').length;
+    expect(healthy).toBeGreaterThan(0);
+    expect(healthy).toBeLessThan(total);
+
+    // No filter: every site, the plain count line.
+    await expect(page.locator('[data-mark-layer] button[data-mark]')).toHaveCount(total);
+    const countLine = page.locator('[data-count-line]');
+    await expect(countLine).toHaveText(sitesWord(total));
+
+    const rail = page.getByRole('complementary', { name: 'Filters' });
+    await expect(rail).toBeVisible();
+    const before = await historyLength(page);
+    const healthyRow = row(page, 'status', 'healthy');
+    await expect(healthyRow).toHaveAttribute('aria-pressed', 'false');
+    await healthyRow.click();
+
+    await expect.poll(() => searchParam(page, 'status')).toBe('healthy');
+    // A filter is a history replace: Back leaves /explore instead of stepping through filter changes.
+    expect(await historyLength(page)).toBe(before);
+    await expect(healthyRow).toHaveAttribute('aria-pressed', 'true');
+    await expect(countLine).toHaveText(`${healthy} of ${sitesWord(total)}`);
+    await expect(page.locator('[data-mark-layer] button[data-mark]')).toHaveCount(healthy);
   });
 });
