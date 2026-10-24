@@ -6,16 +6,25 @@ import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContractSite } from '@/features/contract';
 import { STATUS_LABELS } from '@/features/ui';
+import { compareAddedAnnouncement, compareRemovedAnnouncement } from '@/features/explore/compare';
 import {
+  HIDDEN_BY_FILTERS,
+  NOT_RECORDED,
+  clusterFooter,
+  clusterLines,
+  coordinateLine,
   datasetFilteredAnnouncement,
   datasetSitesLine,
   datasetSource,
+  evidenceLine,
+  filtersHide,
   notAvailableRows,
   overviewLines,
 } from '@/features/explore/inspector-copy';
 import { recordedSiteIds } from '@/features/explore/recordings';
 import { useExploreStore } from '@/features/explore/store';
 import { OverviewView } from '@/features/explore/views/OverviewView';
+import { SiteView } from '@/features/explore/views/SiteView';
 import { installContractFetch, readContractJson, resetContractStore, setContractPin, type ContractFetchHandle } from './support/contract-fetch';
 
 /**
@@ -217,5 +226,246 @@ describe('OverviewView', () => {
     expect(screen.getByText('Check your connection, then try again.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
     expect(screen.queryByText('Select a site or a cluster.')).toBeNull();
+  });
+});
+
+// ---- 06-08: SiteView, compare announcements, cluster copy -------------------
+
+describe('compare announcements', () => {
+  it('compareAddedAnnouncement names the id and the slot', () => {
+    expect(compareAddedAnnouncement('ind_H1', 'A')).toBe('Added ind_H1 to compare as A.');
+    expect(compareAddedAnnouncement('aus_D1', 'C')).toBe('Added aus_D1 to compare as C.');
+  });
+
+  it('compareRemovedAnnouncement names the id', () => {
+    expect(compareRemovedAnnouncement('ind_H1')).toBe('Removed ind_H1 from compare.');
+  });
+});
+
+describe('site and cluster copy', () => {
+  it('coordinateLine writes 3 decimals with U+2212 for negatives', () => {
+    expect(coordinateLine(-16.84732, 146.22907)).toBe('−16.847, 146.229');
+    expect(coordinateLine(24.4468, -81.9275)).toBe('24.447, −81.928');
+    expect(coordinateLine(0, 0)).toBe('0.000, 0.000');
+  });
+
+  it('coordinateLine does not sign a value that rounds to zero', () => {
+    expect(coordinateLine(-0.0004, 0.0004)).toBe('0.000, 0.000');
+  });
+
+  it('evidenceLine reads the two roles', () => {
+    expect(evidenceLine({ reference_role: 'acoustic_reference' })).toBe('Acoustic reference');
+    expect(evidenceLine({ reference_role: 'location_only' })).toBe(
+      'Location only: this site has no embedding, so it has no acoustic position and no nearest sites.',
+    );
+  });
+
+  it('keeps the fixed strings', () => {
+    expect(NOT_RECORDED).toBe('Not recorded');
+    expect(HIDDEN_BY_FILTERS).toBe('This site is hidden by the current filters.');
+  });
+
+  it('clusterLines computes both lines from the members, names sorted', () => {
+    const members = SITES.filter((site) => site.region === 'South Sulawesi');
+    const lines = clusterLines({ sites: members });
+    const acoustic = members.filter((site) => site.reference_role === 'acoustic_reference').length;
+    const locationOnly = members.length - acoustic;
+    expect(lines[0]).toBe(
+      `${members.length} sites · ${acoustic} ${acoustic === 1 ? 'acoustic reference' : 'acoustic references'} · ${locationOnly} location only`,
+    );
+    const names = [...new Set(members.map((site) => site.dataset_name))].sort();
+    expect(lines[1]).toBe(`Datasets: ${names.join(', ')}`);
+  });
+
+  it('clusterLines counts the filtered members when they are given, and says none when there are none', () => {
+    const members = SITES.filter((site) => site.region === 'South Sulawesi');
+    const kept = members.slice(0, 2);
+    expect(clusterLines({ sites: members }, kept)[0]!.startsWith('2 sites · ')).toBe(true);
+    expect(clusterLines({ sites: members }, [])).toEqual(['0 sites · 0 acoustic references · 0 location only', 'Datasets: none']);
+    expect(clusterLines({ sites: members.slice(0, 1) })[0]!.startsWith('1 site · ')).toBe(true);
+  });
+
+  it('clusterFooter and filtersHide are computed, singular at one', () => {
+    expect(clusterFooter(12, 21)).toBe('Showing 12 of 21 sites in this cluster');
+    expect(clusterFooter(1, 1)).toBe('Showing 1 of 1 site in this cluster');
+    expect(filtersHide(9)).toBe('Filters hide 9 sites.');
+    expect(filtersHide(1)).toBe('Filters hide 1 site.');
+  });
+});
+
+describe('SiteView', () => {
+  let handle: ContractFetchHandle;
+  let client: QueryClient;
+  const RECORDED = recordedSiteIds();
+  const acoustic = SITES.find((site) => site.reference_role === 'acoustic_reference' && site.status !== 'unknown' && !RECORDED.has(site.site_id))!;
+  const locationOnly = SITES.find((site) => site.reference_role === 'location_only')!;
+  const unknownSite = SITES.find((site) => site.status === 'unknown' && site.status_basis !== null)!;
+  const noDoi = SITES.find((site) => site.doi === null)!;
+  const withPeriod = SITES.find((site) => site.period !== null)!;
+  const recorded = SITES.filter((site) => RECORDED.has(site.site_id));
+
+  beforeEach(() => {
+    handle = installContractFetch({ latest: 1 });
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    setContractPin({ kind: 'unpinned' });
+  });
+  afterEach(() => {
+    handle.restore();
+    client.clear();
+    resetContractStore();
+    useExploreStore.setState({ announcement: '', notice: null });
+    vi.restoreAllMocks();
+  });
+
+  function renderSite(site: ContractSite, searchParams = '') {
+    const onUrlUpdate = vi.fn();
+    const Nuqs = withNuqsTestingAdapter({ searchParams, onUrlUpdate });
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client }, createElement(Nuqs, null, children));
+    const view = render(<SiteView site={site} sites={SITES} headingId="inspector-heading" />, { wrapper });
+    return { ...view, onUrlUpdate };
+  }
+
+  it('fixture sanity: the picked sites exist', () => {
+    for (const site of [acoustic, locationOnly, unknownSite, noDoi, withPeriod]) expect(site).toBeDefined();
+    expect(recorded.length).toBeGreaterThan(3);
+  });
+
+  it('an acoustic site reads "Acoustic reference"', () => {
+    renderSite(acoustic);
+    expect(screen.getByText('Acoustic reference')).toBeInTheDocument();
+    expect(screen.queryByText(/Location only: this site has no embedding/)).toBeNull();
+  });
+
+  it('a location-only site reads the long sentence with a dashed mark', () => {
+    renderSite(locationOnly);
+    const line = screen.getByText(evidenceLine(locationOnly));
+    expect(line.closest('[data-testid="site-evidence"]')?.querySelector('[data-dashed-mark]')).not.toBeNull();
+  });
+
+  it('shows the label, its definition in quotes and who assigned it (a labelled site)', () => {
+    renderSite(acoustic);
+    expect(screen.getByText('REFERENCE LABEL')).toBeInTheDocument();
+    expect(screen.getByText(acoustic.label_original!)).toBeInTheDocument();
+    expect(screen.getByText(`“${acoustic.label_definition}”`)).toBeInTheDocument();
+    expect(screen.getByText(`Assigned by ${acoustic.label_assigned_by}`)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: `Assigned by ${acoustic.label_assigned_by}` })).toBeInTheDocument();
+  });
+
+  it('an unknown site shows its status basis where the label would be, and still says who assigned it', () => {
+    renderSite(unknownSite);
+    expect(screen.getByText(unknownSite.status_basis!)).toBeInTheDocument();
+    expect(screen.getByText(`Assigned by ${unknownSite.label_assigned_by}`)).toBeInTheDocument();
+  });
+
+  it('shows label_note and period as notes', () => {
+    renderSite(withPeriod);
+    expect(screen.getByText(withPeriod.period!)).toBeInTheDocument();
+    renderSite(locationOnly);
+    expect(screen.getByText(locationOnly.label_note!)).toBeInTheDocument();
+  });
+
+  it('a null DOI reads "Not recorded" followed by its doi_note, with no link', () => {
+    renderSite(noDoi);
+    const source = screen.getByTestId('site-source');
+    expect(within(source).getByText('Not recorded')).toBeInTheDocument();
+    expect(within(source).getByText(noDoi.doi_note!)).toBeInTheDocument();
+    expect(within(source).queryByRole('link', { name: /doi\.org/ })).toBeNull();
+  });
+
+  it('links a DOI on its own line through https://doi.org/ with rel noopener noreferrer', () => {
+    renderSite(acoustic);
+    const link = within(screen.getByTestId('site-source')).getByRole('link', { name: /doi\.org\// });
+    expect(link.getAttribute('href')).toBe(`https://doi.org/${acoustic.doi}`);
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+
+  it('writes the coordinates to 3 decimals and states the location precision', () => {
+    renderSite(acoustic);
+    const source = screen.getByTestId('site-source');
+    expect(within(source).getByText(coordinateLine(acoustic.latitude, acoustic.longitude))).toBeInTheDocument();
+    expect(within(source).getByText('Location precision: site')).toBeInTheDocument();
+    expect(within(source).getByText(acoustic.location_label)).toBeInTheDocument();
+  });
+
+  it('wraps the id at underscores and never truncates', () => {
+    renderSite(acoustic);
+    const heading = screen.getByTestId('site-id');
+    expect(heading.textContent).toBe(acoustic.site_id);
+    expect(heading.querySelectorAll('wbr').length).toBe(acoustic.site_id.split('_').length - 1);
+    expect(heading.className).not.toMatch(/truncate|ellipsis/);
+  });
+
+  it('lists what this contract lacks, from the coverage flags', async () => {
+    renderSite(acoustic);
+    const list = await screen.findByTestId('site-absent');
+    const coverage = (readContractJson('contracts/bucket/contract/v1.json') as { coverage: Record<string, unknown> }).coverage;
+    const absent = ['has_diel', 'has_effort', 'has_detections', 'has_pre_post_event'].filter((flag) => coverage[flag] === false);
+    expect(within(list).getAllByRole('listitem')).toHaveLength(absent.length);
+  });
+
+  it('Add to compare is disabled with the reason for a site with no recording', () => {
+    renderSite(acoustic);
+    const button = screen.getByRole('button', { name: 'Add to compare' });
+    expect(button).toBeDisabled();
+    expect(screen.getByText('No recording for this site.')).toBeInTheDocument();
+  });
+
+  it('Add to compare adds a recorded site, announces its slot, and writes cmp', async () => {
+    const site = recorded[0]!;
+    const { onUrlUpdate } = renderSite(site);
+    const button = screen.getByRole('button', { name: 'Add to compare' });
+    expect(button).not.toBeDisabled();
+    button.click();
+    await vi.waitFor(() => expect(onUrlUpdate).toHaveBeenCalled());
+    expect(onUrlUpdate.mock.calls[0]![0].searchParams.get('cmp')).toBe(site.site_id);
+    expect(useExploreStore.getState().announcement).toBe(compareAddedAnnouncement(site.site_id, 'A'));
+  });
+
+  it('with three in the set, Add to compare is disabled with the cap reason', () => {
+    const [a, b, c, d] = recorded;
+    renderSite(d!, `?cmp=${a!.site_id},${b!.site_id},${c!.site_id}`);
+    expect(screen.getByRole('button', { name: 'Add to compare' })).toBeDisabled();
+    expect(screen.getByText('Compare holds up to 3 recordings.')).toBeInTheDocument();
+  });
+
+  it('for a member the button reads "Remove from compare", removes it and announces', async () => {
+    const [a, b] = recorded;
+    const { onUrlUpdate } = renderSite(b!, `?cmp=${a!.site_id},${b!.site_id}`);
+    const button = screen.getByRole('button', { name: 'Remove from compare' });
+    expect(button).not.toBeDisabled();
+    button.click();
+    await vi.waitFor(() => expect(onUrlUpdate).toHaveBeenCalled());
+    expect(onUrlUpdate.mock.calls[0]![0].searchParams.get('cmp')).toBe(a!.site_id);
+    expect(useExploreStore.getState().announcement).toBe(compareRemovedAnnouncement(b!.site_id));
+  });
+
+  it('a site absent from the filtered set shows the hidden note with Clear filters', () => {
+    renderSite(acoustic, `?status=${acoustic.status === 'healthy' ? 'degraded' : 'healthy'}`);
+    expect(screen.getByText(HIDDEN_BY_FILTERS)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeInTheDocument();
+  });
+
+  it('a site that passes the filters shows no hidden note', () => {
+    renderSite(acoustic, `?status=${acoustic.status}`);
+    expect(screen.queryByText(HIDDEN_BY_FILTERS)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
+  });
+
+  it('offers Copy link to this site, Clear selection and Back to the place; no dead "Open site" link', () => {
+    renderSite(acoustic);
+    expect(screen.getByRole('button', { name: 'Copy link to this site' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear selection' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: `Back to ${acoustic.location_label}` })).toBeInTheDocument();
+    expect(screen.queryByText(/Open site and sources/)).toBeNull();
+  });
+
+  it('Copy link writes the address to the clipboard and announces it', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    renderSite(acoustic);
+    screen.getByRole('button', { name: 'Copy link to this site' }).click();
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(window.location.href));
+    await vi.waitFor(() => expect(useExploreStore.getState().announcement).toBe('Link copied.'));
   });
 });
