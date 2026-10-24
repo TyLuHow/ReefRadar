@@ -1,21 +1,42 @@
+'use client';
+
 import clsx from 'clsx';
-import { Fragment, type ReactNode } from 'react';
-import type { ContractSite } from '@/features/contract';
+import { ArrowLeft, Link2 } from 'lucide-react';
+import { useQueryStates } from 'nuqs';
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useContract, type ContractSite } from '@/features/contract';
 import { ProvenanceChip, RLabel, doiUrl, safeHttpsUrl, whyPanelDataFromSite } from '@/features/instrument';
-import { STATUS_LABELS, StatusMark } from '@/features/ui';
+import { Button, STATUS_LABELS, StatusMark } from '@/features/ui';
+import {
+  COMPARE_REASON_TEXT,
+  compareAddReason,
+  compareAddedAnnouncement,
+  compareRemovedAnnouncement,
+  compareSlot,
+} from '../compare';
+import { filterSites, isHiddenByFilters } from '../derive';
+import { clusterSlug } from '../ids';
+import { HIDDEN_BY_FILTERS, NOT_RECORDED, coordinateLine, evidenceLine, notAvailableRows } from '../inspector-copy';
+import { recordedSiteIds } from '../recordings';
+import { useExploreStore } from '../store';
+import { exploreParsers, useExploreActions, useFilters } from '../url-state';
+import { LINK_COPIED, LINK_COPY_FAILED } from '../workspace-copy';
 
 /**
- * SiteView (06-01, UI-SPEC "Inspector", Site view items 1, 2 and 5): the selected site's id, status
- * (shape plus word), its reference label with the definition and who assigned it, and the source block
- * with dataset, DOI and licence. The label is the dataset authors', never the model's: it sits in a
- * solid R-LABEL. A site with no label definition shows its status basis in the label's place.
+ * SiteView (06-01, completed in 06-08; UI-SPEC "Inspector" Site view items 1 to 3 and 5 to 7): the
+ * selected site's id, status (shape plus word), the filters note, its reference label with the
+ * definition and who assigned it, the evidence line, the source block, what this contract version does
+ * not hold, and the actions. Nearest sites arrive with plan 06-10 and the narrow-screen Bench section
+ * with 06-13; this view's props stay stable.
  *
- * Every external link passes `safeHttpsUrl` or `doiUrl` (T-06-01-02): a value that is not an absolute
+ * The label is the dataset authors', never the model's: it sits in a solid R-LABEL. A site with no label
+ * definition shows its status basis in the label's place. Whatever the contract states is shown in full:
+ * ids, definitions, status bases and period text wrap, nothing is cut with an ellipsis.
+ *
+ * Every external link passes `safeHttpsUrl` or `doiUrl` (T-06-08-01): a value that is not an absolute
  * https URL is plain text. New-tab links carry `rel="noopener noreferrer"`. Each link stands on its own
  * line with a 44 px hit area. A missing value reads "Not recorded" with the stored reason, never dropped.
- *
- * Nearest sites, the evidence line, the not-available rows, the actions and the Back link arrive with
- * plans 06-06 and 06-07; the swap mechanism and this view's props stay stable.
+ * All contract text is rendered as React text (T-06-08-02); there is no HTML injection path.
  */
 
 /** Text with a break opportunity after each underscore, so an id wraps where it reads naturally. */
@@ -52,9 +73,46 @@ function ExternalLink({ href, className, children }: { href: string | undefined;
 function NotRecorded({ reason }: { reason?: string | null }) {
   return (
     <>
-      <span>Not recorded</span>
+      <span>{NOT_RECORDED}</span>
       {reason ? <span className="mt-1 block text-small text-muted">{reason}</span> : null}
     </>
+  );
+}
+
+const COPIED_MS = 2000;
+
+/** "Copy link to this site": the same clipboard behaviour and messages as the Atlas header's Copy link. */
+function CopyLinkButton() {
+  const announce = useExploreStore((state) => state.announce);
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timer.current !== null) clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  const copyLink = useCallback(async () => {
+    try {
+      // `navigator.clipboard` is absent outside a secure context; reading `.writeText` then throws, which lands below.
+      await navigator.clipboard.writeText(window.location.href);
+    } catch {
+      announce(LINK_COPY_FAILED);
+      return;
+    }
+    announce(LINK_COPIED);
+    setCopied(true);
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), COPIED_MS);
+  }, [announce]);
+
+  return (
+    <Button variant="quiet" onPress={() => void copyLink()} className="-ms-5 justify-start!">
+      <Link2 size={16} strokeWidth={1.5} aria-hidden="true" />
+      {copied ? 'Link copied' : 'Copy link to this site'}
+    </Button>
   );
 }
 
@@ -62,12 +120,53 @@ export interface SiteViewProps {
   site: ContractSite;
   /** The id of the heading, so the Inspector region can be labelled by it. */
   headingId?: string;
+  /** Every contract site, to tell whether the filters hide this one. Without it the site is never reported hidden. */
+  sites?: readonly ContractSite[];
 }
 
-export function SiteView({ site, headingId }: SiteViewProps) {
+export function SiteView({ site, headingId, sites }: SiteViewProps) {
   const unknown = site.status === 'unknown';
+  const locationOnly = site.reference_role === 'location_only';
+  const reasonId = useId();
+  const { selectCluster, clearSelection, clearFilters, toggleCompare } = useExploreActions();
+  const announce = useExploreStore((state) => state.announce);
+  const [{ cmp }] = useQueryStates({ cmp: exploreParsers.cmp });
+  const filters = useFilters();
+  const contract = useContract();
+
+  const hidden = useMemo(() => {
+    if (sites === undefined) return false;
+    return isHiddenByFilters(site.site_id, filterSites(sites, filters, recordedSiteIds()), sites);
+  }, [sites, filters, site.site_id]);
+
+  const absent = useMemo(
+    () => (contract.data === undefined || contract.version === undefined ? undefined : notAvailableRows(contract.data.coverage, contract.version)),
+    [contract.data, contract.version],
+  );
+
+  const panel = whyPanelDataFromSite(site, { datasetVersion: contract.data?.dataset_version ?? null });
+  const addReason = compareAddReason(site.site_id, cmp, recordedSiteIds());
+  const blocked = addReason === 'no-recording' || addReason === 'full' ? addReason : null;
+
+  const onToggleCompare = () => {
+    if (addReason === 'present') {
+      toggleCompare(site.site_id);
+      announce(compareRemovedAnnouncement(site.site_id));
+    } else if (addReason === null) {
+      toggleCompare(site.site_id);
+      announce(compareAddedAnnouncement(site.site_id, compareSlot(cmp.length)));
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6" data-testid="site-view">
+      <div>
+        <Button variant="quiet" onPress={() => selectCluster(clusterSlug(site.region))} className="-ms-5">
+          <ArrowLeft aria-hidden="true" size={18} />
+          {`Back to ${site.location_label}`}
+        </Button>
+      </div>
+
       <div>
         <p className="type-eyebrow text-muted">SITE</p>
         <h2 id={headingId} className="font-data text-title break-words" data-testid="site-id">
@@ -77,29 +176,51 @@ export function SiteView({ site, headingId }: SiteViewProps) {
           <StatusMark status={site.status} size={20} />
           <span>{STATUS_LABELS[site.status]}</span>
         </p>
+        {hidden ? (
+          <div className="mt-3 flex flex-col items-start" data-testid="site-hidden">
+            <p className="text-body">{HIDDEN_BY_FILTERS}</p>
+            <Button variant="quiet" onPress={clearFilters} className="-ms-5">
+              Clear filters
+            </Button>
+          </div>
+        ) : null}
       </div>
 
       <RLabel kind="reference">
         {unknown ? (
-          <p className="text-body">{site.status_basis ?? 'Not recorded'}</p>
+          <p className="text-body wrap-anywhere">{site.status_basis ?? NOT_RECORDED}</p>
         ) : (
           <>
-            <p className="text-body font-semibold">{site.label_original ?? 'Not recorded'}</p>
-            {site.label_definition ? <p className="text-small text-muted">{`“${site.label_definition}”`}</p> : null}
+            <p className="text-body font-semibold wrap-anywhere">{site.label_original ?? NOT_RECORDED}</p>
+            {site.label_definition ? <p className="text-small text-muted wrap-anywhere">{`“${site.label_definition}”`}</p> : null}
           </>
         )}
         <p className="text-small text-muted">{`Assigned by ${site.label_assigned_by}`}</p>
-        {site.label_note ? <p className="text-small text-muted">{site.label_note}</p> : null}
-        {site.period ? <p className="text-small text-muted">{site.period}</p> : null}
+        {site.label_note ? <p className="text-small text-muted wrap-anywhere">{site.label_note}</p> : null}
+        {site.period ? <p className="text-small text-muted wrap-anywhere">{site.period}</p> : null}
         <div className="mt-2">
-          <ProvenanceChip kind="label" panel={whyPanelDataFromSite(site, {})} />
+          <ProvenanceChip kind="label" panel={panel} />
         </div>
       </RLabel>
 
-      <section aria-labelledby="site-source-heading">
-        <h3 id="site-source-heading" className="type-eyebrow text-muted">
-          SOURCE
-        </h3>
+      <p data-testid="site-evidence" className="flex items-start gap-2 text-body">
+        {locationOnly ? (
+          <span
+            data-dashed-mark=""
+            aria-hidden="true"
+            className="mt-1.5 inline-block size-3 shrink-0 rounded-full border border-dashed border-ink"
+          />
+        ) : null}
+        <span>{evidenceLine(site)}</span>
+      </p>
+
+      <section aria-labelledby="site-source-heading" data-testid="site-source">
+        <div className="flex flex-wrap items-center gap-3">
+          <h3 id="site-source-heading" className="type-eyebrow text-muted">
+            SOURCE
+          </h3>
+          <ProvenanceChip kind="source" panel={panel} />
+        </div>
         <dl className="mt-2 flex flex-col gap-3">
           <div>
             <dt className="type-eyebrow text-muted">Dataset</dt>
@@ -125,8 +246,54 @@ export function SiteView({ site, headingId }: SiteViewProps) {
               <ExternalLink href={safeHttpsUrl(site.licence_url)}>{site.licence}</ExternalLink>
             </dd>
           </div>
+          <div>
+            <dt className="type-eyebrow text-muted">Place</dt>
+            <dd className="text-body wrap-anywhere">{site.location_label}</dd>
+          </div>
+          <div>
+            <dt className="type-eyebrow text-muted">Coordinates</dt>
+            <dd className="text-body">
+              <span className="font-data">{coordinateLine(site.latitude, site.longitude)}</span>
+              <span className="mt-1 block text-small text-muted">Location precision: site</span>
+            </dd>
+          </div>
         </dl>
       </section>
+
+      <section aria-labelledby="site-absent-heading">
+        <h3 id="site-absent-heading" className="type-eyebrow text-muted">
+          NOT IN THIS CONTRACT VERSION
+        </h3>
+        {absent === undefined ? null : (
+          <ul className="mt-2 flex flex-col gap-1" data-testid="site-absent">
+            {absent.map((row) => (
+              <li key={row.flag} className="text-body" data-flag={row.flag}>
+                {row.text}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <div className="flex flex-col items-start gap-1" data-testid="site-actions">
+        <Button
+          variant="secondary"
+          isDisabled={blocked !== null}
+          onPress={onToggleCompare}
+          aria-describedby={blocked !== null ? reasonId : undefined}
+        >
+          {addReason === 'present' ? 'Remove from compare' : 'Add to compare'}
+        </Button>
+        {blocked !== null ? (
+          <p id={reasonId} className="text-small text-muted">
+            {COMPARE_REASON_TEXT[blocked]}
+          </p>
+        ) : null}
+        <CopyLinkButton />
+        <Button variant="quiet" onPress={clearSelection} className="-ms-5 justify-start!">
+          Clear selection
+        </Button>
+      </div>
     </div>
   );
 }

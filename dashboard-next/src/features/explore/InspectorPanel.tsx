@@ -1,8 +1,11 @@
 'use client';
 
-import { startTransition, useId, useState, ViewTransition, type ReactNode } from 'react';
+import { startTransition, useId, useMemo, useState, ViewTransition, type ReactNode } from 'react';
 import type { ContractSite } from '@/features/contract';
-import { useSelection } from './url-state';
+import { deriveClusters, filterSites } from './derive';
+import { recordedSiteIds } from './recordings';
+import { useFilters, useSelection } from './url-state';
+import { ClusterView } from './views/ClusterView';
 import { DatasetView } from './views/DatasetView';
 import { OverviewView } from './views/OverviewView';
 import { SiteView } from './views/SiteView';
@@ -12,11 +15,11 @@ import { SiteView } from './views/SiteView';
  * the URL. Provenance is always visible and nothing opens in a popup. The panel scrolls inside itself
  * (`tabindex="0"`, `role="region"`, labelled by its heading).
  *
- * Which view shows (06-06): a selected site shows the Site view; a dataset opened from the Overview
- * shows the Dataset view; anything else shows the Overview. A `site` that is not a contract site id is
- * treated as no selection: the workspace removes it from the URL once (06-03) and the store's notice
- * ("No site with the id ...") is shown at the top of the Overview. A selected cluster shows the Overview
- * until plan 06-08 adds the Cluster view in the marked slot.
+ * Which view shows (06-06, 06-08): a selected site shows the Site view; a dataset opened from the
+ * Overview shows the Dataset view; a selected cluster shows the Cluster view; anything else shows the
+ * Overview. A `site` or `cluster` that is not in the contract is treated as no selection: the workspace
+ * removes it from the URL once (06-03) and the store's notice ("No site with the id ...") is shown at
+ * the top of the Overview.
  *
  * The open dataset is transient state (not in the URL) and is dropped whenever the site or the cluster
  * changes, so a selection always wins over a dataset the visitor had open.
@@ -25,6 +28,10 @@ export function InspectorPanel({ sites }: { sites: readonly ContractSite[] }) {
   const { siteId, clusterId, clearSelection } = useSelection();
   const headingId = useId();
   const site = siteId === null ? undefined : sites.find((candidate) => candidate.site_id === siteId);
+  const filters = useFilters();
+  const clusters = useMemo(() => deriveClusters(sites), [sites]);
+  const filtered = useMemo(() => filterSites(sites, filters, recordedSiteIds()), [sites, filters]);
+  const cluster = clusterId === null ? undefined : clusters.find((candidate) => candidate.slug === clusterId);
 
   // Drop the open dataset when the selection changes (adjusting state while rendering, not in an effect).
   const selectionKey = `${siteId ?? ''}|${clusterId ?? ''}`;
@@ -45,12 +52,14 @@ export function InspectorPanel({ sites }: { sites: readonly ContractSite[] }) {
   let viewKey: string;
   if (site !== undefined) {
     viewKey = `site:${site.site_id}`;
-    view = <SiteView site={site} headingId={headingId} />;
+    view = <SiteView site={site} sites={sites} headingId={headingId} />;
   } else if (datasetId !== null) {
     viewKey = `dataset:${datasetId}`;
     view = <DatasetView sites={sites} datasetId={datasetId} headingId={headingId} onBack={backToOverview} />;
+  } else if (cluster !== undefined) {
+    viewKey = `cluster:${cluster.slug}`;
+    view = <ClusterView cluster={cluster} filtered={filtered} headingId={headingId} />;
   } else {
-    // 06-08 inserts the Cluster view here for a known `clusterId`.
     viewKey = 'overview';
     view = <OverviewView headingId={headingId} onOpenDataset={openDataset} />;
   }

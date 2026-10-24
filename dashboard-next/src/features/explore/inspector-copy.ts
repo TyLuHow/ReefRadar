@@ -66,6 +66,59 @@ export function notAvailableRows(
   }));
 }
 
+/** What a missing value reads, always followed by its stored reason when the contract has one. */
+export const NOT_RECORDED = 'Not recorded';
+
+/** The Site view's note for a selected site that the current filters hide. */
+export const HIDDEN_BY_FILTERS = 'This site is hidden by the current filters.';
+
+function signed(value: number): string {
+  const text = Math.abs(value).toFixed(3);
+  // U+2212 (a true minus sign), and no sign at all for a value that rounds to zero.
+  return value < 0 && Number(text) !== 0 ? `−${text}` : text;
+}
+
+/** "{lat}, {lon}" to 3 decimals (about 100 m), negatives with U+2212. */
+export function coordinateLine(lat: number, lng: number): string {
+  return `${signed(lat)}, ${signed(lng)}`;
+}
+
+/** The Site view's evidence line: an acoustic reference, or a location-only site and what it therefore lacks. */
+export function evidenceLine(site: Pick<ContractSite, 'reference_role'>): string {
+  return site.reference_role === 'acoustic_reference'
+    ? 'Acoustic reference'
+    : 'Location only: this site has no embedding, so it has no acoustic position and no nearest sites.';
+}
+
+/**
+ * The Cluster view's two data lines: "{n} sites · {a} acoustic references · {b} location only" and
+ * "Datasets: {names}" (distinct names sorted, joined with ", "; "none" for an empty set). They count
+ * `filteredMembers` (the members that pass the filters, what the mini-table lists) when given, else all
+ * of the cluster's sites; `clusterFooter` and `filtersHide` say how many the filters leave out.
+ */
+export function clusterLines(
+  cluster: { sites: readonly ContractSite[] },
+  filteredMembers?: readonly ContractSite[],
+): [string, string] {
+  const members = filteredMembers ?? cluster.sites;
+  const acoustic = members.filter((site) => site.reference_role === 'acoustic_reference').length;
+  const names = [...new Set(members.map((site) => site.dataset_name))].sort();
+  return [
+    `${pluralSites(members.length)} · ${count(acoustic, 'acoustic reference', 'acoustic references')} · ${members.length - acoustic} location only`,
+    `Datasets: ${names.length === 0 ? 'none' : names.join(', ')}`,
+  ];
+}
+
+/** The mini-table footer: "Showing {k} of {n} sites in this cluster". */
+export function clusterFooter(k: number, n: number): string {
+  return `Showing ${k} of ${pluralSites(n)} in this cluster`;
+}
+
+/** The note under the footer when filters hide some members: "Filters hide {h} sites.". */
+export function filtersHide(h: number): string {
+  return `Filters hide ${pluralSites(h)}.`;
+}
+
 /** "{n} sites in this contract" ("1 site in this contract"). */
 export function datasetSitesLine(n: number): string {
   return `${pluralSites(n)} in this contract`;
