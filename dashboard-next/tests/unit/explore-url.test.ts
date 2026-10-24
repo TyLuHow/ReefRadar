@@ -144,6 +144,24 @@ describe('parsers', () => {
     expect([...SORT_COLUMNS]).toEqual(['site', 'status', 'place', 'dataset', 'evidence', 'recording', 'licence']);
   });
 
+  it('has exactly the keys of the UI-SPEC table: nothing else can carry free text into the URL', () => {
+    expect(Object.keys(exploreParsers).sort()).toEqual(
+      [
+        'view', 'lens', 'site', 'cluster', 'status', 'place', 'dataset', 'evidence',
+        'status_x', 'place_x', 'dataset_x', 'evidence_x', 'sort', 'cmp', 'bench', 'lat', 'lng', 'z',
+      ].sort(),
+    );
+  });
+
+  it('refuses free text in the compare set: only a site with a recording is ever written to cmp', async () => {
+    const updates: UrlUpdateEvent[] = [];
+    const { result } = renderHook(() => useExploreActions(), { wrapper: adapter('', updates) });
+    await act(async () => {
+      result.current.toggleCompare('<script>alert(1)</script>');
+    });
+    expect(updates).toHaveLength(0);
+  });
+
   it('never touches cv when the explore keys are written over a base query', () => {
     expect(new URLSearchParams(serialize('?cv=2', { site: RECORDED_ID })).get('cv')).toBe('2');
     expect(Object.keys(exploreParsers)).not.toContain('cv');

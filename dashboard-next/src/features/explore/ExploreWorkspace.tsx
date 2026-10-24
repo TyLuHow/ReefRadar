@@ -21,7 +21,7 @@ import { clusterAnnouncement, selectionAnnouncement } from './workspace-copy';
  * the Bench around it.
  *
  * 06-03 adds what makes the URL the whole view state and keeps selection from moving focus:
- * - two skip links ("Skip to Atlas", "Skip to Inspector") first in the tab order, and one polite live
+ * - two skip links (to the Atlas and to the Inspector) first in the tab order, and one polite live
  *   region that announces selections and notices (the control used keeps focus);
  * - `UrlCleanup`: once the contract has loaded, the URL is validated against it and cleaned with one
  *   history replace, and what was dropped is announced and shown in the Inspector;
