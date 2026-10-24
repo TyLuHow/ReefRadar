@@ -52,7 +52,7 @@ export function InspectorPanel({ sites }: { sites: readonly ContractSite[] }) {
   let viewKey: string;
   if (site !== undefined) {
     viewKey = `site:${site.site_id}`;
-    view = <SiteView site={site} headingId={headingId} />;
+    view = <SiteView site={site} sites={sites} headingId={headingId} />;
   } else if (datasetId !== null) {
     viewKey = `dataset:${datasetId}`;
     view = <DatasetView sites={sites} datasetId={datasetId} headingId={headingId} onBack={backToOverview} />;

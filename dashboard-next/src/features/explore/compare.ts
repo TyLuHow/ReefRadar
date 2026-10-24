@@ -29,6 +29,16 @@ export function compareAddReason(id: string, cmp: readonly string[], recorded: R
   return null;
 }
 
+/** Announced after a site joins the compare set: "Added {id} to compare as {A|B|C}.". */
+export function compareAddedAnnouncement(id: string, slot: CompareSlot): string {
+  return `Added ${id} to compare as ${slot}.`;
+}
+
+/** Announced after a site leaves the compare set: "Removed {id} from compare.". */
+export function compareRemovedAnnouncement(id: string): string {
+  return `Removed ${id} from compare.`;
+}
+
 /** Tooltip text for the two reasons that disable an add control. */
 export const COMPARE_REASON_TEXT = {
   'no-recording': 'No recording for this site.',

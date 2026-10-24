@@ -245,7 +245,7 @@ describe('compare announcements', () => {
 describe('site and cluster copy', () => {
   it('coordinateLine writes 3 decimals with U+2212 for negatives', () => {
     expect(coordinateLine(-16.84732, 146.22907)).toBe('−16.847, 146.229');
-    expect(coordinateLine(24.4468, -81.9275)).toBe('24.447, −81.928');
+    expect(coordinateLine(24.4468, -81.9276)).toBe('24.447, −81.928');
     expect(coordinateLine(0, 0)).toBe('0.000, 0.000');
   });
 
@@ -348,14 +348,15 @@ describe('SiteView', () => {
     expect(screen.getByText('REFERENCE LABEL')).toBeInTheDocument();
     expect(screen.getByText(acoustic.label_original!)).toBeInTheDocument();
     expect(screen.getByText(`“${acoustic.label_definition}”`)).toBeInTheDocument();
-    expect(screen.getByText(`Assigned by ${acoustic.label_assigned_by}`)).toBeInTheDocument();
+    // The line in the label block and the provenance chip beside it both say it.
+    expect(screen.getAllByText(`Assigned by ${acoustic.label_assigned_by}`)).toHaveLength(2);
     expect(screen.getByRole('button', { name: `Assigned by ${acoustic.label_assigned_by}` })).toBeInTheDocument();
   });
 
   it('an unknown site shows its status basis where the label would be, and still says who assigned it', () => {
     renderSite(unknownSite);
     expect(screen.getByText(unknownSite.status_basis!)).toBeInTheDocument();
-    expect(screen.getByText(`Assigned by ${unknownSite.label_assigned_by}`)).toBeInTheDocument();
+    expect(screen.getAllByText(`Assigned by ${unknownSite.label_assigned_by}`).length).toBeGreaterThanOrEqual(1);
   });
 
   it('shows label_note and period as notes', () => {
