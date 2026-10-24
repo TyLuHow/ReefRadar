@@ -1,0 +1,111 @@
+import { test, expect } from '@playwright/test';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { expectNoUnhandledApiCalls } from './support/mock-api';
+import { openExplore, searchParam } from './support/explore';
+
+/**
+ * The Inspector's Overview and Dataset views (06-06). With nothing selected the Inspector shows counts
+ * computed from the contract, the datasets with their licences and DOIs, and what this contract version
+ * does not hold; a dataset opens its sources and filters the map in one press.
+ *
+ * Every number is computed from contracts/bucket/v1/sites.json (the default pointer fixture the specs
+ * run against) and every DOI from src/data/citations.json, never typed here.
+ */
+
+test.afterEach(({ page }) => {
+  expectNoUnhandledApiCalls(page);
+});
+
+interface SiteRow {
+  site_id: string;
+  dataset_id: string;
+  dataset_name: string;
+  region: string;
+  reference_role: 'acoustic_reference' | 'location_only';
+  licence: string;
+  doi: string | null;
+}
+
+// tests/e2e -> tests -> dashboard-next -> repo root
+const ROOT = path.join(__dirname, '..', '..', '..');
+const SITES = (JSON.parse(fs.readFileSync(path.join(ROOT, 'contracts', 'bucket', 'v1', 'sites.json'), 'utf8')) as { sites: SiteRow[] })
+  .sites;
+const CITATIONS = (
+  JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'data', 'citations.json'), 'utf8')) as {
+    citations: Record<string, { doi: string | null }>;
+  }
+).citations;
+
+const GROUPED = new Intl.NumberFormat('en');
+const DATASET_IDS = [...new Set(SITES.map((site) => site.dataset_id))];
+/** The dataset the test opens: MARRS, which is also a citations key with a DOI. */
+const TARGET_ID = 'marrs';
+const TARGET_SITES = SITES.filter((site) => site.dataset_id === TARGET_ID);
+const TARGET_NAME = TARGET_SITES[0]!.dataset_name;
+const TARGET_DOI = CITATIONS[TARGET_ID]!.doi!;
+const DOI_TEXT = new RegExp(`doi\\.org/${TARGET_DOI.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}`);
+
+const COVERAGE = (
+  JSON.parse(fs.readFileSync(path.join(ROOT, 'contracts', 'bucket', 'contract', 'v1.json'), 'utf8')) as { coverage: Record<string, unknown> }
+).coverage;
+const ABSENT_FLAGS = ['has_diel', 'has_effort', 'has_detections', 'has_pre_post_event'].filter((flag) => COVERAGE[flag] === false);
+
+test.describe('inspector overview and dataset view', () => {
+  test('the overview states what this contract lacks and keeps a labelled, focusable region', async ({ page }) => {
+    await openExplore(page);
+    const inspector = page.getByRole('complementary', { name: 'Inspector' });
+    const region = inspector.getByRole('region', { name: 'Inspector' });
+    await expect(region).toHaveAttribute('tabindex', '0');
+
+    await expect(inspector.getByRole('group', { name: 'Sites by habitat status' })).toBeVisible();
+    await expect(inspector.getByText('NOT IN THIS CONTRACT VERSION')).toBeVisible();
+    const absent = inspector.getByTestId('overview-absent').locator('li');
+    await expect(absent).toHaveCount(ABSENT_FLAGS.length);
+    for (const item of await absent.all()) await expect(item).toHaveText(/: not available in contract v1$/);
+  });
+
+  test('overview and dataset view', async ({ page }) => {
+    await openExplore(page);
+    const inspector = page.getByRole('complementary', { name: 'Inspector' });
+
+    // Overview: the Stat is the site count of the contract, the lines are computed from it.
+    const overview = inspector.getByTestId('overview-view');
+    await expect(overview.locator('.font-numeral')).toHaveText(GROUPED.format(SITES.length));
+    await expect(overview).toContainText('sites');
+    const acoustic = SITES.filter((site) => site.reference_role === 'acoustic_reference').length;
+    const locationOnly = SITES.filter((site) => site.reference_role === 'location_only').length;
+    const places = new Set(SITES.map((site) => site.region)).size;
+    const lines = overview.getByTestId('overview-lines');
+    await expect(lines).toContainText(`${acoustic} acoustic ${acoustic === 1 ? 'reference' : 'references'} · ${locationOnly} location only`);
+    await expect(lines).toContainText(`${DATASET_IDS.length} datasets · ${places} places`);
+
+    // The Datasets list has one row per dataset, each with its own-line DOI link.
+    await expect(overview.getByTestId('overview-datasets').locator('li')).toHaveCount(DATASET_IDS.length);
+    await expect(overview.getByTestId('overview-datasets').getByRole('link', { name: DOI_TEXT })).toBeVisible();
+    await expect(inspector.getByText('Select a site or a cluster.')).toBeVisible();
+
+    // Open the dataset: eyebrow, name, DOI link, computed site count.
+    await inspector.getByRole('button', { name: TARGET_NAME }).click();
+    const view = inspector.getByTestId('dataset-view');
+    await expect(view).toContainText('DATASET');
+    await expect(view.getByTestId('dataset-name')).toHaveText(TARGET_NAME);
+    const doiLink = view.getByRole('link', { name: DOI_TEXT });
+    await expect(doiLink).toHaveAttribute('href', `https://doi.org/${TARGET_DOI}`);
+    await expect(doiLink).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(view.getByTestId('dataset-sites')).toHaveText(`${TARGET_SITES.length} sites in this contract`);
+
+    // One press filters the map to this dataset, writes the URL and announces it.
+    await view.getByRole('button', { name: 'Filter to this dataset' }).click();
+    await expect.poll(() => searchParam(page, 'dataset')).toBe(TARGET_ID);
+    await expect(page.getByRole('status').filter({ hasText: 'Filtered to' })).toHaveText(
+      `Filtered to ${TARGET_NAME}: ${TARGET_SITES.length} sites.`,
+    );
+
+    // Back to the overview, which now counts the filtered sites.
+    await view.getByRole('button', { name: 'Back to overview' }).click();
+    await expect(inspector.getByTestId('overview-view')).toBeVisible();
+    await expect(inspector.getByTestId('overview-view').locator('.font-numeral')).toHaveText(GROUPED.format(TARGET_SITES.length));
+    await expect(inspector.getByText('Select a site or a cluster.')).toBeVisible();
+  });
+});
