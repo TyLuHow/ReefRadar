@@ -74,3 +74,20 @@ export function lastById(positions: MarkPositions): string | null {
   }
   return last;
 }
+
+/**
+ * The mark whose centre is nearest `point` among those within `radius` px (inclusive), the smaller id on a
+ * tie, and null when none is that close. Where 44 px hit areas overlap, a press goes to this mark (E-1).
+ */
+export function nearestMark(point: ScreenPoint, positions: MarkPositions, radius: number): string | null {
+  const limit = radius * radius;
+  let best: { id: string; distanceSquared: number } | null = null;
+  for (const [id, centre] of positions) {
+    const distanceSquared = (centre.x - point.x) ** 2 + (centre.y - point.y) ** 2;
+    if (distanceSquared > limit) continue;
+    if (best === null || distanceSquared < best.distanceSquared || (distanceSquared === best.distanceSquared && compareIds(id, best.id) < 0)) {
+      best = { id, distanceSquared };
+    }
+  }
+  return best === null ? null : best.id;
+}
