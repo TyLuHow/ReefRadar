@@ -8,6 +8,7 @@ import type { ContractSite } from '@/features/contract';
 import { WORLD_MAP_STYLE, detectWebGL2Support, isFatalMapError, mapLib } from '@/features/map';
 import { reportClientError } from '@/features/monitoring';
 import { EmptyState, findSurfaceRoot } from '@/features/ui';
+import { OFFSET_CAPTION } from './atlas-copy';
 import { deriveClusters } from './derive';
 import { CLUSTER_FIT_MAX_ZOOM, FIT_PADDING, SITE_FLY_ZOOM } from './geometry';
 import { MarkLayer } from './MarkLayer';
@@ -127,6 +128,8 @@ export function AtlasStage({
   const [webgl2] = useState(() => detectWebGL2Support());
   const [failed, setFailed] = useState(false);
   const [map, setMap] = useState<MapLibreMap | null>(null);
+  // True while some mark is spread away from its true position (MarkLayer reports it): the caption shows then.
+  const [displaced, setDisplaced] = useState(false);
   // The last camera this component knew the map to be at (written to the URL, or applied from it).
   const lastCamera = useRef<Camera | null>(camera);
   // True while this component moves the map from the URL, so the resulting moveend is not written back.
@@ -249,7 +252,17 @@ export function AtlasStage({
           clusterId={clusterId}
           onSelect={onSelect}
           onSelectCluster={handleSelectCluster}
+          onDisplacedChange={setDisplaced}
         />
+      ) : null}
+      {displaced ? (
+        // The map footer line: absent unless something is displaced. Bottom-left; the attribution is bottom-right.
+        <p
+          data-offset-caption=""
+          className="text-small text-muted bg-ground pointer-events-none absolute bottom-0 left-0 max-w-[60%] px-3 py-1"
+        >
+          {OFFSET_CAPTION}
+        </p>
       ) : null}
       {sites.length === 0 && onClearFilters !== undefined ? (
         // Filters that match nothing: the basemap stays; the message sits over it, centred.

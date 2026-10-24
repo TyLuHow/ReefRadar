@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { expectNoUnhandledApiCalls } from './support/mock-api';
 import { exploreMapState, hasWebGL2, historyLength, isolatedSite, openExplore, searchParam } from './support/explore';
-import { CLUSTER_MAX_ZOOM, WORLD_MAX_ZOOM } from '../../src/features/explore/geometry';
+import { CLUSTER_MAX_ZOOM, MARK_SPACING, WORLD_MAX_ZOOM } from '../../src/features/explore/geometry';
 
 /**
  * The /explore workspace, tracer slice (06-01): click a site on the map and the URL, the mark's ring and
@@ -345,6 +345,19 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/** The spread-apart caption (UI-SPEC "Overlap offsets"), pinned here as the contract the Atlas must print. */
+const OFFSET_CAPTION_TEXT = 'Marks close together are spread apart; a line points to each true position.';
+const HEXAGON_SPACING = MARK_SPACING.hexagon;
+const SITE_SPACING = MARK_SPACING.fine;
+
+function closestPair(points: readonly { x: number; y: number }[]): number {
+  let best = Infinity;
+  for (let i = 0; i < points.length; i += 1) {
+    for (let j = i + 1; j < points.length; j += 1) best = Math.min(best, Math.hypot(points[i]!.x - points[j]!.x, points[i]!.y - points[j]!.y));
+  }
+  return best;
+}
+
 test.describe('explore semantic zoom', () => {
   test('semantic zoom: hexagons, cluster selection, sites', async ({ page }) => {
     await openExplore(page);
@@ -378,5 +391,65 @@ test.describe('explore semantic zoom', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Selected cluster' })).toHaveText(
       `Selected cluster ${society.label}, ${sitesWord(society.count)}.`,
     );
+  });
+
+  test('semantic zoom: colliding hexagons and dense sites are spread apart with leader lines', async ({ page }) => {
+    await openExplore(page);
+    await requireWebGL2(page);
+    const places = placesOf();
+    const caption = page.locator('[data-offset-caption]');
+
+    // At the default fit Florida Keys and the Caribbean Coast collide: the hexagons are spread apart, a
+    // leader line points to each true position, and the caption says so.
+    await expect(page.locator('[data-mark-layer] [data-leader]').first()).toBeAttached();
+    await expect(caption).toHaveText(OFFSET_CAPTION_TEXT);
+    const hexagons = await page.locator('[data-mark-layer] button[data-cluster]').all();
+    expect(hexagons).toHaveLength(places.length);
+    const centres: { x: number; y: number }[] = [];
+    for (const hexagon of hexagons) {
+      const box = await hexagon.boundingBox();
+      if (box === null) throw new Error('a hexagon has no bounding box');
+      centres.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    }
+    expect(closestPair(centres)).toBeGreaterThanOrEqual(HEXAGON_SPACING - 1);
+
+    // Florida Keys is reachable (it was under the Caribbean hexagon before offsets).
+    const florida = places.find((place) => place.region === 'Florida Keys');
+    if (florida === undefined) throw new Error('the contract has no Florida Keys place');
+    await page.getByRole('button', { name: new RegExp(`^${escapeRegExp(florida.label)},`) }).click();
+    await expect.poll(() => searchParam(page, 'cluster')).toBe(florida.slug);
+    await expect.poll(async () => (await exploreMapState(page)).zoom).toBeGreaterThanOrEqual(CLUSTER_MAX_ZOOM);
+    await expect(page.locator('[data-site-id]').first()).toBeVisible();
+  });
+
+  test('semantic zoom: the 21 South Sulawesi sites are a spread-apart ring with leader lines', async ({ page }) => {
+    await openExplore(page);
+    await requireWebGL2(page);
+    const sulawesi = placesOf().find((place) => place.region === 'South Sulawesi');
+    if (sulawesi === undefined) throw new Error('the contract has no South Sulawesi place');
+    expect(sulawesi.count).toBeGreaterThan(1);
+    const members = SITES.filter((site) => site.region === 'South Sulawesi');
+
+    await page.getByRole('button', { name: new RegExp(`^${escapeRegExp(sulawesi.label)},`) }).click();
+    await expect.poll(() => searchParam(page, 'cluster')).toBe(sulawesi.slug);
+    await expect.poll(async () => (await exploreMapState(page)).zoom).toBeGreaterThanOrEqual(CLUSTER_MAX_ZOOM);
+
+    // After the fit: leader lines, the caption, and every site of the place a separate mark.
+    await expect.poll(() => page.locator('[data-mark-layer] [data-leader]').count()).toBeGreaterThan(0);
+    await expect(page.locator('[data-offset-caption]')).toHaveText(OFFSET_CAPTION_TEXT);
+    const centres: { x: number; y: number }[] = [];
+    for (const site of members) {
+      const box = await page.locator(`[data-site-id="${site.site_id}"]`).boundingBox();
+      if (box === null) throw new Error(`${site.site_id} has no bounding box`);
+      centres.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    }
+    expect(centres).toHaveLength(members.length);
+    expect(closestPair(centres)).toBeGreaterThanOrEqual(SITE_SPACING - 1);
+
+    // A displaced mark is still one mark: selecting it selects only its own id.
+    const target = members[0]!;
+    await page.locator(`[data-site-id="${target.site_id}"]`).click();
+    await expect.poll(() => searchParam(page, 'site')).toBe(target.site_id);
+    await expect(page.locator('[data-site-id][aria-pressed="true"]')).toHaveCount(1);
   });
 });

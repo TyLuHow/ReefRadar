@@ -8,8 +8,9 @@ import type { ContractSite } from '@/features/contract';
 import { HABITAT_STATUSES, STATUS_FILL_CLASS, STATUS_PATH, countBy, type HabitatStatus } from '@/features/ui';
 import { clusterLabel, markGroupLabel, markLabel } from './atlas-copy';
 import { deriveClusters, type Cluster } from './derive';
-import { HEXAGON_SIZE, hexagonPath, zoomLevelOf, type ZoomLevel } from './geometry';
+import { HEXAGON_SIZE, MARK_SPACING, hexagonPath, zoomLevelOf, type ZoomLevel } from './geometry';
 import { clusterSlug } from './ids';
+import { resolveOffsets } from './offsets';
 
 /**
  * MarkLayer (06-01, 06-05, UI-SPEC "Atlas: place lens", RESEARCH Patterns 2 and 3): every mark is a real
@@ -36,7 +37,12 @@ import { clusterSlug } from './ids';
  *   carries the ring when it is the selected cluster or holds the selected site. A selected site that
  *   the filters hide stays drawn: on its own at the sites level, and (when its place has no hexagon)
  *   as a site mark at the hexagon levels.
- * - Hit area 44 by 44 through an `::after` expansion of the 24 px box. Selecting never moves focus.
+ * - Site hit area: a 44 px circle through an `::after` expansion of the 24 px box (a circle, so at the
+ *   24 px minimum spacing no neighbour's area reaches another mark's centre). Selecting never moves focus.
+ * - Overlaps (06-05): on `moveend` and whenever the marks change, `resolveOffsets` spreads marks closer than
+ *   their spacing (hexagons 48 px, site marks 24 px, 32 px on coarse pointers); each displaced mark draws
+ *   a 1 px ink leader line to a 6 px ink cross at its true position, and `onDisplacedChange` tells the
+ *   Atlas when to show its caption. Between moveends the offsets are fixed screen px that follow the camera.
  */
 
 /** Stroke colour of a location-only mark: literal classes so Tailwind's scanner sees them. */
@@ -203,23 +209,56 @@ export interface MarkLayerProps {
   clusterId: string | null;
   onSelect: (id: string) => void;
   onSelectCluster: (slug: string) => void;
+  /** Called with true while any mark is displaced from its true position (the Atlas then shows its caption). */
+  onDisplacedChange?: (displaced: boolean) => void;
 }
 
-/** What `place` positions: a mark's true longitude and latitude and half the side of its button. */
+/** What `place` positions: a mark's true longitude and latitude, half the side of its button and its kind. */
 interface Entry {
   key: string;
+  kind: 'hexagon' | 'site';
   lng: number;
   lat: number;
   half: number;
 }
 
+/** A displaced mark's screen offset (px) from its true position. */
+interface Offset {
+  dx: number;
+  dy: number;
+}
+
+/** Half the length (px) of the 6 px cross drawn at a displaced mark's true position. */
+const CROSS_HALF = 3;
+
+/** True on devices whose main pointer is coarse (a finger): marks are larger and keep a wider spacing. */
+function isCoarsePointer(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+}
+
 const siteKey = (site: ContractSite) => `site:${site.site_id}`;
 const clusterKey = (cluster: Cluster) => `cluster:${cluster.slug}`;
 
-export function MarkLayer({ map, sites, hiddenSelected, selectedId, clusterId, onSelect, onSelectCluster }: MarkLayerProps) {
+export function MarkLayer({
+  map,
+  sites,
+  hiddenSelected,
+  selectedId,
+  clusterId,
+  onSelect,
+  onSelectCluster,
+  onDisplacedChange,
+}: MarkLayerProps) {
   const elements = useRef(new Map<string, HTMLButtonElement>());
+  const leaderLines = useRef(new Map<string, SVGLineElement>());
+  const leaderCrosses = useRef(new Map<string, SVGPathElement>());
+  // Screen offsets of the displaced marks, written on `moveend` and read on every `move`.
+  const offsets = useRef(new Map<string, Offset>());
   const downAt = useRef<{ x: number; y: number } | null>(null);
   const [level, setLevel] = useState<ZoomLevel>(() => zoomLevelOf(map.getZoom()));
+  // The keys of the displaced marks (sorted): the leader lines are rendered for exactly these.
+  const [displacedKeys, setDisplacedKeys] = useState<string[]>([]);
+  const [coarse] = useState(isCoarsePointer);
 
   // The semantic-zoom level follows the camera; setting an unchanged level is a no-op, so this is not per-frame work.
   useEffect(() => {
@@ -253,32 +292,98 @@ export function MarkLayer({ map, sites, hiddenSelected, selectedId, clusterId, o
   const entries = useMemo<Entry[]>(
     () => [
       ...(hexLevel
-        ? clusters.map((cluster) => ({ key: clusterKey(cluster), lng: cluster.centroid.lng, lat: cluster.centroid.lat, half: HEXAGON_HALF }))
+        ? clusters.map<Entry>((cluster) => ({
+            key: clusterKey(cluster),
+            kind: 'hexagon',
+            lng: cluster.centroid.lng,
+            lat: cluster.centroid.lat,
+            half: HEXAGON_HALF,
+          }))
         : []),
-      ...drawnSites.map((site) => ({ key: siteKey(site), lng: site.longitude, lat: site.latitude, half: SITE_HALF })),
+      ...drawnSites.map<Entry>((site) => ({ key: siteKey(site), kind: 'site', lng: site.longitude, lat: site.latitude, half: SITE_HALF })),
     ],
     [hexLevel, clusters, drawnSites],
   );
 
+  /** Where an entry's button goes: its true position now, plus its stored offset when it is displaced. */
+  const positionOf = useCallback(
+    (entry: Entry) => {
+      const anchor = map.project([entry.lng, entry.lat]);
+      const offset = offsets.current.get(entry.key);
+      return { anchorX: anchor.x, anchorY: anchor.y, x: anchor.x + (offset?.dx ?? 0), y: anchor.y + (offset?.dy ?? 0), displaced: offset !== undefined };
+    },
+    [map],
+  );
+
+  /** Write every button's transform, and every leader line and cross, from the camera now. Never React state. */
   const place = useCallback(() => {
     for (const entry of entries) {
       const element = elements.current.get(entry.key);
       if (element === undefined) continue;
-      const { x, y } = map.project([entry.lng, entry.lat]);
-      // The button's centre is the true position.
+      const { anchorX, anchorY, x, y, displaced } = positionOf(entry);
+      // The button's centre is the mark's drawn position.
       element.style.transform = `translate3d(${x - entry.half}px, ${y - entry.half}px, 0)`;
+      if (!displaced) continue;
+      const line = leaderLines.current.get(entry.key);
+      if (line !== undefined) {
+        line.setAttribute('x1', String(x));
+        line.setAttribute('y1', String(y));
+        line.setAttribute('x2', String(anchorX));
+        line.setAttribute('y2', String(anchorY));
+      }
+      const cross = leaderCrosses.current.get(entry.key);
+      if (cross !== undefined) {
+        cross.setAttribute(
+          'd',
+          `M${anchorX - CROSS_HALF} ${anchorY - CROSS_HALF}L${anchorX + CROSS_HALF} ${anchorY + CROSS_HALF}M${anchorX - CROSS_HALF} ${anchorY + CROSS_HALF}L${anchorX + CROSS_HALF} ${anchorY - CROSS_HALF}`,
+        );
+      }
     }
-  }, [map, entries]);
+  }, [entries, positionOf]);
+
+  /**
+   * Resolve overlaps on screen (06-05): hexagons with the hexagon spacing and site marks with the fine or
+   * coarse spacing, each kind on its own. Runs when the marks change and on `moveend`, never per frame.
+   */
+  const recompute = useCallback(() => {
+    const next = new Map<string, Offset>();
+    for (const [kind, spacing] of [
+      ['hexagon', MARK_SPACING.hexagon],
+      ['site', coarse ? MARK_SPACING.coarse : MARK_SPACING.fine],
+    ] as const) {
+      const points = entries.filter((entry) => entry.kind === kind).map((entry) => {
+        const { x, y } = map.project([entry.lng, entry.lat]);
+        return { id: entry.key, x, y };
+      });
+      for (const item of resolveOffsets(points, spacing)) {
+        if (item.displaced) next.set(item.id, { dx: item.x - item.anchorX, dy: item.y - item.anchorY });
+      }
+    }
+    offsets.current = next;
+    const keys = [...next.keys()].sort();
+    setDisplacedKeys((previous) => (previous.length === keys.length && previous.every((key, index) => key === keys[index]) ? previous : keys));
+    onDisplacedChange?.(keys.length > 0);
+    place();
+  }, [coarse, entries, map, onDisplacedChange, place]);
 
   useLayoutEffect(() => {
-    place();
+    // The camera is an external system: resolve once for the marks just committed, then on each moveend.
+    const sync = () => recompute();
+    sync();
+    map.on('moveend', sync);
+    map.on('resize', sync);
     map.on('move', place);
-    map.on('resize', place);
     return () => {
+      map.off('moveend', sync);
+      map.off('resize', sync);
       map.off('move', place);
-      map.off('resize', place);
     };
-  }, [map, place]);
+  }, [map, recompute, place]);
+
+  // The leader lines of newly displaced marks exist after this commit: give them their coordinates.
+  useLayoutEffect(() => {
+    place();
+  }, [displacedKeys, place]);
 
   const register = useCallback(
     (entry: Entry) => (element: HTMLButtonElement | null) => {
@@ -287,10 +392,10 @@ export function MarkLayer({ map, sites, hiddenSelected, selectedId, clusterId, o
         return;
       }
       elements.current.set(entry.key, element);
-      const { x, y } = map.project([entry.lng, entry.lat]);
+      const { x, y } = positionOf(entry);
       element.style.transform = `translate3d(${x - entry.half}px, ${y - entry.half}px, 0)`;
     },
-    [map],
+    [positionOf],
   );
 
   const onDown = (event: PointerEvent) => {
@@ -313,6 +418,31 @@ export function MarkLayer({ map, sites, hiddenSelected, selectedId, clusterId, o
 
   return createPortal(
     <div data-mark-layer="" data-level={level} role="group" aria-label={markGroupLabel(level)} className="pointer-events-none absolute inset-0">
+      {/* Leader lines: under the marks, hidden from assistive technology (each mark's name says everything). */}
+      <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute left-0 top-0 h-full w-full overflow-visible">
+        {displacedKeys.map((key) => (
+          <g key={key}>
+            <line
+              ref={(element) => {
+                if (element === null) leaderLines.current.delete(key);
+                else leaderLines.current.set(key, element);
+              }}
+              data-leader={key}
+              className="stroke-ink"
+              strokeWidth={1}
+            />
+            <path
+              ref={(element) => {
+                if (element === null) leaderCrosses.current.delete(key);
+                else leaderCrosses.current.set(key, element);
+              }}
+              data-anchor-cross={key}
+              className="fill-none stroke-ink"
+              strokeWidth={1}
+            />
+          </g>
+        ))}
+      </svg>
       {hexLevel
         ? clusters.map((cluster) => {
             const entry = entries.find((candidate) => candidate.key === clusterKey(cluster))!;
@@ -365,11 +495,13 @@ export function MarkLayer({ map, sites, hiddenSelected, selectedId, clusterId, o
             }}
             className={clsx(
               'pointer-events-auto absolute left-0 top-0 flex size-6 cursor-pointer items-center justify-center p-0',
-              'after:absolute after:-inset-2.5 after:content-[""]',
+              // The 44 px hit area is a circle (radius 22) so that, at the 24 px minimum spacing, no neighbour's
+              // hit area reaches this mark's centre: every centre is hit by its own mark only (named exemption E-1).
+              'after:absolute after:-inset-2.5 after:rounded-full after:content-[""]',
               selected && 'z-10',
             )}
           >
-            <MarkGlyph site={site} size={selected ? 24 : 20} />
+            <MarkGlyph site={site} size={selected || coarse ? 24 : 20} />
             {selected ? (
               <span
                 aria-hidden="true"
