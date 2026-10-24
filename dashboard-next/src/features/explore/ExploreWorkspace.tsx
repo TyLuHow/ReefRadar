@@ -9,7 +9,7 @@ import { CITATIONS } from '@/lib/citations';
 import { AtlasHeader } from './AtlasHeader';
 import { FilterRail } from './FilterRail';
 import { InspectorPanel } from './InspectorPanel';
-import { activeFilterCount, filterSites } from './derive';
+import { activeFilterCount, filterSites, isHiddenByFilters } from './derive';
 import { clusterSlug } from './ids';
 import { recordedSiteIds } from './recordings';
 import { useExploreStore } from './store';
@@ -157,6 +157,12 @@ export function ExploreWorkspace() {
     () => (list === undefined ? undefined : filterSites(list, filters, recordedSiteIds())),
     [list, filters],
   );
+  const { clearFilters } = useExploreActions();
+  // A selected site the filters hide stays drawn, with its ring; it is in no count.
+  const hiddenSelected =
+    list !== undefined && filtered !== undefined && isHiddenByFilters(selectedId, filtered, list)
+      ? list.find((site) => site.site_id === selectedId)
+      : undefined;
 
   return (
     <>
@@ -177,9 +183,9 @@ export function ExploreWorkspace() {
           <InstrumentHeader current="Explore" contractVersion={sites.version} siteCount={list?.length} />
         </div>
         <div className="flex min-h-0">
-          {list !== undefined ? (
+          {sites.error === null || list !== undefined ? (
             <div className="border-rule hidden shrink-0 xl:block xl:border-e">
-              <FilterRail sites={list} filters={filters} />
+              <FilterRail sites={list} filtered={filtered ?? []} filters={filters} />
             </div>
           ) : null}
           <div className="flex min-w-0 flex-1 flex-col">
@@ -192,7 +198,14 @@ export function ExploreWorkspace() {
             >
               <div className="absolute inset-0">
                 {filtered !== undefined ? (
-                  <AtlasStage sites={filtered} selectedId={selectedId} onSelect={selectSite} onClear={clearSelection} />
+                  <AtlasStage
+                    sites={filtered}
+                    selectedId={selectedId}
+                    hiddenSelected={hiddenSelected}
+                    onSelect={selectSite}
+                    onClear={clearSelection}
+                    onClearFilters={clearFilters}
+                  />
                 ) : sites.error !== null ? (
                   <div className="p-5">
                     <ErrorState

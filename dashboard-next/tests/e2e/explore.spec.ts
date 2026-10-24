@@ -23,6 +23,7 @@ interface SiteRow {
   latitude: number;
   longitude: number;
   licence: string;
+  dataset_id: string;
   status: 'degraded' | 'restored_early' | 'restored_mid' | 'healthy' | 'unknown';
   reference_role: 'acoustic_reference' | 'location_only';
 }
@@ -215,5 +216,106 @@ test.describe('explore filter rail', () => {
     await expect(healthyRow).toHaveAttribute('aria-pressed', 'true');
     await expect(countLine).toHaveText(`${healthy} of ${sitesWord(total)}`);
     await expect(page.locator('[data-mark-layer] button[data-mark]')).toHaveCount(healthy);
+  });
+
+  test('filters: exclude mode, zero-count rows and the empty state', async ({ page }) => {
+    await openExplore(page);
+    await requireWebGL2(page);
+
+    const total = SITES.length;
+    const healthy = SITES.filter((site) => site.status === 'healthy').length;
+    const marks = page.locator('[data-mark-layer] button[data-mark]');
+    const countLine = page.locator('[data-count-line]');
+    const statusCard = page.locator('[data-facet="status"]');
+
+    // The Include/Exclude toggle is disabled until a value is chosen.
+    await expect(statusCard.getByRole('radio', { name: 'Exclude' })).toBeDisabled();
+    await expect(statusCard.getByRole('radio', { name: 'Include' })).toBeDisabled();
+
+    // Choose Healthy, then switch the card to Exclude: the URL records the mode and the count is the rest.
+    await row(page, 'status', 'healthy').click();
+    await expect.poll(() => searchParam(page, 'status')).toBe('healthy');
+    const exclude = statusCard.getByRole('radio', { name: 'Exclude' });
+    await expect(exclude).toBeEnabled();
+    await exclude.click();
+    await expect.poll(() => searchParam(page, 'status_x')).toBe('1');
+    await expect(countLine).toHaveText(`${total - healthy} of ${sitesWord(total)}`);
+    await expect(marks).toHaveCount(total - healthy);
+    // Counts ignore the card's own selection: the Healthy row still shows its own number of sites.
+    await expect(row(page, 'status', 'healthy').locator('[data-count]')).toHaveText(String(healthy));
+
+    // A dataset and a status that no site shares: a zero-count row is disabled, a selected one is not.
+    const datasets = [...new Set(SITES.map((site) => site.dataset_id))];
+    const statuses = ['degraded', 'restored_early', 'restored_mid', 'healthy', 'unknown'] as const;
+    let pair: { dataset: string; status: (typeof statuses)[number] } | undefined;
+    for (const dataset of datasets) {
+      const missing = statuses.find((status) => !SITES.some((site) => site.dataset_id === dataset && site.status === status));
+      if (missing !== undefined) {
+        pair = { dataset, status: missing };
+        break;
+      }
+    }
+    if (pair === undefined) throw new Error('every dataset has every status: no empty combination to test');
+
+    await page.goto(`/explore/?dataset=${pair.dataset}`, { waitUntil: 'load' });
+    await expect(row(page, 'status', pair.status)).toBeDisabled();
+    await expect(row(page, 'status', pair.status).locator('[data-count]')).toHaveText('0');
+
+    await page.goto(`/explore/?dataset=${pair.dataset}&status=${pair.status}`, { waitUntil: 'load' });
+    await expect(countLine).toHaveText(`0 of ${sitesWord(total)}`);
+    await expect(marks).toHaveCount(0);
+    // The selected zero-count row stays enabled so the filter can be undone; the rail shows zero, not blanks.
+    await expect(row(page, 'status', pair.status)).toBeEnabled();
+    await expect(row(page, 'status', pair.status).locator('[data-count]')).toHaveText('0');
+    await expect(page.locator('[data-showing-line]')).toHaveText(`Showing 0 of ${sitesWord(total)}`);
+    await expect(page.locator('[data-facet="dataset"] [data-selected-count]')).toHaveText('1 selected');
+
+    const atlas = page.getByRole('region', { name: 'Atlas' });
+    await expect(atlas.getByText('No sites match.')).toBeVisible();
+    await expect(atlas.getByText('Clear the filters to see all sites.')).toBeVisible();
+    // The basemap stays under the message.
+    await expect(atlas.locator('canvas.maplibregl-canvas')).toBeVisible();
+
+    await atlas.getByRole('button', { name: 'Clear filters' }).click();
+    await expect.poll(() => searchParam(page, 'status')).toBeNull();
+    expect(searchParam(page, 'dataset')).toBeNull();
+    await expect(countLine).toHaveText(sitesWord(total));
+    await expect(marks).toHaveCount(total);
+  });
+
+  test('filters: the Evidence card counts both roles and recordings, computed from the contract', async ({ page }) => {
+    await openExplore(page);
+
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'data', 'audio-manifest.json'), 'utf8'),
+    ) as { excerpts: { site_id: string }[] };
+    const recorded = new Set(manifest.excerpts.map((excerpt) => excerpt.site_id));
+    const expected = {
+      acoustic_reference: SITES.filter((site) => site.reference_role === 'acoustic_reference').length,
+      location_only: SITES.filter((site) => site.reference_role === 'location_only').length,
+      has_recording: SITES.filter((site) => recorded.has(site.site_id)).length,
+      no_recording: SITES.filter((site) => !recorded.has(site.site_id)).length,
+    };
+    expect(expected.location_only).toBeGreaterThan(0);
+
+    // Dataset and Evidence start collapsed; Status and Place start expanded.
+    const evidence = page.locator('[data-facet="evidence"]');
+    await expect(page.locator('[data-facet="status"]').getByRole('button').first()).toHaveAttribute('aria-expanded', 'true');
+    await expect(evidence.getByRole('button').first()).toHaveAttribute('aria-expanded', 'false');
+    await evidence.getByRole('button').first().click();
+    await expect(evidence.getByRole('button').first()).toHaveAttribute('aria-expanded', 'true');
+
+    for (const [value, count] of Object.entries(expected)) {
+      await expect(row(page, 'evidence', value).locator('[data-count]')).toHaveText(String(count));
+    }
+    // The location-only row carries the dashed mark (ATLAS-04).
+    await expect(row(page, 'evidence', 'location_only').locator('circle[stroke-dasharray]')).toHaveCount(1);
+
+    // Two groups of the card combine with AND: an acoustic reference that has a recording.
+    await row(page, 'evidence', 'acoustic_reference').click();
+    await row(page, 'evidence', 'has_recording').click();
+    const both = SITES.filter((site) => site.reference_role === 'acoustic_reference' && recorded.has(site.site_id)).length;
+    await expect(page.locator('[data-count-line]')).toHaveText(`${both} of ${sitesWord(SITES.length)}`);
+    await expect.poll(() => searchParam(page, 'evidence')).toBe('acoustic_reference,has_recording');
   });
 });
