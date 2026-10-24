@@ -66,7 +66,7 @@ const EXPECTED_PALETTE: Record<Direction, Record<string, string>> = {
   poster: LIGHT_PALETTE,
 };
 
-const DURATION_KEYS = ['--duration-fast', '--duration-base', '--duration-morph', '--duration-view'];
+const DURATION_KEYS = ['--duration-fast', '--duration-base', '--duration-morph', '--duration-view', '--duration-atlas-fly'];
 
 const root = parseTokensCss();
 const directions = parseDirectionTokens(root);
@@ -387,13 +387,14 @@ describe('motion', () => {
     durationRules.push({ rule, reduced: inMedia, forced: rule.selector.includes("[data-reduced-motion='true']"), values });
   });
 
-  it('sets the four durations and the easing on the surface root by default', () => {
+  it('sets every duration and the easing on the surface root by default', () => {
     const base = durationRules.find((entry) => !entry.reduced && !entry.forced);
     expect(base?.values).toMatchObject({
       '--duration-fast': '120ms',
       '--duration-base': '200ms',
       '--duration-morph': '400ms',
       '--duration-view': '200ms',
+      '--duration-atlas-fly': '600ms',
     });
     let ease: string | undefined;
     root.walkDecls('--ease', (decl) => {
@@ -402,13 +403,13 @@ describe('motion', () => {
     expect(ease).toBe('cubic-bezier(0.2, 0, 0, 1)');
   });
 
-  it('all four durations compute to 0ms under prefers-reduced-motion', () => {
+  it('every duration computes to 0ms under prefers-reduced-motion', () => {
     const reduced = durationRules.filter((entry) => entry.reduced);
     expect(reduced.length).toBeGreaterThan(0);
     for (const entry of reduced) for (const key of DURATION_KEYS) expect(entry.values[key], key).toBe('0ms');
   });
 
-  it("all four durations compute to 0ms under data-reduced-motion='true'", () => {
+  it("every duration computes to 0ms under data-reduced-motion='true'", () => {
     const forced = durationRules.filter((entry) => entry.forced);
     expect(forced.length).toBeGreaterThan(0);
     for (const entry of forced) {

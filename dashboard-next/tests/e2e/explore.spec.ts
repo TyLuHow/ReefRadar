@@ -2,7 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { expectNoUnhandledApiCalls } from './support/mock-api';
-import { exploreMapState, hasWebGL2, historyLength, isolatedSite, openExplore, searchParam } from './support/explore';
+import { exploreMapState, hasWebGL2, historyLength, isolatedSite, openExplore, searchParam, stubOsmTiles } from './support/explore';
+import { CLUSTER_MAX_ZOOM, MARK_SPACING, SITE_FLY_ZOOM, WORLD_MAX_ZOOM } from '../../src/features/explore/geometry';
 
 /**
  * The /explore workspace, tracer slice (06-01): click a site on the map and the URL, the mark's ring and
@@ -20,6 +21,8 @@ test.afterEach(({ page }) => {
 
 interface SiteRow {
   site_id: string;
+  region: string;
+  location_label: string;
   latitude: number;
   longitude: number;
   licence: string;
@@ -188,9 +191,15 @@ function row(page: Page, facet: string, value: string) {
   return page.locator(`[data-facet-row="${facet}:${value}"]`);
 }
 
+/**
+ * A camera at the sites level of the semantic zoom, so every contract site is a mark. The default camera
+ * fits all sites at the world level, where the Atlas draws one hexagon per place instead (06-05).
+ */
+const SITES_LEVEL = `lat=0&lng=0&z=${CLUSTER_MAX_ZOOM}`;
+
 test.describe('explore filter rail', () => {
   test('filters: a status narrows the map, the count and the URL', async ({ page }) => {
-    await openExplore(page);
+    await openExplore(page, `?${SITES_LEVEL}`);
     await requireWebGL2(page);
 
     const total = SITES.length;
@@ -219,7 +228,7 @@ test.describe('explore filter rail', () => {
   });
 
   test('filters: exclude mode, zero-count rows and the empty state', async ({ page }) => {
-    await openExplore(page);
+    await openExplore(page, `?${SITES_LEVEL}`);
     await requireWebGL2(page);
 
     const total = SITES.length;
@@ -257,11 +266,11 @@ test.describe('explore filter rail', () => {
     }
     if (pair === undefined) throw new Error('every dataset has every status: no empty combination to test');
 
-    await page.goto(`/explore/?dataset=${pair.dataset}`, { waitUntil: 'load' });
+    await page.goto(`/explore/?dataset=${pair.dataset}&${SITES_LEVEL}`, { waitUntil: 'load' });
     await expect(row(page, 'status', pair.status)).toBeDisabled();
     await expect(row(page, 'status', pair.status).locator('[data-count]')).toHaveText('0');
 
-    await page.goto(`/explore/?dataset=${pair.dataset}&status=${pair.status}`, { waitUntil: 'load' });
+    await page.goto(`/explore/?dataset=${pair.dataset}&status=${pair.status}&${SITES_LEVEL}`, { waitUntil: 'load' });
     await expect(countLine).toHaveText(`0 of ${sitesWord(total)}`);
     await expect(marks).toHaveCount(0);
     // The selected zero-count row stays enabled so the filter can be undone; the rail shows zero, not blanks.
@@ -317,5 +326,239 @@ test.describe('explore filter rail', () => {
     const both = SITES.filter((site) => site.reference_role === 'acoustic_reference' && recorded.has(site.site_id)).length;
     await expect(page.locator('[data-count-line]')).toHaveText(`${both} of ${sitesWord(SITES.length)}`);
     await expect.poll(() => searchParam(page, 'evidence')).toBe('acoustic_reference,has_recording');
+  });
+});
+
+/** The places of the contract: region, the label the hexagon carries, and how many sites each holds. */
+function placesOf(): { region: string; label: string; slug: string; count: number }[] {
+  const places = new Map<string, { region: string; label: string; slug: string; count: number }>();
+  for (const site of SITES) {
+    const slug = site.region.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const place = places.get(slug);
+    if (place === undefined) places.set(slug, { region: site.region, label: site.location_label, slug, count: 1 });
+    else place.count += 1;
+  }
+  return [...places.values()];
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** The spread-apart caption (UI-SPEC "Overlap offsets"), pinned here as the contract the Atlas must print. */
+const OFFSET_CAPTION_TEXT = 'Marks close together are spread apart; a line points to each true position.';
+const HEXAGON_SPACING = MARK_SPACING.hexagon;
+const SITE_SPACING = MARK_SPACING.fine;
+
+/** Wait until the map has stopped moving (a camera fly is over and its moveend has fired). */
+async function waitForIdle(page: Page): Promise<void> {
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __exploreMap?: { isMoving(): boolean } }).__exploreMap?.isMoving() === false))
+    .toBe(true);
+}
+
+function closestPair(points: readonly { x: number; y: number }[]): number {
+  let best = Infinity;
+  for (let i = 0; i < points.length; i += 1) {
+    for (let j = i + 1; j < points.length; j += 1) best = Math.min(best, Math.hypot(points[i]!.x - points[j]!.x, points[i]!.y - points[j]!.y));
+  }
+  return best;
+}
+
+test.describe('explore semantic zoom', () => {
+  test('semantic zoom: hexagons, cluster selection, sites', async ({ page }) => {
+    await openExplore(page);
+    await requireWebGL2(page);
+
+    // The default camera fits every site: the world level, one hexagon per place, no site marks.
+    const places = placesOf();
+    expect((await exploreMapState(page)).zoom).toBeLessThan(WORLD_MAX_ZOOM);
+    await expect(page.locator('[data-mark-layer] button[data-cluster]')).toHaveCount(places.length);
+    await expect(page.locator('[data-site-id]')).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Clusters on the map' })).toBeVisible();
+    // Each hexagon carries its place's filtered count, computed from the contract.
+    for (const place of places) {
+      await expect(page.locator(`[data-cluster="${place.slug}"] [data-cluster-count]`)).toHaveText(String(place.count));
+    }
+
+    // Clicking a hexagon selects the cluster (not a site) and flies into its sites.
+    const society = places.find((place) => place.region === 'Society Islands');
+    if (society === undefined) throw new Error('the contract has no Society Islands place');
+    const before = await historyLength(page);
+    await page.getByRole('button', { name: new RegExp(`^${escapeRegExp(society.label)},`) }).click();
+    await expect.poll(() => searchParam(page, 'cluster')).toBe(society.slug);
+    expect(searchParam(page, 'site')).toBeNull();
+    // A cluster selection is one history entry (push).
+    expect(await historyLength(page)).toBe(before + 1);
+    await expect.poll(async () => (await exploreMapState(page)).zoom).toBeGreaterThanOrEqual(CLUSTER_MAX_ZOOM);
+    await expect(page.locator('[data-site-id]').first()).toBeVisible();
+    await expect(page.locator('[data-cluster]')).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Sites on the map' })).toBeVisible();
+    // The cluster announcement reads the filtered count of its sites.
+    await expect(page.getByRole('status').filter({ hasText: 'Selected cluster' })).toHaveText(
+      `Selected cluster ${society.label}, ${sitesWord(society.count)}.`,
+    );
+  });
+
+  test('semantic zoom: colliding hexagons and dense sites are spread apart with leader lines', async ({ page }) => {
+    await openExplore(page);
+    await requireWebGL2(page);
+    const places = placesOf();
+    const caption = page.locator('[data-offset-caption]');
+
+    // At the default fit Florida Keys and the Caribbean Coast collide: the hexagons are spread apart, a
+    // leader line points to each true position, and the caption says so.
+    await expect(page.locator('[data-mark-layer] [data-leader]').first()).toBeAttached();
+    await expect(caption).toHaveText(OFFSET_CAPTION_TEXT);
+    const hexagons = await page.locator('[data-mark-layer] button[data-cluster]').all();
+    expect(hexagons).toHaveLength(places.length);
+    const centres: { x: number; y: number }[] = [];
+    for (const hexagon of hexagons) {
+      const box = await hexagon.boundingBox();
+      if (box === null) throw new Error('a hexagon has no bounding box');
+      centres.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    }
+    expect(closestPair(centres)).toBeGreaterThanOrEqual(HEXAGON_SPACING - 1);
+
+    // Florida Keys is reachable (it was under the Caribbean hexagon before offsets).
+    const florida = places.find((place) => place.region === 'Florida Keys');
+    if (florida === undefined) throw new Error('the contract has no Florida Keys place');
+    await page.getByRole('button', { name: new RegExp(`^${escapeRegExp(florida.label)},`) }).click();
+    await expect.poll(() => searchParam(page, 'cluster')).toBe(florida.slug);
+    await expect.poll(async () => (await exploreMapState(page)).zoom).toBeGreaterThanOrEqual(CLUSTER_MAX_ZOOM);
+    await expect(page.locator('[data-site-id]').first()).toBeVisible();
+  });
+
+  test('semantic zoom: the 21 South Sulawesi sites are a spread-apart ring with leader lines', async ({ page }) => {
+    await openExplore(page);
+    await requireWebGL2(page);
+    const sulawesi = placesOf().find((place) => place.region === 'South Sulawesi');
+    if (sulawesi === undefined) throw new Error('the contract has no South Sulawesi place');
+    expect(sulawesi.count).toBeGreaterThan(1);
+    const members = SITES.filter((site) => site.region === 'South Sulawesi');
+
+    await page.getByRole('button', { name: new RegExp(`^${escapeRegExp(sulawesi.label)},`) }).click();
+    await expect.poll(() => searchParam(page, 'cluster')).toBe(sulawesi.slug);
+    await expect.poll(async () => (await exploreMapState(page)).zoom).toBeGreaterThanOrEqual(CLUSTER_MAX_ZOOM);
+
+    // After the fit has finished (offsets are resolved on moveend, so mid-flight positions are transient):
+    // leader lines, the caption, and every site of the place a separate mark.
+    await waitForIdle(page);
+    await expect.poll(() => page.locator('[data-mark-layer] [data-leader]').count()).toBeGreaterThan(0);
+    await expect(page.locator('[data-offset-caption]')).toHaveText(OFFSET_CAPTION_TEXT);
+    const centres: { x: number; y: number }[] = [];
+    for (const site of members) {
+      const box = await page.locator(`[data-site-id="${site.site_id}"]`).boundingBox();
+      if (box === null) throw new Error(`${site.site_id} has no bounding box`);
+      centres.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    }
+    expect(centres).toHaveLength(members.length);
+    expect(closestPair(centres)).toBeGreaterThanOrEqual(SITE_SPACING - 1);
+
+    // A displaced mark is still one mark: selecting it selects only its own id.
+    const target = members[0]!;
+    await page.locator(`[data-site-id="${target.site_id}"]`).click();
+    await expect.poll(() => searchParam(page, 'site')).toBe(target.site_id);
+    await expect(page.locator('[data-site-id][aria-pressed="true"]')).toHaveCount(1);
+  });
+});
+
+/** `--duration-atlas-fly` as computed on the surface root, in ms (the production CSS minifier writes 600ms as .6s). */
+async function flyTokenMs(page: Page): Promise<number | null> {
+  const text = await page.evaluate(() => {
+    const surface = document.querySelector('[data-surface="instrument"]');
+    return surface === null ? null : getComputedStyle(surface).getPropertyValue('--duration-atlas-fly').trim();
+  });
+  if (text === null) return null;
+  const match = /^([+-]?(?:\d+\.?\d*|\.\d+))(ms|s)$/.exec(text);
+  if (match === null) throw new Error(`unreadable duration: "${text}"`);
+  return Math.round(Number(match[1]) * (match[2] === 's' ? 1000 : 1));
+}
+
+test.describe('explore camera controls', () => {
+  test('camera controls: zoom, show all and the place fly-to', async ({ page }) => {
+    // Start deep in South Sulawesi so Show all has somewhere to come back from.
+    const sulawesi = placesOf().find((place) => place.region === 'South Sulawesi');
+    if (sulawesi === undefined) throw new Error('the contract has no South Sulawesi place');
+    const member = SITES.find((site) => site.region === 'South Sulawesi')!;
+    await openExplore(page, `?lat=${member.latitude}&lng=${member.longitude}&z=10`);
+    await requireWebGL2(page);
+
+    // The three buttons are 44 by 44 icon buttons with names.
+    for (const name of ['Show all sites', 'Zoom in', 'Zoom out']) {
+      const button = page.getByRole('button', { name, exact: true });
+      await expect(button).toBeVisible();
+      const box = await button.boundingBox();
+      expect(box!.width).toBeGreaterThanOrEqual(44);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+
+    // Zoom in and Zoom out move the live camera by about one level.
+    const start = (await exploreMapState(page)).zoom;
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await expect.poll(async () => (await exploreMapState(page)).zoom).toBeCloseTo(start + 1, 1);
+    await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
+    await expect.poll(async () => (await exploreMapState(page)).zoom).toBeCloseTo(start, 1);
+
+    // Show all sites fits every filtered site: the world level, one hexagon per place.
+    await page.getByRole('button', { name: 'Show all sites', exact: true }).click();
+    await expect.poll(async () => (await exploreMapState(page)).zoom).toBeLessThan(WORLD_MAX_ZOOM);
+    await expect(page.locator('[data-mark-layer] button[data-cluster]')).toHaveCount(placesOf().length);
+
+    // A place's "Fly to" button fits its bounds and leaves the selection alone.
+    const worldZoom = (await exploreMapState(page)).zoom;
+    await page.getByRole('button', { name: `Fly to ${sulawesi.label}`, exact: true }).click();
+    await expect.poll(async () => (await exploreMapState(page)).zoom).toBeGreaterThanOrEqual(CLUSTER_MAX_ZOOM);
+    expect((await exploreMapState(page)).zoom).toBeGreaterThan(worldZoom);
+    expect(searchParam(page, 'cluster')).toBeNull();
+    expect(searchParam(page, 'site')).toBeNull();
+    await expect.poll(() => searchParam(page, 'lat')).not.toBeNull();
+  });
+
+  test('camera controls: Show all centres a single matching site at zoom 7', async ({ page }) => {
+    // A site that is the only one of its dataset, place and status: choosing all three leaves exactly one match.
+    const same = (a: SiteRow, b: SiteRow) => a.dataset_id === b.dataset_id && a.region === b.region && a.status === b.status;
+    const only = SITES.find((site) => SITES.filter((other) => same(site, other)).length === 1);
+    test.skip(only === undefined, 'no site is alone in its dataset, place and status');
+    if (only === undefined) return;
+    await openExplore(page, `?dataset=${only.dataset_id}&place=${placesOf().find((p) => p.region === only.region)!.slug}&status=${only.status}`);
+    await requireWebGL2(page);
+    await expect(page.locator('[data-count-line]')).toHaveText(`1 of ${sitesWord(SITES.length)}`);
+    await page.getByRole('button', { name: 'Show all sites', exact: true }).click();
+    await expect.poll(async () => (await exploreMapState(page)).zoom).toBeCloseTo(SITE_FLY_ZOOM, 1);
+    const centre = await exploreMapState(page);
+    expect(Math.abs(centre.lat - only.latitude)).toBeLessThan(0.01);
+    expect(Math.abs(centre.lng - only.longitude)).toBeLessThan(0.01);
+  });
+
+  test('camera controls: reduced motion jumps instead of flying', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openExplore(page);
+    await requireWebGL2(page);
+    expect(await flyTokenMs(page)).toBe(0);
+    const start = (await exploreMapState(page)).zoom;
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    // A jump is synchronous: the very next read already shows the new zoom, no animation to wait for.
+    await expect.poll(async () => (await exploreMapState(page)).zoom, { timeout: 500 }).toBeCloseTo(start + 1, 5);
+  });
+
+  test('camera controls: the fly token is 600ms without reduced motion', async ({ page }) => {
+    await openExplore(page);
+    expect(await flyTokenMs(page)).toBe(600);
+  });
+
+  test('tiles failed: one line under the header, the marks stay', async ({ page }) => {
+    await openExplore(page, `?lat=0&lng=0&z=${CLUSTER_MAX_ZOOM}`);
+    await requireWebGL2(page);
+    const marks = page.locator('[data-mark-layer] button[data-mark]');
+    await expect(marks).toHaveCount(SITES.length);
+    await expect(page.locator('[data-tiles-failed]')).toHaveCount(0);
+    // Later routes win: from here on every tile request is aborted, and zooming asks for new tiles.
+    await stubOsmTiles(page, 'abort');
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await expect(page.locator('[data-tiles-failed]')).toHaveText('Map tiles could not be loaded. Sites are still shown.');
+    await expect(marks).toHaveCount(SITES.length);
+    // Not the fatal notice: the map itself is still there.
+    await expect(page.getByText('This browser cannot draw the map.')).toHaveCount(0);
   });
 });

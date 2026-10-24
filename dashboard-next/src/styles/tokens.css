@@ -279,7 +279,7 @@ html:has([data-surface='instrument']) {
 }
 
 /* ---------------------------------------------------------------------------------------------
-   Motion. Durations are tokens; all four compute to 0ms under reduced motion, whether the user
+   Motion. Durations are tokens; every one computes to 0ms under reduced motion, whether the user
    agent asks for it or the fixtures toggle sets data-reduced-motion='true' on the surface root.
    ------------------------------------------------------------------------------------------- */
 
@@ -289,6 +289,7 @@ html:has([data-surface='instrument']) {
   --duration-base: 200ms;
   --duration-morph: 400ms;
   --duration-view: 200ms;
+  --duration-atlas-fly: 600ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -299,6 +300,7 @@ html:has([data-surface='instrument']) {
     --duration-base: 0ms;
     --duration-morph: 0ms;
     --duration-view: 0ms;
+    --duration-atlas-fly: 0ms;
   }
 }
 
@@ -308,6 +310,7 @@ html:has([data-surface='instrument'][data-reduced-motion='true']) {
   --duration-base: 0ms;
   --duration-morph: 0ms;
   --duration-view: 0ms;
+  --duration-atlas-fly: 0ms;
 }
 
 /* ---------------------------------------------------------------------------------------------

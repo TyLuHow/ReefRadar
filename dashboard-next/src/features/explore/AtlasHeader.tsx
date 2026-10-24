@@ -1,16 +1,19 @@
 'use client';
 
-import { Link2 } from 'lucide-react';
+import { Link2, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button } from '@/features/ui';
-import { useExploreStore } from './store';
+import type { ContractSite } from '@/features/contract';
+import { Button, Tooltip } from '@/features/ui';
+import { CLUSTER_FIT_MAX_ZOOM, FIT_PADDING, SITE_FLY_ZOOM } from './geometry';
+import { useExploreStore, type CameraRequest } from './store';
 import { LINK_COPIED, LINK_COPY_FAILED, countLine } from './workspace-copy';
 
 /**
  * AtlasHeader (06-03, UI-SPEC "Atlas header"): the strip over the Atlas, 60 high, `ground` with a 1 px
  * `rule` below. It is a plain group of labelled controls, not a toolbar, so each control keeps its own
- * tab stop. This plan holds its first two parts: the result count and Copy link. Plan 06-04 adds the
- * filtered count, 06-11 the view and lens toggles, and the camera controls follow.
+ * tab stop. It holds the result count, the camera controls of the place lens (06-05: Show all,
+ * Zoom in, Zoom out, each a 44 by 44 icon button with a tooltip) and Copy link. Plan 06-11 adds the view
+ * and lens toggles; the camera controls are for the place lens only.
  *
  * The count is computed from the contract's sites, never typed, and sits in a polite live region.
  * Copy link copies `location.href` (the URL is the whole view state), swaps its label to "Link copied"
@@ -24,12 +27,37 @@ export interface AtlasHeaderProps {
   total: number | undefined;
   /** True while a filter is active (the count then reads "{k} of {n} sites"). */
   filtered?: boolean;
+  /** The sites that pass the filters: what the Show all button fits. */
+  sites?: readonly ContractSite[];
 }
 
 const COPIED_MS = 2000;
 
-export function AtlasHeader({ shown, total, filtered = false }: AtlasHeaderProps) {
+/** The name and the tooltip of the button that frames every filtered site. */
+const SHOW_ALL_LABEL = 'Show all sites';
+
+/** The camera request that frames every site given: one site is centred at the site zoom, several are fitted. */
+function showAllRequest(sites: readonly ContractSite[]): CameraRequest {
+  const [only] = sites;
+  if (only !== undefined && sites.length === 1) {
+    return { kind: 'center', center: [only.longitude, only.latitude], zoom: SITE_FLY_ZOOM };
+  }
+  const lngs = sites.map((site) => site.longitude);
+  const lats = sites.map((site) => site.latitude);
+  return {
+    kind: 'fit-bounds',
+    bounds: [
+      [Math.min(...lngs), Math.min(...lats)],
+      [Math.max(...lngs), Math.max(...lats)],
+    ],
+    padding: FIT_PADDING,
+    maxZoom: CLUSTER_FIT_MAX_ZOOM,
+  };
+}
+
+export function AtlasHeader({ shown, total, filtered = false, sites = [] }: AtlasHeaderProps) {
   const announce = useExploreStore((state) => state.announce);
+  const requestCamera = useExploreStore((state) => state.requestCamera);
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -60,6 +88,28 @@ export function AtlasHeader({ shown, total, filtered = false }: AtlasHeaderProps
         {shown !== undefined && total !== undefined ? countLine(shown, total, filtered) : ''}
       </p>
       <div className="flex items-center gap-2">
+        <Tooltip content={SHOW_ALL_LABEL}>
+          <Button
+            variant="icon"
+            aria-label={SHOW_ALL_LABEL}
+            isDisabled={sites.length === 0}
+            onPress={() => {
+              if (sites.length > 0) requestCamera(showAllRequest(sites));
+            }}
+          >
+            <Maximize2 size={20} strokeWidth={1.5} aria-hidden="true" />
+          </Button>
+        </Tooltip>
+        <Tooltip content="Zoom in">
+          <Button variant="icon" aria-label="Zoom in" onPress={() => requestCamera({ kind: 'zoom-by', delta: 1 })}>
+            <ZoomIn size={20} strokeWidth={1.5} aria-hidden="true" />
+          </Button>
+        </Tooltip>
+        <Tooltip content="Zoom out">
+          <Button variant="icon" aria-label="Zoom out" onPress={() => requestCamera({ kind: 'zoom-by', delta: -1 })}>
+            <ZoomOut size={20} strokeWidth={1.5} aria-hidden="true" />
+          </Button>
+        </Tooltip>
         <Button variant="quiet" onPress={() => void copyLink()}>
           <Link2 size={16} strokeWidth={1.5} aria-hidden="true" />
           {copied ? 'Link copied' : 'Copy link'}

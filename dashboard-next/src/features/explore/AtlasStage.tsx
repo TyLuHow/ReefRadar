@@ -1,15 +1,19 @@
 'use client';
 
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AttributionControl, Map } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { ContractSite } from '@/features/contract';
-import { WORLD_MAP_STYLE, detectWebGL2Support, isFatalMapError, mapLib } from '@/features/map';
+import { OSM_TILE_URL, WORLD_MAP_STYLE, detectWebGL2Support, isFatalMapError, mapLib } from '@/features/map';
 import { reportClientError } from '@/features/monitoring';
-import { EmptyState } from '@/features/ui';
+import { EmptyState, findSurfaceRoot } from '@/features/ui';
+import { OFFSET_CAPTION, TILES_FAILED } from './atlas-copy';
+import { deriveClusters } from './derive';
+import { CLUSTER_FIT_MAX_ZOOM, CLUSTER_MAX_ZOOM, FIT_PADDING, SITE_FLY_ZOOM, parseDurationMs } from './geometry';
 import { MarkLayer } from './MarkLayer';
-import { MAX_ZOOM, cameraDiffers, roundCamera, useCamera, type Camera } from './url-state';
+import { useExploreStore, type SequencedCameraRequest } from './store';
+import { MAX_ZOOM, MIN_ZOOM, cameraDiffers, roundCamera, useCamera, type Camera } from './url-state';
 
 /**
  * AtlasStage (06-01, UI-SPEC "Atlas: place lens"): the MapLibre basemap and camera, and nothing else.
@@ -32,20 +36,20 @@ export interface AtlasStageProps {
   /** The sites that pass the filters (06-04): the marks drawn, and the camera's fit. */
   sites: readonly ContractSite[];
   selectedId: string | null;
+  /** The selected cluster slug (the URL's `cluster`), or null. */
+  clusterId?: string | null;
   /**
    * The selected site when the filters hide it. It stays drawn, with its ring, but is not part of
    * `sites` (so it is in no count). Undefined when the selection is shown or absent.
    */
   hiddenSelected?: ContractSite;
   onSelect: (id: string) => void;
+  /** Called when a hexagon is chosen; the Atlas also fits the cluster's bounds. */
+  onSelectCluster?: (slug: string) => void;
   onClear: () => void;
   /** The "Clear filters" action of the empty state shown when `sites` is empty. */
   onClearFilters?: () => void;
 }
-
-/** Zoom used to centre on a selected site when the URL carries no camera (UI-SPEC "Restore on load"). */
-const SITE_ZOOM = 7;
-const FIT_PADDING = 48;
 
 type InitialView =
   | { longitude: number; latitude: number; zoom: number }
@@ -62,15 +66,79 @@ function boundsOf(sites: readonly ContractSite[]): [[number, number], [number, n
 
 function initialViewOf(sites: readonly ContractSite[], camera: Camera | null, selected: ContractSite | undefined): InitialView {
   if (camera !== null) return { longitude: camera.lng, latitude: camera.lat, zoom: camera.z };
-  if (selected !== undefined) return { longitude: selected.longitude, latitude: selected.latitude, zoom: SITE_ZOOM };
+  if (selected !== undefined) return { longitude: selected.longitude, latitude: selected.latitude, zoom: SITE_FLY_ZOOM };
   if (sites.length === 0) return { longitude: 0, latitude: 20, zoom: 1 };
   return { bounds: boundsOf(sites), fitBoundsOptions: { padding: FIT_PADDING } };
 }
 
-export function AtlasStage({ sites, selectedId, hiddenSelected, onSelect, onClear, onClearFilters }: AtlasStageProps) {
+/** The parts of a MapLibre error event this component reads. */
+interface MapErrorLike {
+  error?: unknown;
+  target?: unknown;
+  sourceId?: string;
+  tile?: unknown;
+}
+
+/** The id of the raster source in WORLD_MAP_STYLE (features/map/style.ts), and the start of its tile URLs. */
+const BASEMAP_SOURCE_ID = 'osm';
+const OSM_TILE_HOST = OSM_TILE_URL.slice(0, OSM_TILE_URL.indexOf('{'));
+
+/** True for an error from the basemap raster source: it names the source, carries a tile, or names the tile host. */
+function isBasemapTileError(event: MapErrorLike): boolean {
+  if (event.sourceId === BASEMAP_SOURCE_ID || event.tile !== undefined) return true;
+  const url = (event.error as { url?: unknown } | null | undefined)?.url;
+  return typeof url === 'string' && url.startsWith(OSM_TILE_HOST);
+}
+
+/**
+ * The duration (ms) of a camera move: `--duration-atlas-fly` read from the instrument surface root, so the
+ * reduced-motion overrides in tokens.css reach it. 0, absent or unreadable means jump, never animate.
+ */
+function flyMs(map: MapLibreMap): number {
+  const surface = findSurfaceRoot(map.getContainer());
+  if (surface === null) return 0;
+  return parseDurationMs(getComputedStyle(surface).getPropertyValue('--duration-atlas-fly'));
+}
+
+/**
+ * Apply a camera request from a control (the header, the rail, a hexagon). Each is an animated move over
+ * the fly token, or an instant one when the token computes to 0. These moves are not marked as URL-driven:
+ * the resulting `moveend` writes the new camera to the URL like any gesture, so a copied link keeps it.
+ */
+function applyCameraRequest(map: MapLibreMap, request: SequencedCameraRequest): void {
+  const duration = flyMs(map);
+  if (request.kind === 'fit-bounds') {
+    // fitBounds with duration 0 is an instant fit.
+    map.fitBounds(request.bounds, { padding: request.padding ?? FIT_PADDING, maxZoom: request.maxZoom ?? MAX_ZOOM, duration });
+    return;
+  }
+  if (request.kind === 'center') {
+    if (duration === 0) map.jumpTo({ center: request.center, zoom: request.zoom });
+    else map.easeTo({ center: request.center, zoom: request.zoom, duration });
+    return;
+  }
+  // zoom-by: from the live camera (the URL camera is absent until the first moveend), clamped.
+  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, map.getZoom() + request.delta));
+  if (duration === 0) map.jumpTo({ zoom });
+  else map.easeTo({ zoom, duration });
+}
+
+export function AtlasStage({
+  sites,
+  selectedId,
+  clusterId = null,
+  hiddenSelected,
+  onSelect,
+  onSelectCluster,
+  onClear,
+  onClearFilters,
+}: AtlasStageProps) {
   const { camera, writeCamera } = useCamera();
-  // The marks drawn: the filtered sites, plus the selected site when the filters hide it.
-  const marks = useMemo(() => (hiddenSelected === undefined ? sites : [...sites, hiddenSelected]), [sites, hiddenSelected]);
+  const requestCamera = useExploreStore((state) => state.requestCamera);
+  const cameraRequest = useExploreStore((state) => state.cameraRequest);
+  // A request already in the store when this component mounts is history, not a command.
+  const [startSeq] = useState(() => useExploreStore.getState().cameraRequest?.seq ?? 0);
+  const handledSeq = useRef(startSeq);
   // Lazy initialisers: the camera and the WebGL probe run once per mount.
   const [initialView] = useState<InitialView>(() =>
     initialViewOf(sites, camera, sites.find((site) => site.site_id === selectedId)),
@@ -78,6 +146,10 @@ export function AtlasStage({ sites, selectedId, hiddenSelected, onSelect, onClea
   const [webgl2] = useState(() => detectWebGL2Support());
   const [failed, setFailed] = useState(false);
   const [map, setMap] = useState<MapLibreMap | null>(null);
+  // True while some mark is spread away from its true position (MarkLayer reports it): the caption shows then.
+  const [displaced, setDisplaced] = useState(false);
+  // True once a basemap tile failed to load (not fatal): the marks stay, and a line says the tiles are missing.
+  const [tilesFailed, setTilesFailed] = useState(false);
   // The last camera this component knew the map to be at (written to the URL, or applied from it).
   const lastCamera = useRef<Camera | null>(camera);
   // True while this component moves the map from the URL, so the resulting moveend is not written back.
@@ -115,6 +187,24 @@ export function AtlasStage({ sites, selectedId, hiddenSelected, onSelect, onClea
     lastCamera.current = target;
   }, [map, lat, lng, zoom, sites]);
 
+  // Controls -> map: the latest camera request, once per `seq`. Held until the map has loaded.
+  useEffect(() => {
+    if (map === null || cameraRequest === null || cameraRequest.seq <= handledSeq.current) return;
+    handledSeq.current = cameraRequest.seq;
+    applyCameraRequest(map, cameraRequest);
+  }, [map, cameraRequest]);
+
+  // A hexagon selects its cluster and fits the cluster's bounds (capped, so sites separate but the basemap stays).
+  const handleSelectCluster = useCallback(
+    (slug: string) => {
+      onSelectCluster?.(slug);
+      const cluster = deriveClusters(sites).find((candidate) => candidate.slug === slug);
+      if (cluster === undefined) return;
+      requestCamera({ kind: 'fit-bounds', bounds: cluster.bounds, padding: FIT_PADDING, maxZoom: CLUSTER_FIT_MAX_ZOOM });
+    },
+    [onSelectCluster, requestCamera, sites],
+  );
+
   // map -> URL: once per gesture.
   const onMoveEnd = useCallback(
     (event: { target: MapLibreMap }) => {
@@ -129,9 +219,29 @@ export function AtlasStage({ sites, selectedId, hiddenSelected, onSelect, onClea
     [writeCamera],
   );
 
-  const onError = useCallback((event: { error?: unknown; target?: unknown }) => {
+  // A site selected by any surface while the zoom is below the sites level flies to the site zoom, centred on it,
+  // so the individual mark is visible. Only a selection that arrives on its own counts: a Back or Forward that
+  // also changes the URL camera follows that entry's camera instead, and the first render is a restore, not a
+  // selection.
+  const previousSelected = useRef(selectedId);
+  const previousCamera = useRef({ lat, lng, zoom });
+  useEffect(() => {
+    const before = previousSelected.current;
+    const cameraBefore = previousCamera.current;
+    previousSelected.current = selectedId;
+    previousCamera.current = { lat, lng, zoom };
+    const cameraChanged = cameraBefore.lat !== lat || cameraBefore.lng !== lng || cameraBefore.zoom !== zoom;
+    if (map === null || selectedId === null || selectedId === before || cameraChanged) return;
+    const site = [...sites, ...(hiddenSelected === undefined ? [] : [hiddenSelected])].find((candidate) => candidate.site_id === selectedId);
+    if (site === undefined || map.getZoom() >= CLUSTER_MAX_ZOOM) return;
+    requestCamera({ kind: 'center', center: [site.longitude, site.latitude], zoom: SITE_FLY_ZOOM });
+  }, [map, selectedId, lat, lng, zoom, sites, hiddenSelected, requestCamera]);
+
+  const onError = useCallback((event: MapErrorLike) => {
     reportClientError((event.error as Error | undefined) ?? new Error('Map error'), { source: 'error-boundary' });
     if (isFatalMapError(event)) setFailed(true);
+    // A tile that cannot be fetched is not fatal: the marks stay drawn on the ground colour and one line says so.
+    else if (isBasemapTileError(event)) setTilesFailed(true);
   }, []);
 
   if (!webgl2 || failed) {
@@ -173,7 +283,37 @@ export function AtlasStage({ sites, selectedId, hiddenSelected, onSelect, onClea
       >
         <AttributionControl compact={false} position="bottom-right" />
       </Map>
-      {map !== null ? <MarkLayer map={map} sites={marks} selectedId={selectedId} onSelect={onSelect} /> : null}
+      {map !== null ? (
+        <MarkLayer
+          map={map}
+          sites={sites}
+          hiddenSelected={hiddenSelected}
+          selectedId={selectedId}
+          clusterId={clusterId}
+          onSelect={onSelect}
+          onSelectCluster={handleSelectCluster}
+          onDisplacedChange={setDisplaced}
+        />
+      ) : null}
+      {tilesFailed ? (
+        // One line under the header: the marks are still drawn, on the ground colour.
+        <p
+          role="status"
+          data-tiles-failed=""
+          className="text-small text-muted bg-ground border-rule pointer-events-none absolute inset-x-0 top-0 border-b px-3 py-1"
+        >
+          {TILES_FAILED}
+        </p>
+      ) : null}
+      {displaced ? (
+        // The map footer line: absent unless something is displaced. Bottom-left; the attribution is bottom-right.
+        <p
+          data-offset-caption=""
+          className="text-small text-muted bg-ground pointer-events-none absolute bottom-0 left-0 max-w-[60%] px-3 py-1"
+        >
+          {OFFSET_CAPTION}
+        </p>
+      ) : null}
       {sites.length === 0 && onClearFilters !== undefined ? (
         // Filters that match nothing: the basemap stays; the message sits over it, centred.
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-5">
