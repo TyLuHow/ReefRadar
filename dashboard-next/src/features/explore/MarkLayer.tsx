@@ -2,15 +2,29 @@
 
 import clsx from 'clsx';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type MouseEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
 import { createPortal } from 'react-dom';
 import type { ContractSite } from '@/features/contract';
 import { HABITAT_STATUSES, STATUS_FILL_CLASS, STATUS_PATH, countBy, type HabitatStatus } from '@/features/ui';
 import { clusterLabel, markGroupLabel, markLabel } from './atlas-copy';
+import { firstById, lastById, nextByCone, type ArrowKey, type MarkPositions } from './cone-nav';
 import { deriveClusters, type Cluster } from './derive';
 import { HEXAGON_SIZE, MARK_SPACING, hexagonPath, zoomLevelOf, type ZoomLevel } from './geometry';
 import { clusterSlug } from './ids';
 import { resolveOffsets } from './offsets';
+import { useExploreStore } from './store';
+import { useSelection } from './url-state';
 
 /**
  * MarkLayer (06-01, 06-05, UI-SPEC "Atlas: place lens", RESEARCH Patterns 2 and 3): every mark is a real
@@ -239,6 +253,18 @@ function isCoarsePointer(): boolean {
 const siteKey = (site: ContractSite) => `site:${site.site_id}`;
 const clusterKey = (cluster: Cluster) => `cluster:${cluster.slug}`;
 
+/** The entry key of the mark that holds `target` (a button or something inside one), or null. */
+function markKeyOf(target: EventTarget | null): string | null {
+  if (!(target instanceof Element)) return null;
+  const mark = target.closest<HTMLElement>('[data-mark]');
+  if (mark === null) return null;
+  if (mark.dataset.siteId !== undefined) return `site:${mark.dataset.siteId}`;
+  if (mark.dataset.cluster !== undefined) return `cluster:${mark.dataset.cluster}`;
+  return null;
+}
+
+const ARROW_KEYS: ReadonlySet<string> = new Set<ArrowKey>(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+
 export function MarkLayer({
   map,
   sites,
@@ -255,6 +281,10 @@ export function MarkLayer({
   // Screen offsets of the displaced marks, written on `moveend` and read on every `move`.
   const offsets = useRef(new Map<string, Offset>());
   const downAt = useRef<{ x: number; y: number } | null>(null);
+  const { clearSelection } = useSelection();
+  // The mark that holds the one tab stop after the keyboard (or a press) moved it, and the selection it was
+  // chosen under: a different selection takes the tab stop back to the selected mark.
+  const [roving, setRoving] = useState<{ key: string; selection: string | null } | null>(null);
   const [level, setLevel] = useState<ZoomLevel>(() => zoomLevelOf(map.getZoom()));
   // The keys of the displaced marks (sorted): the leader lines are rendered for exactly these.
   const [displacedKeys, setDisplacedKeys] = useState<string[]>([]);
@@ -269,6 +299,18 @@ export function MarkLayer({
     return () => {
       map.off('zoom', update);
       map.off('zoomend', update);
+    };
+  }, [map]);
+
+  // MapLibre makes its canvas a tab stop (`tabindex="0"`) for its keyboard handler, which is off here: the
+  // arrow keys belong to the marks. A tab stop with no keys behind it only gets in the way, so the marks
+  // are the one stop of the map.
+  useEffect(() => {
+    const canvas = map.getCanvas();
+    const before = canvas.getAttribute('tabindex');
+    canvas.setAttribute('tabindex', '-1');
+    return () => {
+      if (before !== null) canvas.setAttribute('tabindex', before);
     };
   }, [map]);
 
@@ -405,19 +447,92 @@ export function MarkLayer({
   const endsDrag = (event: MouseEvent): boolean => {
     const down = downAt.current;
     downAt.current = null;
+    // A click with no pointer behind it (Enter or Space on a focused mark) is never the end of a drag.
+    if (event.detail === 0) return false;
     return down !== null && Math.hypot(event.clientX - down.x, event.clientY - down.y) > DRAG_TOLERANCE_PX;
   };
 
-  // Roving tabindex: the selected mark, else the first one, is the one tab stop of the group.
+  /** The marks drawn now, at the centre they are drawn at (after overlap offsets), keyed by entry key. */
+  const currentPositions = (): Map<string, { x: number; y: number }> =>
+    new Map(entries.map((entry) => [entry.key, positionOf(entry)]));
+
+  const focusMark = (key: string) => {
+    // preventScroll: the map container clips its overlay, and scrolling it would shear the marks off the map.
+    elements.current.get(key)?.focus({ preventScroll: true });
+  };
+
+  /** True when the mark's centre is inside the map container. */
+  const isOnScreen = (point: { x: number; y: number }): boolean => {
+    const container = map.getContainer();
+    return point.x >= 0 && point.y >= 0 && point.x <= container.clientWidth && point.y <= container.clientHeight;
+  };
+
+  // Roving tabindex: the selected mark, else the first by id, is the one tab stop of the group; the mark the
+  // keyboard moved to holds it until the selection changes.
+  const selectionToken = clusterId ?? selectedId;
+  const entryKeys = entries.map((entry) => entry.key);
+  const firstKey = entryKeys.reduce<string | null>((first, key) => (first === null || key < first ? key : first), null);
   const tabStopKey =
-    selectedSite !== undefined && entries.some((entry) => entry.key === siteKey(selectedSite))
-      ? siteKey(selectedSite)
-      : ringedSlug !== null && entries.some((entry) => entry.key === `cluster:${ringedSlug}`)
-        ? `cluster:${ringedSlug}`
-        : (entries[0]?.key ?? null);
+    roving !== null && roving.selection === selectionToken && entryKeys.includes(roving.key)
+      ? roving.key
+      : selectedSite !== undefined && entryKeys.includes(siteKey(selectedSite))
+        ? siteKey(selectedSite)
+        : ringedSlug !== null && entryKeys.includes(`cluster:${ringedSlug}`)
+          ? `cluster:${ringedSlug}`
+          : firstKey;
+
+  /**
+   * Keyboard on the group (UI-SPEC "Keyboard (one composite)"): arrows move focus to the nearest visible mark
+   * in that direction, Home and End to the first and last by id, Escape clears the selection. Enter and Space
+   * are the button's own click, so they select through the same path as a press. Handled keys do not scroll
+   * the page; keys with a modifier are the browser's (Alt+Left is Back).
+   */
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const from = markKeyOf(event.target);
+    if (from === null) return;
+    if (ARROW_KEYS.has(event.key)) {
+      event.preventDefault();
+      const positions = currentPositions();
+      // Only marks the visitor can see: a mark beyond the edge would take focus out of sight.
+      const visible: MarkPositions = new Map([...positions].filter(([key, point]) => key === from || isOnScreen(point)));
+      const next = nextByCone(from, event.key as ArrowKey, visible);
+      if (next !== null) focusMark(next);
+      return;
+    }
+    if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      const positions = currentPositions();
+      const target = event.key === 'Home' ? firstById(positions) : lastById(positions);
+      if (target !== null) focusMark(target);
+      return;
+    }
+    if (event.key === 'Escape' && (selectedId !== null || clusterId !== null)) {
+      event.preventDefault();
+      clearSelection();
+    }
+  };
+
+  /** Focus entering a mark makes it the tab stop; a mark focused beyond the map's edge is brought into view. */
+  const onFocusIn = (event: FocusEvent) => {
+    const key = markKeyOf(event.target);
+    if (key === null) return;
+    setRoving({ key, selection: selectionToken });
+    const entry = entries.find((candidate) => candidate.key === key);
+    if (entry === undefined || isOnScreen(positionOf(entry))) return;
+    useExploreStore.getState().requestCamera({ kind: 'center', center: [entry.lng, entry.lat], zoom: map.getZoom() });
+  };
 
   return createPortal(
-    <div data-mark-layer="" data-level={level} role="group" aria-label={markGroupLabel(level)} className="pointer-events-none absolute inset-0">
+    <div
+      data-mark-layer=""
+      data-level={level}
+      role="group"
+      aria-label={markGroupLabel(level)}
+      onKeyDown={onKeyDown}
+      onFocus={onFocusIn}
+      className="pointer-events-none absolute inset-0"
+    >
       {/* Leader lines: under the marks, hidden from assistive technology (each mark's name says everything). */}
       <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute left-0 top-0 h-full w-full overflow-visible">
         {displacedKeys.map((key) => (
