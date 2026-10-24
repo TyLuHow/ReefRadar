@@ -8,6 +8,7 @@ import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ContractSite, EmbeddingMatrix } from '@/features/contract';
 import { rankNearest } from '@/features/explore/nearest';
+import { NEAREST_CAVEAT, NEAREST_NO_EMBEDDING, NEAREST_UNAVAILABLE, nearestSubtitle } from '@/features/explore/inspector-copy';
 import { NearestSites } from '@/features/explore/views/NearestSites';
 import {
   REPO_ROOT,
@@ -136,7 +137,41 @@ describe('NearestSites rendering', () => {
     expect(text).not.toContain('%');
     expect(text).not.toMatch(/\bscore\b/i);
     expect(text).not.toMatch(/\bmatch/i);
-    expect(text).not.toMatch(/similarity:?\s*[-\d.]/i);
+    expect(text).not.toMatch(/similarity:?\s*[-−]?\d/i);
     expect(text).not.toMatch(/\d\.\d/);
+  });
+
+  it('states the method, the rank population and the confound caveat', async () => {
+    renderNearest(acoustic);
+    await screen.findByTestId('nearest-list');
+    expect(screen.getByText(nearestSubtitle(EMBEDDINGS.dim, EMBEDDINGS.count - 1))).toBeInTheDocument();
+    expect(screen.getByText(NEAREST_CAVEAT)).toBeInTheDocument();
+  });
+
+  it('holds five 44 px skeleton rows and no list while the embeddings load', async () => {
+    renderNearest(acoustic);
+    const loading = await screen.findByTestId('nearest-loading');
+    expect(loading.children).toHaveLength(5);
+    expect(screen.queryByTestId('nearest-list')).toBeNull();
+    await screen.findByTestId('nearest-list');
+    expect(screen.queryByTestId('nearest-loading')).toBeNull();
+  });
+
+  it('a location-only site says it has no embedding and lists nothing', async () => {
+    renderNearest(locationOnly);
+    expect(await screen.findByText(NEAREST_NO_EMBEDDING)).toBeInTheDocument();
+    expect(screen.queryByTestId('nearest-list')).toBeNull();
+  });
+
+  it('embeddings that fail verification show the unavailable line and no list', async () => {
+    handle.mutate('v1/embeddings.f32', (bytes) => {
+      const copy = new Uint8Array(bytes);
+      copy[10] = copy[10]! ^ 1;
+      return copy;
+    });
+    renderNearest(acoustic);
+    expect(await screen.findByText(NEAREST_UNAVAILABLE)).toBeInTheDocument();
+    expect(screen.queryByTestId('nearest-list')).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 });

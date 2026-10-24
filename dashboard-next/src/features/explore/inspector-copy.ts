@@ -173,3 +173,21 @@ export function datasetSource(sites: readonly ContractSite[], datasetId: string)
     siteCount: members.length,
   };
 }
+
+/**
+ * The Nearest sites section (06-10, UI-SPEC "Site view" item 4 and N-3). The list is rank only: no
+ * similarity value, no percentage, no "match" wording, because close in the embedding is not close in
+ * reef condition. `dim` comes from the manifest and `others` is the embedded site count minus one.
+ */
+export function nearestSubtitle(dim: number, others: number): string {
+  return `By SurfPerch embedding, all ${dim} dimensions, cosine similarity. Rank among ${others} other reference sites.`;
+}
+
+export const NEAREST_CAVEAT =
+  'Close in the embedding does not mean the reefs are in similar condition; datasets, places and recording dates differ.';
+
+/** A location-only site has no embedding row. */
+export const NEAREST_NO_EMBEDDING = 'Nearest sites are not available: this site has no embedding.';
+
+/** The embeddings could not be loaded or verified: no list at all, never a made-up one. */
+export const NEAREST_UNAVAILABLE = 'Nearest sites are not available in this view.';
