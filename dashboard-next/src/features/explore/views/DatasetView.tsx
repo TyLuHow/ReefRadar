@@ -17,8 +17,8 @@ import { useExploreActions, useFilters } from '../url-state';
  * link; eyebrow "DATASET"; the dataset name; its citation from src/lib/citations when the dataset id is
  * a citations key; the DOI and the licence as links on their own lines (44 px hit area, the full-size
  * form the spec asks for wherever a link is the primary affordance); "{n} sites in this contract",
- * counted from the contract; and "Filter to this dataset", which sets the Dataset facet to include only
- * this dataset and announces the result.
+ * counted from the contract; and the filter button, which sets the Dataset facet to include only this
+ * dataset and announces the result.
  *
  * Every href passes `safeHttpsUrl` or `doiUrl` (T-06-06-01): a value that is not an absolute https URL
  * is plain text. New-tab links carry `rel="noopener noreferrer"`. A missing DOI reads "Not recorded"
