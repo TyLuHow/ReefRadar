@@ -56,7 +56,7 @@ export function AtlasHeader({ shown, total, filtered = false }: AtlasHeaderProps
 
   return (
     <div className="border-rule bg-ground flex h-(--size-atlas-header) shrink-0 items-center justify-between gap-4 border-b px-5">
-      <p aria-live="polite" className="font-data text-body font-semibold">
+      <p aria-live="polite" data-count-line="" className="font-data text-body font-semibold">
         {shown !== undefined && total !== undefined ? countLine(shown, total, filtered) : ''}
       </p>
       <div className="flex items-center gap-2">

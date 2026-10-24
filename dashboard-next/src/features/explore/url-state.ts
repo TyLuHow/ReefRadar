@@ -144,6 +144,38 @@ export function useExploreState() {
   return useQueryStates(exploreParsers);
 }
 
+const filterParsers = {
+  status: exploreParsers.status,
+  place: exploreParsers.place,
+  dataset: exploreParsers.dataset,
+  evidence: exploreParsers.evidence,
+  status_x: exploreParsers.status_x,
+  place_x: exploreParsers.place_x,
+  dataset_x: exploreParsers.dataset_x,
+  evidence_x: exploreParsers.evidence_x,
+};
+
+/**
+ * The eight filter keys on their own subscription, so a pan (the camera keys) or a selection does not
+ * re-render the rail or the workspace. The returned object keeps its identity while the filter values
+ * are unchanged: it is rebuilt from a serialised key, so a memo that depends on it is not recomputed.
+ */
+export function useFilters(): FilterState {
+  const [state] = useQueryStates(filterParsers);
+  const current: FilterState = {
+    status: state.status,
+    place: state.place,
+    dataset: state.dataset,
+    evidence: state.evidence,
+    statusExclude: state.status_x,
+    placeExclude: state.place_x,
+    datasetExclude: state.dataset_x,
+    evidenceExclude: state.evidence_x,
+  };
+  const key = JSON.stringify(current);
+  return useMemo(() => JSON.parse(key) as FilterState, [key]);
+}
+
 // ---- selection --------------------------------------------------------------
 
 export interface Selection {
