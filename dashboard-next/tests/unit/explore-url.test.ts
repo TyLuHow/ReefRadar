@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, renderHook } from '@testing-library/react';
+import { act as rtlAct, renderHook } from '@testing-library/react';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createLoader, createSerializer } from 'nuqs';
@@ -40,6 +40,14 @@ const UNRECORDED_ID = SITES.find((site) => !RECORDED.has(site.site_id))!.site_id
 const PLACES = placeSlugs(SITES);
 const DATASETS = datasetIds(SITES);
 const VERSION = 7;
+
+/** act, then wait out nuqs's throttle queue (it flushes on a timer, even with the testing adapter's zero rate limit). */
+async function act(callback: () => void | Promise<void>) {
+  await rtlAct(async () => {
+    await callback();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+}
 
 const parse = createLoader(exploreParsers);
 const serialize = createSerializer(exploreParsers);
@@ -390,9 +398,9 @@ describe('sanitizeExploreState', () => {
 
   it('clamps an out-of-range camera and rounds an unrounded one', () => {
     const clamped = sanitizeExploreState(stateOf('?lat=95&lng=10&z=25'), context());
-    expect(clamped.patch).toEqual({ lat: 90, lng: 10, z: 19 });
+    expect(clamped.patch).toEqual({ lat: 90, z: 19 });
     const rounded = sanitizeExploreState(stateOf('?lat=1.23456&lng=2&z=3'), context());
-    expect(rounded.patch).toEqual({ lat: 1.235, lng: 2, z: 3 });
+    expect(rounded.patch).toEqual({ lat: 1.235 });
   });
 
   it('ignores a camera with any of the three missing, and drops the stray keys', () => {
