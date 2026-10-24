@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { expectNoUnhandledApiCalls } from './support/mock-api';
 import { exploreMapState, hasWebGL2, historyLength, isolatedSite, openExplore, searchParam } from './support/explore';
+import { CLUSTER_MAX_ZOOM, WORLD_MAX_ZOOM } from '../../src/features/explore/geometry';
 
 /**
  * The /explore workspace, tracer slice (06-01): click a site on the map and the URL, the mark's ring and
@@ -20,6 +21,8 @@ test.afterEach(({ page }) => {
 
 interface SiteRow {
   site_id: string;
+  region: string;
+  location_label: string;
   latitude: number;
   longitude: number;
   licence: string;
@@ -188,9 +191,15 @@ function row(page: Page, facet: string, value: string) {
   return page.locator(`[data-facet-row="${facet}:${value}"]`);
 }
 
+/**
+ * A camera at the sites level of the semantic zoom, so every contract site is a mark. The default camera
+ * fits all sites at the world level, where the Atlas draws one hexagon per place instead (06-05).
+ */
+const SITES_LEVEL = `lat=0&lng=0&z=${CLUSTER_MAX_ZOOM}`;
+
 test.describe('explore filter rail', () => {
   test('filters: a status narrows the map, the count and the URL', async ({ page }) => {
-    await openExplore(page);
+    await openExplore(page, `?${SITES_LEVEL}`);
     await requireWebGL2(page);
 
     const total = SITES.length;
@@ -219,7 +228,7 @@ test.describe('explore filter rail', () => {
   });
 
   test('filters: exclude mode, zero-count rows and the empty state', async ({ page }) => {
-    await openExplore(page);
+    await openExplore(page, `?${SITES_LEVEL}`);
     await requireWebGL2(page);
 
     const total = SITES.length;
@@ -257,11 +266,11 @@ test.describe('explore filter rail', () => {
     }
     if (pair === undefined) throw new Error('every dataset has every status: no empty combination to test');
 
-    await page.goto(`/explore/?dataset=${pair.dataset}`, { waitUntil: 'load' });
+    await page.goto(`/explore/?dataset=${pair.dataset}&${SITES_LEVEL}`, { waitUntil: 'load' });
     await expect(row(page, 'status', pair.status)).toBeDisabled();
     await expect(row(page, 'status', pair.status).locator('[data-count]')).toHaveText('0');
 
-    await page.goto(`/explore/?dataset=${pair.dataset}&status=${pair.status}`, { waitUntil: 'load' });
+    await page.goto(`/explore/?dataset=${pair.dataset}&status=${pair.status}&${SITES_LEVEL}`, { waitUntil: 'load' });
     await expect(countLine).toHaveText(`0 of ${sitesWord(total)}`);
     await expect(marks).toHaveCount(0);
     // The selected zero-count row stays enabled so the filter can be undone; the rail shows zero, not blanks.
@@ -317,5 +326,57 @@ test.describe('explore filter rail', () => {
     const both = SITES.filter((site) => site.reference_role === 'acoustic_reference' && recorded.has(site.site_id)).length;
     await expect(page.locator('[data-count-line]')).toHaveText(`${both} of ${sitesWord(SITES.length)}`);
     await expect.poll(() => searchParam(page, 'evidence')).toBe('acoustic_reference,has_recording');
+  });
+});
+
+/** The places of the contract: region, the label the hexagon carries, and how many sites each holds. */
+function placesOf(): { region: string; label: string; slug: string; count: number }[] {
+  const places = new Map<string, { region: string; label: string; slug: string; count: number }>();
+  for (const site of SITES) {
+    const slug = site.region.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const place = places.get(slug);
+    if (place === undefined) places.set(slug, { region: site.region, label: site.location_label, slug, count: 1 });
+    else place.count += 1;
+  }
+  return [...places.values()];
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+test.describe('explore semantic zoom', () => {
+  test('semantic zoom: hexagons, cluster selection, sites', async ({ page }) => {
+    await openExplore(page);
+    await requireWebGL2(page);
+
+    // The default camera fits every site: the world level, one hexagon per place, no site marks.
+    const places = placesOf();
+    expect((await exploreMapState(page)).zoom).toBeLessThan(WORLD_MAX_ZOOM);
+    await expect(page.locator('[data-mark-layer] button[data-cluster]')).toHaveCount(places.length);
+    await expect(page.locator('[data-site-id]')).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Clusters on the map' })).toBeVisible();
+    // Each hexagon carries its place's filtered count, computed from the contract.
+    for (const place of places) {
+      await expect(page.locator(`[data-cluster="${place.slug}"] [data-cluster-count]`)).toHaveText(String(place.count));
+    }
+
+    // Clicking a hexagon selects the cluster (not a site) and flies into its sites.
+    const society = places.find((place) => place.region === 'Society Islands');
+    if (society === undefined) throw new Error('the contract has no Society Islands place');
+    const before = await historyLength(page);
+    await page.getByRole('button', { name: new RegExp(`^${escapeRegExp(society.label)},`) }).click();
+    await expect.poll(() => searchParam(page, 'cluster')).toBe(society.slug);
+    expect(searchParam(page, 'site')).toBeNull();
+    // A cluster selection is one history entry (push).
+    expect(await historyLength(page)).toBe(before + 1);
+    await expect.poll(async () => (await exploreMapState(page)).zoom).toBeGreaterThanOrEqual(CLUSTER_MAX_ZOOM);
+    await expect(page.locator('[data-site-id]').first()).toBeVisible();
+    await expect(page.locator('[data-cluster]')).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Sites on the map' })).toBeVisible();
+    // The cluster announcement reads the filtered count of its sites.
+    await expect(page.getByRole('status').filter({ hasText: 'Selected cluster' })).toHaveText(
+      `Selected cluster ${society.label}, ${sitesWord(society.count)}.`,
+    );
   });
 });

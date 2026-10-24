@@ -1,15 +1,18 @@
 'use client';
 
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AttributionControl, Map } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { ContractSite } from '@/features/contract';
 import { WORLD_MAP_STYLE, detectWebGL2Support, isFatalMapError, mapLib } from '@/features/map';
 import { reportClientError } from '@/features/monitoring';
-import { EmptyState } from '@/features/ui';
+import { EmptyState, findSurfaceRoot } from '@/features/ui';
+import { deriveClusters } from './derive';
+import { CLUSTER_FIT_MAX_ZOOM, FIT_PADDING, SITE_FLY_ZOOM } from './geometry';
 import { MarkLayer } from './MarkLayer';
-import { MAX_ZOOM, cameraDiffers, roundCamera, useCamera, type Camera } from './url-state';
+import { useExploreStore, type SequencedCameraRequest } from './store';
+import { MAX_ZOOM, MIN_ZOOM, cameraDiffers, roundCamera, useCamera, type Camera } from './url-state';
 
 /**
  * AtlasStage (06-01, UI-SPEC "Atlas: place lens"): the MapLibre basemap and camera, and nothing else.
@@ -32,20 +35,20 @@ export interface AtlasStageProps {
   /** The sites that pass the filters (06-04): the marks drawn, and the camera's fit. */
   sites: readonly ContractSite[];
   selectedId: string | null;
+  /** The selected cluster slug (the URL's `cluster`), or null. */
+  clusterId?: string | null;
   /**
    * The selected site when the filters hide it. It stays drawn, with its ring, but is not part of
    * `sites` (so it is in no count). Undefined when the selection is shown or absent.
    */
   hiddenSelected?: ContractSite;
   onSelect: (id: string) => void;
+  /** Called when a hexagon is chosen; the Atlas also fits the cluster's bounds. */
+  onSelectCluster?: (slug: string) => void;
   onClear: () => void;
   /** The "Clear filters" action of the empty state shown when `sites` is empty. */
   onClearFilters?: () => void;
 }
-
-/** Zoom used to centre on a selected site when the URL carries no camera (UI-SPEC "Restore on load"). */
-const SITE_ZOOM = 7;
-const FIT_PADDING = 48;
 
 type InitialView =
   | { longitude: number; latitude: number; zoom: number }
@@ -62,15 +65,61 @@ function boundsOf(sites: readonly ContractSite[]): [[number, number], [number, n
 
 function initialViewOf(sites: readonly ContractSite[], camera: Camera | null, selected: ContractSite | undefined): InitialView {
   if (camera !== null) return { longitude: camera.lng, latitude: camera.lat, zoom: camera.z };
-  if (selected !== undefined) return { longitude: selected.longitude, latitude: selected.latitude, zoom: SITE_ZOOM };
+  if (selected !== undefined) return { longitude: selected.longitude, latitude: selected.latitude, zoom: SITE_FLY_ZOOM };
   if (sites.length === 0) return { longitude: 0, latitude: 20, zoom: 1 };
   return { bounds: boundsOf(sites), fitBoundsOptions: { padding: FIT_PADDING } };
 }
 
-export function AtlasStage({ sites, selectedId, hiddenSelected, onSelect, onClear, onClearFilters }: AtlasStageProps) {
+/**
+ * The duration (ms) of a camera move: `--duration-atlas-fly` read from the instrument surface root, so the
+ * reduced-motion overrides in tokens.css reach it. 0, absent or unreadable means jump, never animate.
+ */
+function flyMs(map: MapLibreMap): number {
+  const surface = findSurfaceRoot(map.getContainer());
+  if (surface === null) return 0;
+  const value = Number.parseFloat(getComputedStyle(surface).getPropertyValue('--duration-atlas-fly'));
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+/**
+ * Apply a camera request from a control (the header, the rail, a hexagon). Each is an animated move over
+ * the fly token, or an instant one when the token computes to 0. These moves are not marked as URL-driven:
+ * the resulting `moveend` writes the new camera to the URL like any gesture, so a copied link keeps it.
+ */
+function applyCameraRequest(map: MapLibreMap, request: SequencedCameraRequest): void {
+  const duration = flyMs(map);
+  if (request.kind === 'fit-bounds') {
+    // fitBounds with duration 0 is an instant fit.
+    map.fitBounds(request.bounds, { padding: request.padding ?? FIT_PADDING, maxZoom: request.maxZoom ?? MAX_ZOOM, duration });
+    return;
+  }
+  if (request.kind === 'center') {
+    if (duration === 0) map.jumpTo({ center: request.center, zoom: request.zoom });
+    else map.easeTo({ center: request.center, zoom: request.zoom, duration });
+    return;
+  }
+  // zoom-by: from the live camera (the URL camera is absent until the first moveend), clamped.
+  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, map.getZoom() + request.delta));
+  if (duration === 0) map.jumpTo({ zoom });
+  else map.easeTo({ zoom, duration });
+}
+
+export function AtlasStage({
+  sites,
+  selectedId,
+  clusterId = null,
+  hiddenSelected,
+  onSelect,
+  onSelectCluster,
+  onClear,
+  onClearFilters,
+}: AtlasStageProps) {
   const { camera, writeCamera } = useCamera();
-  // The marks drawn: the filtered sites, plus the selected site when the filters hide it.
-  const marks = useMemo(() => (hiddenSelected === undefined ? sites : [...sites, hiddenSelected]), [sites, hiddenSelected]);
+  const requestCamera = useExploreStore((state) => state.requestCamera);
+  const cameraRequest = useExploreStore((state) => state.cameraRequest);
+  // A request already in the store when this component mounts is history, not a command.
+  const [startSeq] = useState(() => useExploreStore.getState().cameraRequest?.seq ?? 0);
+  const handledSeq = useRef(startSeq);
   // Lazy initialisers: the camera and the WebGL probe run once per mount.
   const [initialView] = useState<InitialView>(() =>
     initialViewOf(sites, camera, sites.find((site) => site.site_id === selectedId)),
@@ -114,6 +163,24 @@ export function AtlasStage({ sites, selectedId, hiddenSelected, onSelect, onClea
     }
     lastCamera.current = target;
   }, [map, lat, lng, zoom, sites]);
+
+  // Controls -> map: the latest camera request, once per `seq`. Held until the map has loaded.
+  useEffect(() => {
+    if (map === null || cameraRequest === null || cameraRequest.seq <= handledSeq.current) return;
+    handledSeq.current = cameraRequest.seq;
+    applyCameraRequest(map, cameraRequest);
+  }, [map, cameraRequest]);
+
+  // A hexagon selects its cluster and fits the cluster's bounds (capped, so sites separate but the basemap stays).
+  const handleSelectCluster = useCallback(
+    (slug: string) => {
+      onSelectCluster?.(slug);
+      const cluster = deriveClusters(sites).find((candidate) => candidate.slug === slug);
+      if (cluster === undefined) return;
+      requestCamera({ kind: 'fit-bounds', bounds: cluster.bounds, padding: FIT_PADDING, maxZoom: CLUSTER_FIT_MAX_ZOOM });
+    },
+    [onSelectCluster, requestCamera, sites],
+  );
 
   // map -> URL: once per gesture.
   const onMoveEnd = useCallback(
@@ -173,7 +240,17 @@ export function AtlasStage({ sites, selectedId, hiddenSelected, onSelect, onClea
       >
         <AttributionControl compact={false} position="bottom-right" />
       </Map>
-      {map !== null ? <MarkLayer map={map} sites={marks} selectedId={selectedId} onSelect={onSelect} /> : null}
+      {map !== null ? (
+        <MarkLayer
+          map={map}
+          sites={sites}
+          hiddenSelected={hiddenSelected}
+          selectedId={selectedId}
+          clusterId={clusterId}
+          onSelect={onSelect}
+          onSelectCluster={handleSelectCluster}
+        />
+      ) : null}
       {sites.length === 0 && onClearFilters !== undefined ? (
         // Filters that match nothing: the basemap stays; the message sits over it, centred.
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-5">

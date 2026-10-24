@@ -59,26 +59,37 @@ function SkipLink({ targetId, children }: { targetId: string; children: ReactNod
   );
 }
 
-/** Announces a selection in the live region, whatever control made it. Never moves focus. */
-function SelectionAnnouncer({ sites }: { sites: readonly ContractSite[] }) {
+/**
+ * Announces a selection in the live region, whatever control made it. Never moves focus. A cluster reads
+ * the number of sites that pass the filters (the count the hexagon shows), read at the moment the cluster
+ * becomes selected: a later change of filters is announced by the rail, not by this component.
+ */
+function SelectionAnnouncer({ sites, filtered }: { sites: readonly ContractSite[]; filtered: readonly ContractSite[] }) {
   const { siteId, clusterId } = useSelection();
   const announce = useExploreStore((state) => state.announce);
   const setNotice = useExploreStore((state) => state.setNotice);
-  const message = useMemo(() => {
-    const site = siteId === null ? undefined : sites.find((candidate) => candidate.site_id === siteId);
-    if (site !== undefined) return selectionAnnouncement(site);
-    if (clusterId === null) return null;
-    const members = sites.filter((candidate) => clusterSlug(candidate.region) === clusterId);
-    const first = members[0];
-    return first === undefined ? null : clusterAnnouncement(first.location_label, members.length);
-  }, [sites, siteId, clusterId]);
+  const filteredRef = useRef(filtered);
+  useEffect(() => {
+    filteredRef.current = filtered;
+  }, [filtered]);
 
   useEffect(() => {
+    const site = siteId === null ? undefined : sites.find((candidate) => candidate.site_id === siteId);
+    let message: string | null = null;
+    if (site !== undefined) {
+      message = selectionAnnouncement(site);
+    } else if (clusterId !== null) {
+      const first = sites.find((candidate) => clusterSlug(candidate.region) === clusterId);
+      if (first !== undefined) {
+        const shown = filteredRef.current.filter((candidate) => clusterSlug(candidate.region) === clusterId).length;
+        message = clusterAnnouncement(first.location_label, shown);
+      }
+    }
     if (message === null) return;
     announce(message);
     // A new selection replaces the notice about what the URL carried when it was opened.
     setNotice(null);
-  }, [message, announce, setNotice]);
+  }, [sites, siteId, clusterId, announce, setNotice]);
   return null;
 }
 
@@ -143,7 +154,7 @@ function AttributionRow({ sites }: { sites: readonly ContractSite[] }) {
 
 export function ExploreWorkspace() {
   const sites = useReferenceSites();
-  const { siteId, selectSite, clearSelection } = useSelection();
+  const { siteId, clusterId, selectSite, selectCluster, clearSelection } = useSelection();
   const announcement = useExploreStore((state) => state.announcement);
   const atlasId = useId();
   const inspectorId = useId();
@@ -173,7 +184,7 @@ export function ExploreWorkspace() {
       </div>
       {list !== undefined ? (
         <>
-          <SelectionAnnouncer sites={list} />
+          <SelectionAnnouncer sites={list} filtered={filtered ?? []} />
           <UrlCleanup sites={list} version={sites.version} />
         </>
       ) : null}
@@ -201,8 +212,10 @@ export function ExploreWorkspace() {
                   <AtlasStage
                     sites={filtered}
                     selectedId={selectedId}
+                    clusterId={clusterId}
                     hiddenSelected={hiddenSelected}
                     onSelect={selectSite}
+                    onSelectCluster={selectCluster}
                     onClear={clearSelection}
                     onClearFilters={clearFilters}
                   />
