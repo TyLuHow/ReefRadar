@@ -1,6 +1,6 @@
 'use client';
 
-import { startTransition, useId, useState, type ReactNode } from 'react';
+import { startTransition, useId, useState, ViewTransition, type ReactNode } from 'react';
 import type { ContractSite } from '@/features/contract';
 import { useSelection } from './url-state';
 import { DatasetView } from './views/DatasetView';
@@ -42,18 +42,25 @@ export function InspectorPanel({ sites }: { sites: readonly ContractSite[] }) {
   };
 
   let view: ReactNode;
+  let viewKey: string;
   if (site !== undefined) {
+    viewKey = `site:${site.site_id}`;
     view = <SiteView site={site} headingId={headingId} />;
   } else if (datasetId !== null) {
+    viewKey = `dataset:${datasetId}`;
     view = <DatasetView sites={sites} datasetId={datasetId} headingId={headingId} onBack={backToOverview} />;
   } else {
     // 06-08 inserts the Cluster view here for a known `clusterId`.
+    viewKey = 'overview';
     view = <OverviewView headingId={headingId} onOpenDataset={openDataset} />;
   }
 
   return (
     <div role="region" tabIndex={0} aria-labelledby={headingId} className="h-full overflow-y-auto p-5 focus-visible:focus-ring-inset">
-      {view}
+      {/* The content crossfades over --duration-view (200 ms; none under reduced motion, tokens.css). */}
+      <ViewTransition key={viewKey} enter="motion-view" exit="motion-view" update="none" default="none">
+        {view}
+      </ViewTransition>
     </div>
   );
 }

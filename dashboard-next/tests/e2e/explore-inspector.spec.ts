@@ -46,7 +46,25 @@ const TARGET_NAME = TARGET_SITES[0]!.dataset_name;
 const TARGET_DOI = CITATIONS[TARGET_ID]!.doi!;
 const DOI_TEXT = new RegExp(`doi\\.org/${TARGET_DOI.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}`);
 
+const COVERAGE = (
+  JSON.parse(fs.readFileSync(path.join(ROOT, 'contracts', 'bucket', 'contract', 'v1.json'), 'utf8')) as { coverage: Record<string, unknown> }
+).coverage;
+const ABSENT_FLAGS = ['has_diel', 'has_effort', 'has_detections', 'has_pre_post_event'].filter((flag) => COVERAGE[flag] === false);
+
 test.describe('inspector overview and dataset view', () => {
+  test('the overview states what this contract lacks and keeps a labelled, focusable region', async ({ page }) => {
+    await openExplore(page);
+    const inspector = page.getByRole('complementary', { name: 'Inspector' });
+    const region = inspector.getByRole('region', { name: 'Inspector' });
+    await expect(region).toHaveAttribute('tabindex', '0');
+
+    await expect(inspector.getByRole('group', { name: 'Sites by habitat status' })).toBeVisible();
+    await expect(inspector.getByText('NOT IN THIS CONTRACT VERSION')).toBeVisible();
+    const absent = inspector.getByTestId('overview-absent').locator('li');
+    await expect(absent).toHaveCount(ABSENT_FLAGS.length);
+    for (const item of await absent.all()) await expect(item).toHaveText(/: not available in contract v1$/);
+  });
+
   test('overview and dataset view', async ({ page }) => {
     await openExplore(page);
     const inspector = page.getByRole('complementary', { name: 'Inspector' });

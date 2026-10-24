@@ -1,12 +1,12 @@
 'use client';
 
 import { useMemo, type ReactNode } from 'react';
-import { useReferenceSites, type ContractSite } from '@/features/contract';
-import { Stat, safeHttpsUrl } from '@/features/instrument';
+import { useCoverage, useReferenceSites, type ContractSite } from '@/features/contract';
+import { Stat, StatusBand, safeHttpsUrl } from '@/features/instrument';
 import { Button, EmptyState, ErrorState, LoadingState, Skeleton } from '@/features/ui';
 import { filterSites, facetValues } from '../derive';
 import { clusterSlug } from '../ids';
-import { datasetSource, overviewLines } from '../inspector-copy';
+import { datasetSource, notAvailableRows, overviewLines } from '../inspector-copy';
 import { recordedSiteIds } from '../recordings';
 import { useExploreStore } from '../store';
 import { useFilters } from '../url-state';
@@ -70,6 +70,7 @@ function computedCounts(filtered: readonly ContractSite[], recorded: ReadonlySet
 
 export function OverviewView({ headingId, onOpenDataset }: OverviewViewProps) {
   const sites = useReferenceSites();
+  const coverage = useCoverage();
   const filters = useFilters();
   const notice = useExploreStore((state) => state.notice);
   const list = sites.data;
@@ -90,8 +91,11 @@ export function OverviewView({ headingId, onOpenDataset }: OverviewViewProps) {
     [list],
   );
 
+  const failure = sites.error ?? coverage.error;
+  const version = sites.version ?? coverage.version;
+
   let body: ReactNode;
-  if (sites.error !== null && list === undefined) {
+  if (failure !== null && (list === undefined || coverage.data === undefined)) {
     body = (
       <ErrorState
         announce="status"
@@ -104,6 +108,7 @@ export function OverviewView({ headingId, onOpenDataset }: OverviewViewProps) {
   } else if (list === undefined || filtered === undefined || lines === undefined) {
     body = <OverviewSkeleton />;
   } else {
+    const rows = coverage.data !== undefined && version !== undefined ? notAvailableRows(coverage.data, version) : undefined;
     body = (
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
@@ -114,6 +119,13 @@ export function OverviewView({ headingId, onOpenDataset }: OverviewViewProps) {
             ))}
           </div>
         </div>
+
+        <section aria-labelledby="overview-status-heading">
+          <h3 id="overview-status-heading" className="type-eyebrow text-muted mb-3">
+            Habitat status
+          </h3>
+          <StatusBand items={filtered} statusOf={(site) => site.status} />
+        </section>
 
         <section aria-labelledby="overview-datasets-heading">
           <h3 id="overview-datasets-heading" className="type-eyebrow text-muted">
@@ -137,6 +149,23 @@ export function OverviewView({ headingId, onOpenDataset }: OverviewViewProps) {
               );
             })}
           </ul>
+        </section>
+
+        <section aria-labelledby="overview-absent-heading">
+          <h3 id="overview-absent-heading" className="type-eyebrow text-muted">
+            NOT IN THIS CONTRACT VERSION
+          </h3>
+          {rows === undefined ? (
+            <Skeleton className="mt-2 h-6 w-full" />
+          ) : (
+            <ul className="mt-2 flex flex-col gap-1" data-testid="overview-absent">
+              {rows.map((row) => (
+                <li key={row.flag} className="text-body" data-flag={row.flag}>
+                  {row.text}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <EmptyState

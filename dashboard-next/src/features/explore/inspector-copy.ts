@@ -1,4 +1,4 @@
-import type { ContractSite } from '@/features/contract';
+import type { ContractSite, Coverage } from '@/features/contract';
 import { CITATIONS, formatCitation } from '@/lib/citations';
 import { pluralSites } from './workspace-copy';
 
@@ -33,6 +33,37 @@ export function overviewLines({ acoustic, locationOnly, recorded, datasets, plac
     `${recorded} with a recording`,
     `${count(datasets, 'dataset', 'datasets')} · ${count(places, 'place', 'places')}`,
   ];
+}
+
+/** The coverage flags the Overview and the Site view report when false, in display order. */
+const NOT_AVAILABLE_FLAGS = [
+  { flag: 'has_diel', label: 'Day-and-night pattern' },
+  { flag: 'has_effort', label: 'Recording effort calendar' },
+  { flag: 'has_detections', label: 'Sound detections' },
+  { flag: 'has_pre_post_event', label: 'Before-and-after event recordings' },
+] as const satisfies readonly { flag: keyof Coverage; label: string }[];
+
+export interface NotAvailableRow {
+  flag: (typeof NOT_AVAILABLE_FLAGS)[number]['flag'];
+  label: string;
+  /** "{label}: not available in contract v{n}". */
+  text: string;
+}
+
+/**
+ * One row per coverage flag that is false ("Day-and-night pattern: not available in contract v2"), so
+ * every absent kind of evidence is visible. A flag that is true has no row. The fourth flag
+ * (`has_pre_post_event`) goes beyond the three the UI-SPEC names: an absent kind of evidence is shown (P11).
+ */
+export function notAvailableRows(
+  coverage: Pick<Coverage, 'has_diel' | 'has_effort' | 'has_detections' | 'has_pre_post_event'>,
+  version: number,
+): NotAvailableRow[] {
+  return NOT_AVAILABLE_FLAGS.filter(({ flag }) => !coverage[flag]).map(({ flag, label }) => ({
+    flag,
+    label,
+    text: `${label}: not available in contract v${version}`,
+  }));
 }
 
 /** "{n} sites in this contract" ("1 site in this contract"). */
