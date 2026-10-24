@@ -209,7 +209,7 @@ test.describe('explore URL state', () => {
     await openExplore(page, '?cv=1');
     await expect(page.getByText(`${SITES.length} sites`, { exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Copy link' }).click();
+    await page.getByRole('button', { name: 'Copy link', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: 'Link copied.' })).toHaveCount(1);
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());

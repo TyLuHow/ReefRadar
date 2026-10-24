@@ -135,7 +135,7 @@ test.describe('explore mark keyboard', () => {
     await expect(a).toHaveAttribute('tabindex', '0');
 
     // One Tab from the Atlas header reaches the group, the next Tab leaves it.
-    await page.getByRole('button', { name: 'Copy link' }).focus();
+    await page.getByRole('button', { name: 'Copy link', exact: true }).focus();
     await page.keyboard.press('Tab');
     await expect(a).toBeFocused();
     await page.keyboard.press('Tab');
