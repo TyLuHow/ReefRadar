@@ -22,6 +22,7 @@ interface SiteRow {
   dataset_id: string;
   dataset_name: string;
   region: string;
+  location_label: string;
   reference_role: 'acoustic_reference' | 'location_only';
   licence: string;
   doi: string | null;
@@ -107,5 +108,51 @@ test.describe('inspector overview and dataset view', () => {
     await expect(inspector.getByTestId('overview-view')).toBeVisible();
     await expect(inspector.getByTestId('overview-view').locator('.font-numeral')).toHaveText(GROUPED.format(TARGET_SITES.length));
     await expect(inspector.getByText('Select a site or a cluster.')).toBeVisible();
+  });
+});
+
+// ---- 06-08: the Cluster and Site views --------------------------------------
+
+/** The URL id of a place cluster: the contract region, slugged as the app does (src/features/explore/ids.ts). */
+function slugOf(region: string): string {
+  return region
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+const byId = (a: { site_id: string }, b: { site_id: string }) => (a.site_id < b.site_id ? -1 : a.site_id > b.site_id ? 1 : 0);
+
+test.describe('cluster view and hierarchy', () => {
+  test('cluster view and hierarchy', async ({ page }) => {
+    const slug = 'florida-keys';
+    const members = SITES.filter((site) => slugOf(site.region) === slug).sort(byId);
+    expect(members.length).toBeGreaterThan(1);
+    const place = members[0]!.location_label;
+    const first = members[0]!.site_id;
+
+    await openExplore(page, `?cluster=${slug}`);
+    const inspector = page.getByRole('complementary', { name: 'Inspector' });
+    const view = inspector.getByTestId('cluster-view');
+    await expect(view.getByText('CLUSTER', { exact: true })).toBeVisible();
+    await expect(view.getByTestId('cluster-name')).toHaveText(place);
+
+    // The mini-table has one row per site of the cluster (plus the header row), in site-id order.
+    const table = view.getByRole('grid', { name: `Sites in ${place}` });
+    await expect(table.getByRole('row')).toHaveCount(members.length + 1);
+    await expect(table.getByRole('row').nth(1)).toContainText(first);
+
+    // Enter on a row selects that site: site= is set and cluster= is cleared.
+    await table.getByRole('row').nth(1).focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => searchParam(page, 'site')).toBe(first);
+    expect(searchParam(page, 'cluster')).toBeNull();
+    await expect(inspector.getByTestId('site-id')).toHaveText(first);
+
+    // Back to {Place} selects the cluster again.
+    await inspector.getByRole('button', { name: `Back to ${place}` }).click();
+    await expect.poll(() => searchParam(page, 'cluster')).toBe(slug);
+    expect(searchParam(page, 'site')).toBeNull();
+    await expect(inspector.getByTestId('cluster-view')).toBeVisible();
   });
 });

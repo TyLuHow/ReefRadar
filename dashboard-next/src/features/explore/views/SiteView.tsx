@@ -1,8 +1,13 @@
+'use client';
+
 import clsx from 'clsx';
+import { ArrowLeft } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
 import type { ContractSite } from '@/features/contract';
 import { ProvenanceChip, RLabel, doiUrl, safeHttpsUrl, whyPanelDataFromSite } from '@/features/instrument';
-import { STATUS_LABELS, StatusMark } from '@/features/ui';
+import { Button, STATUS_LABELS, StatusMark } from '@/features/ui';
+import { clusterSlug } from '../ids';
+import { useExploreActions } from '../url-state';
 
 /**
  * SiteView (06-01, UI-SPEC "Inspector", Site view items 1, 2 and 5): the selected site's id, status
@@ -66,8 +71,15 @@ export interface SiteViewProps {
 
 export function SiteView({ site, headingId }: SiteViewProps) {
   const unknown = site.status === 'unknown';
+  const { selectCluster } = useExploreActions();
   return (
     <div className="flex flex-col gap-6" data-testid="site-view">
+      <div>
+        <Button variant="quiet" onPress={() => selectCluster(clusterSlug(site.region))} className="-ms-5">
+          <ArrowLeft aria-hidden="true" size={18} />
+          {`Back to ${site.location_label}`}
+        </Button>
+      </div>
       <div>
         <p className="type-eyebrow text-muted">SITE</p>
         <h2 id={headingId} className="font-data text-title break-words" data-testid="site-id">
