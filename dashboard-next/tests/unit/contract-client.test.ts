@@ -1,5 +1,7 @@
 import { createElement, type ReactNode } from 'react';
 import { createHash } from 'node:crypto';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
@@ -8,6 +10,7 @@ import {
   loadLatestPointer,
   loadManifest,
   loadContractSites,
+  loadEmbeddings,
   resolveArtifactUrl,
 } from '@/features/contract/client';
 import {
@@ -20,7 +23,7 @@ import {
 import { useLegacySitesResponse } from '@/features/contract/legacy';
 import { useContract, useReferenceSites } from '@/features/contract/hooks';
 import type { ContractManifest } from '@/features/contract/schema';
-import { installContractFetch, resetContractStore, setContractPin, type ContractFetchHandle } from './support/contract-fetch';
+import { REPO_ROOT, installContractFetch, resetContractStore, setContractPin, type ContractFetchHandle } from './support/contract-fetch';
 import { FIXTURE_CONTRACT_VERSION, FIXTURE_MANIFEST_PATH } from '../shared/contract-fixture-version';
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
@@ -153,6 +156,80 @@ describe('contract client', () => {
       new TextDecoder().decode(bytes).replace('contract/v1.json', 'contract/v7.json')
     );
     await expect(loadLatestPointer()).rejects.toBeInstanceOf(ContractIntegrityError);
+  });
+});
+
+describe('loadEmbeddings (06-10)', () => {
+  let handle: ContractFetchHandle;
+  beforeEach(() => {
+    handle = installContractFetch({ latest: 1 });
+  });
+  afterEach(() => {
+    handle.restore();
+  });
+
+  /** The manifest with its embeddings entry replaced by `patch` applied over the real one. */
+  async function manifestWith(patch: Record<string, unknown>): Promise<ContractManifest> {
+    const manifest = await loadV1();
+    return { ...manifest, artifacts: { ...manifest.artifacts, embeddings: { ...manifest.artifacts.embeddings, ...patch } } } as ContractManifest;
+  }
+
+  it('returns the matrix decoded little-endian, value for value, with the manifest rows', async () => {
+    const manifest = await loadV1();
+    const result = await loadEmbeddings(manifest);
+    const entry = manifest.artifacts.embeddings;
+    expect(result.count).toBe(entry.count);
+    expect(result.dim).toBe(entry.dim);
+    expect(result.matrix).toHaveLength(entry.count * entry.dim);
+    expect(result.rowSiteIds).toEqual(entry.row_site_ids);
+    entry.row_site_ids.forEach((id, row) => expect(result.rowOf.get(id)).toBe(row));
+
+    // An independent decode of the committed file.
+    const file = fs.readFileSync(path.join(REPO_ROOT, 'contracts', 'bucket', ...entry.uri.split('/')));
+    expect(file.byteLength).toBe(entry.bytes);
+    let mismatches = 0;
+    for (let index = 0; index < result.matrix.length; index += 1) {
+      if (!Object.is(result.matrix[index], file.readFloatLE(index * 4))) mismatches += 1;
+    }
+    expect(mismatches).toBe(0);
+  });
+
+  it('fetches with credentials omitted and no request headers (no preflight)', async () => {
+    await loadEmbeddings(await loadV1());
+    const last = handle.inits[handle.inits.length - 1];
+    expect(last).toEqual({ credentials: 'omit' });
+    expect(handle.requests[handle.requests.length - 1]).toBe('v1/embeddings.f32');
+  });
+
+  it('a flipped byte is a sha256 integrity error', async () => {
+    handle.mutate('v1/embeddings.f32', (bytes) => {
+      const copy = new Uint8Array(bytes);
+      copy[100] = copy[100]! ^ 1;
+      return copy;
+    });
+    await expect(loadEmbeddings(await loadV1())).rejects.toBeInstanceOf(ContractIntegrityError);
+  });
+
+  it('a manifest whose bytes differs from the body length is an integrity error', async () => {
+    const manifest = await loadV1();
+    const error = await loadEmbeddings(await manifestWith({ bytes: manifest.artifacts.embeddings.bytes + 4 })).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ContractIntegrityError);
+    expect((error as Error).message).toBe('The embeddings size does not match the manifest.');
+  });
+
+  it('a manifest whose count x dim x 4 differs from the body length is an integrity error', async () => {
+    const manifest = await loadV1();
+    const error = await loadEmbeddings(await manifestWith({ dim: manifest.artifacts.embeddings.dim - 1 })).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ContractIntegrityError);
+    expect((error as Error).message).toBe('The embeddings size does not match the manifest.');
+  });
+
+  it('an absent embeddings entry is a not-found error and requests nothing', async () => {
+    const manifest = await loadV1();
+    const absent = { ...manifest, artifacts: { ...manifest.artifacts, embeddings: { present: false } } } as unknown as ContractManifest;
+    const before = handle.requests.length;
+    await expect(loadEmbeddings(absent)).rejects.toBeInstanceOf(ContractNotFoundError);
+    expect(handle.requests).toHaveLength(before);
   });
 });
 
