@@ -32,6 +32,19 @@ export function clusterLabel(
   return `${cluster.label}, ${pluralSites(cluster.sites.length)}: ${parts.join(', ')}; ${locationOnly} location only`;
 }
 
+/**
+ * The label chip of a site mark (D-09): "{site_id} · {Status word} · {Dataset}". The chip repeats what the mark's
+ * accessible name already says, so it carries no other number, no sound and no thumbnail.
+ */
+export function chipText(site: Pick<ContractSite, 'site_id' | 'status' | 'dataset_name'>): string {
+  return `${site.site_id} · ${STATUS_LABELS[site.status]} · ${site.dataset_name}`;
+}
+
+/** The label chip of a hexagon: "{Place} · {n} sites" ("1 site"), n being the count the hexagon shows. */
+export function clusterChipText(cluster: Pick<Cluster, 'label'>, n: number): string {
+  return `${cluster.label} · ${pluralSites(n)}`;
+}
+
 /** The mark layer's group name: sites at the sites level, clusters at the two hexagon levels. */
 export function markGroupLabel(level: ZoomLevel): string {
   return level === 'sites' ? 'Sites on the map' : 'Clusters on the map';
