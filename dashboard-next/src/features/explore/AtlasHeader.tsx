@@ -1,12 +1,27 @@
 'use client';
 
 import { Link2, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
+import { useQueryStates } from 'nuqs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ContractSite } from '@/features/contract';
-import { Button, Tooltip } from '@/features/ui';
+import { Button, ToggleGroup, ToggleGroupItem, Tooltip } from '@/features/ui';
 import { CLUSTER_FIT_MAX_ZOOM, FIT_PADDING, SITE_FLY_ZOOM } from './geometry';
 import { useExploreStore, type CameraRequest } from './store';
+import { LENSES, exploreParsers, useExploreActions } from './url-state';
 import { LINK_COPIED, LINK_COPY_FAILED, countLine } from './workspace-copy';
+
+export type Lens = (typeof LENSES)[number];
+
+const lensParsers = { lens: exploreParsers.lens };
+
+/**
+ * The Atlas lens (`place` or `sound`) on its own URL subscription, so a pan or a selection does not re-render
+ * what only needs the lens. The header owns the toggle, so the hook lives here for the stage and the rail.
+ */
+export function useLens(): Lens {
+  const [state] = useQueryStates(lensParsers);
+  return state.lens;
+}
 
 /**
  * AtlasHeader (06-03, UI-SPEC "Atlas header"): the strip over the Atlas, 60 high, `ground` with a 1 px
@@ -60,6 +75,8 @@ export function AtlasHeader({ shown, total, filtered = false, sites = [] }: Atla
   const requestCamera = useExploreStore((state) => state.requestCamera);
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lens = useLens();
+  const { setLens } = useExploreActions();
 
   useEffect(
     () => () => {
@@ -84,9 +101,25 @@ export function AtlasHeader({ shown, total, filtered = false, sites = [] }: Atla
 
   return (
     <div className="border-rule bg-ground flex h-(--size-atlas-header) shrink-0 items-center justify-between gap-4 border-b px-5">
-      <p aria-live="polite" data-count-line="" className="font-data text-body font-semibold">
-        {shown !== undefined && total !== undefined ? countLine(shown, total, filtered) : ''}
-      </p>
+      <div className="flex items-center gap-5">
+        <p aria-live="polite" data-count-line="" className="font-data text-body font-semibold">
+          {shown !== undefined && total !== undefined ? countLine(shown, total, filtered) : ''}
+        </p>
+        {/* Lens (D-05): the URL's `lens` key changes first (a history push); the Atlas morphs when it has. */}
+        <ToggleGroup
+          aria-label="Layout"
+          selectionMode="single"
+          disallowEmptySelection
+          selectedKeys={[lens]}
+          onSelectionChange={(keys) => {
+            const next = LENSES.find((candidate) => keys.has(candidate));
+            if (next !== undefined && next !== lens) setLens(next);
+          }}
+        >
+          <ToggleGroupItem id="place">By place</ToggleGroupItem>
+          <ToggleGroupItem id="sound">By sound</ToggleGroupItem>
+        </ToggleGroup>
+      </div>
       <div className="flex items-center gap-2">
         <Tooltip content={SHOW_ALL_LABEL}>
           <Button

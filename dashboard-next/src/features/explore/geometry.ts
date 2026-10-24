@@ -7,6 +7,9 @@
  * thresholds"; RESEARCH assumption A2).
  */
 
+import { extent } from 'd3-array';
+import { scaleLinear } from 'd3-scale';
+
 /** Below this zoom the Atlas shows region hexagons without place names. */
 export const WORLD_MAX_ZOOM = 4;
 /** From WORLD_MAX_ZOOM up to this zoom the hexagons carry their place name; from here up individual sites show. */
@@ -63,4 +66,66 @@ export function hexagonPath(width: number): string {
   const round = (value: number) => String(Math.round(value * 1000) / 1000 || 0);
   const [first, ...rest] = hexagonPoints(width);
   return `M${round(first![0])} ${round(first![1])}${rest.map(([x, y]) => `L${round(x)} ${round(y)}`).join('')}Z`;
+}
+
+// ---- sound-space projection (06-09) ---------------------------------------------------------------
+
+/** Share of the plot box (per side) kept clear around the projected sites: UI-SPEC "Plot geometry", 8%. */
+export const PROJECTION_PADDING = 0.08;
+
+/** Half the side (px) of a plot mark: the smallest clear margin that keeps a mark at an extreme fully inside the box. */
+const MARK_HALF_PX = 12;
+
+/** The plot's frame in pixels. */
+export interface PlotBox {
+  width: number;
+  height: number;
+}
+
+/** The two scales of the plot and their shared pixels-per-unit. */
+export interface ProjectionFit {
+  /** Screen x (px from the box's left edge) of a projection x. */
+  x: (value: number) => number;
+  /** Screen y (px from the box's top edge) of a projection y; larger y is higher on screen. */
+  y: (value: number) => number;
+  /** Pixels per projection unit, the same on both axes (the plane is never stretched). */
+  pxPerUnit: number;
+}
+
+/** A site as far as the projection fit is concerned: location-only sites have no projection and take no part. */
+export interface ProjectedSite {
+  projection: { x: number; y: number } | null;
+}
+
+/**
+ * Fit the contract's PCA positions into `box` (UI-SPEC "Plot geometry"). Linear scales with equal units per
+ * pixel on both axes (the smaller of the two fits, so the plane is letterboxed, never stretched), centred, y
+ * inverted for screen space. The domain is the extent of `domainSites` and nothing else: callers pass every
+ * contract site and never the filtered set, so filtering cannot slide a mark. At least 8% of the box (and
+ * never less than a mark's radius) is kept clear on each side, so marks at the extremes are fully inside.
+ * A single site, or sites on one line, leave that axis with no span: it is centred at one pixel per unit.
+ */
+export function fitProjection(domainSites: readonly ProjectedSite[], box: PlotBox): ProjectionFit {
+  const points = domainSites.flatMap((site) => (site.projection === null ? [] : [site.projection]));
+  const [x0 = 0, x1 = 0] = extent(points, (point) => point.x);
+  const [y0 = 0, y1 = 0] = extent(points, (point) => point.y);
+  const width = Math.max(0, box.width);
+  const height = Math.max(0, box.height);
+  const clearX = Math.max(PROJECTION_PADDING * width, MARK_HALF_PX);
+  const clearY = Math.max(PROJECTION_PADDING * height, MARK_HALF_PX);
+  const fits: number[] = [];
+  if (x1 > x0) fits.push(Math.max(0, width - 2 * clearX) / (x1 - x0));
+  if (y1 > y0) fits.push(Math.max(0, height - 2 * clearY) / (y1 - y0));
+  const pxPerUnit = fits.length === 0 ? 1 : Math.max(Math.min(...fits), Number.EPSILON);
+  const centreX = (x0 + x1) / 2;
+  const centreY = (y0 + y1) / 2;
+  const halfX = width / 2 / pxPerUnit;
+  const halfY = height / 2 / pxPerUnit;
+  const x = scaleLinear()
+    .domain([centreX - halfX, centreX + halfX])
+    .range([0, width]);
+  const y = scaleLinear()
+    .domain([centreY - halfY, centreY + halfY])
+    .range([height, 0]);
+  return { x: (value) => x(value), y: (value) => y(value), pxPerUnit };
 }

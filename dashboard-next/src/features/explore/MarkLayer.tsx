@@ -16,16 +16,27 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { ContractSite } from '@/features/contract';
-import { HABITAT_STATUSES, STATUS_FILL_CLASS, STATUS_PATH, countBy, type HabitatStatus } from '@/features/ui';
-import { chipText, clusterChipText, clusterLabel, markGroupLabel, markLabel } from './atlas-copy';
+import { HABITAT_STATUSES, STATUS_FILL_CLASS, STATUS_PATH, countBy, findSurfaceRoot, type HabitatStatus } from '@/features/ui';
+import { SOUND_GROUP_LABEL, chipText, clusterChipText, clusterLabel, markGroupLabel, markLabel } from './atlas-copy';
 import { firstById, lastById, nearestMark, nextByCone, type ArrowKey, type MarkPositions } from './cone-nav';
 import { deriveClusters, type Cluster } from './derive';
-import { HEXAGON_SIZE, MARK_SPACING, hexagonPath, zoomLevelOf, type ZoomLevel } from './geometry';
+import {
+  HEXAGON_SIZE,
+  MARK_SPACING,
+  fitProjection,
+  hexagonPath,
+  parseDurationMs,
+  zoomLevelOf,
+  type ProjectionFit,
+  type ZoomLevel,
+} from './geometry';
 import { clusterSlug } from './ids';
 import { LabelChip } from './LabelChip';
 import { resolveOffsets } from './offsets';
 import { useExploreStore } from './store';
-import { useSelection } from './url-state';
+import { useSelection, type LENSES } from './url-state';
+
+type Lens = (typeof LENSES)[number];
 
 /**
  * MarkLayer (06-01, 06-05, UI-SPEC "Atlas: place lens", RESEARCH Patterns 2 and 3): every mark is a real
@@ -64,6 +75,15 @@ import { useSelection } from './url-state';
  *   the shared `hoveredId` (a 32 px ink ring) and, after 300 ms, shows one aria-hidden label chip; focus shows
  *   the chip at once; touch never does. Where hit areas overlap, a press goes to the mark whose centre is
  *   nearest the pointer (named exemption E-1). Selection never moves focus, except to the mark chosen by E-1.
+ *
+ * The sound lens (06-09, D-08): the same buttons take their positions from `fitProjection` over the plot area
+ * (`[data-plot-area]`, drawn by SoundPlot) instead of the map. The morph is a CSS transform transition that
+ * exists only while the layer carries `data-morphing`, so per-frame map moves are never transitioned: on a lens
+ * change the attribute is set, a style flush records every mark's current transform as the transition's start,
+ * and the new transforms are written in one pass, a straight line for every mark with no per-mark delay. The
+ * duration is `--duration-atlas-morph` (0 under reduced motion: nothing animates). Hexagons stay mounted while
+ * they fade; location-only sites glide to their tray rows and are then aria-hidden and out of the tab order,
+ * so each site has one focusable control. Sound space is never dodged: marks may overlap.
  */
 
 /** Stroke colour of a location-only mark: literal classes so Tailwind's scanner sees them. */
@@ -245,6 +265,10 @@ export interface MarkLayerProps {
   onSelectCluster: (slug: string) => void;
   /** Called with true while any mark is displaced from its true position (the Atlas then shows its caption). */
   onDisplacedChange?: (displaced: boolean) => void;
+  /** The Atlas lens: marks are placed on the map (`place`) or by their projection coordinates (`sound`). */
+  lens: Lens;
+  /** Every contract site: the projection's domain, so filtering never slides a mark. */
+  domainSites: readonly ContractSite[];
 }
 
 /** What `place` positions: a mark's true longitude and latitude, half the side of its button and its kind. */
@@ -254,6 +278,35 @@ interface Entry {
   lng: number;
   lat: number;
   half: number;
+  /** Sites only: the id, the PCA position (null for location-only), and whether the mark is location-only. */
+  siteId?: string;
+  projection?: { x: number; y: number } | null;
+  locationOnly?: boolean;
+  /**
+   * True for a mark that is on screen but is not a control in this lens: a location-only site in the sound lens
+   * (its tray row is the control) and a hexagon fading out. Floating marks are aria-hidden, take no pointer
+   * input and are not in the tab order or the arrow navigation.
+   */
+  floating: boolean;
+}
+
+/** Where the sound lens puts marks: the plot's scales, its origin in the layer, and each tray row's mark cell. */
+interface SoundGeometry {
+  fit: ProjectionFit | null;
+  origin: { x: number; y: number };
+  tray: Map<string, { x: number; y: number }>;
+}
+
+/** Classes that give a mark its glide, only while the layer carries `data-morphing`; the layer ignores pointer input then. */
+const MORPH_TRANSFORM =
+  '[[data-morphing]_&]:transition-transform [[data-morphing]_&]:duration-(--duration-atlas-morph) [[data-morphing]_&]:ease-(--ease) [[data-morphing]_&]:pointer-events-none';
+const MORPH_OPACITY =
+  '[[data-morphing]_&]:transition-opacity [[data-morphing]_&]:duration-(--duration-atlas-morph) [[data-morphing]_&]:ease-(--ease) [[data-morphing]_&]:pointer-events-none';
+
+/** The morph's duration (ms): `--duration-atlas-morph` read from the surface root above `from`, so reduced motion (0ms) reaches it. */
+export function morphMs(from: Element): number {
+  const surface = findSurfaceRoot(from);
+  return surface === null ? 0 : parseDurationMs(getComputedStyle(surface).getPropertyValue('--duration-atlas-morph'));
 }
 
 /** A displaced mark's screen offset (px) from its true position. */
@@ -305,7 +358,23 @@ export function MarkLayer({
   onSelect,
   onSelectCluster,
   onDisplacedChange,
+  lens,
+  domainSites,
 }: MarkLayerProps) {
+  const sound = lens === 'sound';
+  // The lens the marks are positioned for. It changes in the morph effect below, after the new lens has rendered,
+  // so marks that mount for a morph start at the old lens's positions and glide.
+  const positionLens = useRef<Lens>(lens);
+  const soundGeometry = useRef<SoundGeometry>({ fit: null, origin: { x: 0, y: 0 }, tray: new Map() });
+  // True from the render that sees a new lens until the glide has run: hexagons and the marks of both lenses stay mounted.
+  const [morphing, setMorphing] = useState(false);
+  const [seenLens, setSeenLens] = useState<Lens>(lens);
+  if (seenLens !== lens) {
+    setSeenLens(lens);
+    setMorphing(true);
+  }
+  // Hexagons are opaque in the place lens and fade to and from transparent with the morph.
+  const [hexShown, setHexShown] = useState(lens === 'place');
   const elements = useRef(new Map<string, HTMLButtonElement>());
   const leaderLines = useRef(new Map<string, SVGLineElement>());
   const leaderCrosses = useRef(new Map<string, SVGPathElement>());
@@ -385,42 +454,101 @@ export function MarkLayer({
     () => new Map(clusters.map((cluster) => [cluster.slug, countBy(cluster.sites, (site) => site.status)])),
     [clusters],
   );
-  const hexLevel = level !== 'sites';
+  // The place lens at a hexagon level draws hexagons; the sound lens never does (they only stay while they fade).
+  const placeHex = level !== 'sites';
+  const showHexes = placeHex && (!sound || morphing);
   const selectedSite = all.find((site) => site.site_id === selectedId);
   // The hexagon that carries the ring: the selected cluster, else the place of the selected site.
   const ringedSlug = clusterId ?? (selectedSite === undefined ? null : clusterSlug(selectedSite.region));
   // At the hexagon levels the selected site is drawn on its own only when no hexagon holds it.
   const orphan =
-    hexLevel && hiddenSelected !== undefined && !clusters.some((cluster) => cluster.slug === clusterSlug(hiddenSelected.region))
+    placeHex && hiddenSelected !== undefined && !clusters.some((cluster) => cluster.slug === clusterSlug(hiddenSelected.region))
       ? hiddenSelected
       : undefined;
-  const drawnSites = useMemo(() => (hexLevel ? (orphan === undefined ? [] : [orphan]) : all), [hexLevel, orphan, all]);
+  // The sound lens draws every site that has a place in it: a location-only site the filters hide has no tray row.
+  const soundSites = useMemo(
+    () => all.filter((site) => !(site.reference_role === 'location_only' && site.site_id === hiddenSelected?.site_id)),
+    [all, hiddenSelected],
+  );
+  // While the marks glide, the sites of the other lens stay mounted so they have somewhere to come from or go to.
+  const drawnSites = useMemo(
+    () => (sound ? soundSites : placeHex && !morphing ? (orphan === undefined ? [] : [orphan]) : all),
+    [sound, soundSites, placeHex, morphing, orphan, all],
+  );
 
   const entries = useMemo<Entry[]>(
     () => [
-      ...(hexLevel
+      ...(showHexes
         ? clusters.map<Entry>((cluster) => ({
             key: clusterKey(cluster),
             kind: 'hexagon',
             lng: cluster.centroid.lng,
             lat: cluster.centroid.lat,
             half: HEXAGON_HALF,
+            floating: sound,
           }))
         : []),
-      ...drawnSites.map<Entry>((site) => ({ key: siteKey(site), kind: 'site', lng: site.longitude, lat: site.latitude, half: SITE_HALF })),
+      ...drawnSites.map<Entry>((site) => ({
+        key: siteKey(site),
+        kind: 'site',
+        lng: site.longitude,
+        lat: site.latitude,
+        half: SITE_HALF,
+        siteId: site.site_id,
+        projection: site.projection,
+        locationOnly: site.reference_role === 'location_only',
+        floating: sound && site.reference_role === 'location_only',
+      })),
     ],
-    [hexLevel, clusters, drawnSites],
+    [showHexes, sound, clusters, drawnSites],
   );
 
-  /** Where an entry's button goes: its true position now, plus its stored offset when it is displaced. */
+  /**
+   * Where an entry's button goes. Place lens: its true position now, plus its stored offset when displaced. Sound
+   * lens: its projection coordinates on the plot, or its tray row's mark cell for a location-only site; sound space
+   * has no offsets (a displaced mark would falsify position). Hexagons are always on the map.
+   */
   const positionOf = useCallback(
     (entry: Entry) => {
+      if (entry.kind === 'site' && positionLens.current === 'sound') {
+        const { fit, origin, tray } = soundGeometry.current;
+        const point =
+          entry.locationOnly === true
+            ? tray.get(entry.siteId ?? '')
+            : fit !== null && entry.projection != null
+              ? { x: origin.x + fit.x(entry.projection.x), y: origin.y + fit.y(entry.projection.y) }
+              : undefined;
+        if (point !== undefined) return { anchorX: point.x, anchorY: point.y, x: point.x, y: point.y, displaced: false };
+      }
       const anchor = map.project([entry.lng, entry.lat]);
       const offset = offsets.current.get(entry.key);
       return { anchorX: anchor.x, anchorY: anchor.y, x: anchor.x + (offset?.dx ?? 0), y: anchor.y + (offset?.dy ?? 0), displaced: offset !== undefined };
     },
     [map],
   );
+
+  /** Read the plot's scales and the tray rows' mark cells from the DOM, relative to the layer. Sound lens only. */
+  const measureSound = useCallback(() => {
+    const layer = layerRef.current;
+    const stage = layer?.closest('[data-atlas-stage]');
+    const plot = stage?.querySelector<HTMLElement>('[data-plot-area]');
+    if (layer == null || stage == null || plot == null) {
+      soundGeometry.current = { fit: null, origin: { x: 0, y: 0 }, tray: new Map() };
+      return;
+    }
+    const layerRect = layer.getBoundingClientRect();
+    const plotRect = plot.getBoundingClientRect();
+    const tray = new Map<string, { x: number; y: number }>();
+    for (const cell of stage.querySelectorAll<HTMLElement>('[data-tray-mark]')) {
+      const rect = cell.getBoundingClientRect();
+      tray.set(cell.dataset.trayMark ?? '', { x: rect.left + rect.width / 2 - layerRect.left, y: rect.top + rect.height / 2 - layerRect.top });
+    }
+    soundGeometry.current = {
+      fit: fitProjection(domainSites, { width: plotRect.width, height: plotRect.height }),
+      origin: { x: plotRect.left - layerRect.left, y: plotRect.top - layerRect.top },
+      tray,
+    };
+  }, [domainSites]);
 
   /** Write every button's transform, and every leader line and cross, from the camera now. Never React state. */
   const place = useCallback(() => {
@@ -454,10 +582,13 @@ export function MarkLayer({
    */
   const recompute = useCallback(() => {
     const next = new Map<string, Offset>();
+    if (positionLens.current === 'sound') measureSound();
     for (const [kind, spacing] of [
       ['hexagon', MARK_SPACING.hexagon],
       ['site', coarse ? MARK_SPACING.coarse : MARK_SPACING.fine],
     ] as const) {
+      // Sound space is never dodged: marks may overlap, and the table lists every site.
+      if (kind === 'site' && positionLens.current === 'sound') continue;
       const points = entries.filter((entry) => entry.kind === kind).map((entry) => {
         const { x, y } = map.project([entry.lng, entry.lat]);
         return { id: entry.key, x, y };
@@ -479,7 +610,40 @@ export function MarkLayer({
     setDisplacedKeys((previous) => (previous.length === keys.length && previous.every((key, index) => key === keys[index]) ? previous : keys));
     onDisplacedChange?.(keys.length > 0);
     place();
-  }, [coarse, entries, map, onDisplacedChange, place, positionOf]);
+  }, [coarse, entries, map, measureSound, onDisplacedChange, place, positionOf]);
+
+  // The latest `recompute`, for the observers below that outlive a render.
+  const recomputeRef = useRef(recompute);
+  useLayoutEffect(() => {
+    recomputeRef.current = recompute;
+  });
+
+  // The morph (D-08). Runs when the lens changes, before the effect below writes the new positions: the layer is
+  // marked as morphing so mark transforms transition, a style flush records where every mark is now as the start of
+  // that transition, and the positions are switched to the new lens. Under reduced motion the token is 0: nothing
+  // is marked and the switch completes in this frame.
+  useLayoutEffect(() => {
+    if (positionLens.current === lens) return;
+    const layer = layerRef.current;
+    if (layer === null) return;
+    const duration = morphMs(map.getContainer());
+    positionLens.current = lens;
+    const settle = () => {
+      layer.removeAttribute('data-morphing');
+      setMorphing(false);
+    };
+    const fadeHexagons = () => setHexShown(lens === 'place');
+    if (duration === 0) {
+      fadeHexagons();
+      settle();
+      return;
+    }
+    layer.setAttribute('data-morphing', '');
+    void layer.getBoundingClientRect();
+    fadeHexagons();
+    const timer = window.setTimeout(settle, duration + 50);
+    return () => window.clearTimeout(timer);
+  }, [lens, map]);
 
   useLayoutEffect(() => {
     // The camera is an external system: resolve once for the marks just committed, then on each moveend.
@@ -493,7 +657,18 @@ export function MarkLayer({
       map.off('resize', sync);
       map.off('move', place);
     };
-  }, [map, recompute, place]);
+  }, [map, recompute, place, lens]);
+
+  // In the sound lens the plot's size and the tray rows' places come from the page layout: re-read them when it changes.
+  useEffect(() => {
+    if (!sound) return;
+    const stage = layerRef.current?.closest('[data-atlas-stage]');
+    if (stage == null) return;
+    const observer = new ResizeObserver(() => recomputeRef.current());
+    observer.observe(stage);
+    for (const part of stage.querySelectorAll('[data-plot-area], [data-tray]')) observer.observe(part);
+    return () => observer.disconnect();
+  }, [sound]);
 
   // The leader lines of newly displaced marks exist after this commit: give them their coordinates.
   useLayoutEffect(() => {
@@ -525,17 +700,18 @@ export function MarkLayer({
     return down !== null && Math.hypot(event.clientX - down.x, event.clientY - down.y) > DRAG_TOLERANCE_PX;
   };
 
-  /** The marks drawn now, at the centre they are drawn at (after overlap offsets), keyed by entry key. */
+  /** The controls drawn now, at the centre they are drawn at (after overlap offsets), keyed by entry key. */
   const currentPositions = (): Map<string, { x: number; y: number }> =>
-    new Map(entries.map((entry) => [entry.key, positionOf(entry)]));
+    new Map(entries.filter((entry) => !entry.floating).map((entry) => [entry.key, positionOf(entry)]));
 
   const focusMark = (key: string) => {
     // preventScroll: the map container clips its overlay, and scrolling it would shear the marks off the map.
     elements.current.get(key)?.focus({ preventScroll: true });
   };
 
-  /** True when the mark's centre is inside the map container. */
+  /** True when the mark's centre is inside the map container (every sound-lens mark is: the plot is inside it). */
   const isOnScreen = (point: { x: number; y: number }): boolean => {
+    if (sound) return true;
     const container = map.getContainer();
     return point.x >= 0 && point.y >= 0 && point.x <= container.clientWidth && point.y <= container.clientHeight;
   };
@@ -543,7 +719,7 @@ export function MarkLayer({
   // Roving tabindex: the selected mark, else the first by id, is the one tab stop of the group; the mark the
   // keyboard moved to holds it until the selection changes.
   const selectionToken = clusterId ?? selectedId;
-  const entryKeys = entries.map((entry) => entry.key);
+  const entryKeys = entries.filter((entry) => !entry.floating).map((entry) => entry.key);
   const firstKey = entryKeys.reduce<string | null>((first, key) => (first === null || key < first ? key : first), null);
   const tabStopKey =
     roving !== null && roving.selection === selectionToken && entryKeys.includes(roving.key)
@@ -687,9 +863,9 @@ export function MarkLayer({
     <div
       ref={layerRef}
       data-mark-layer=""
-      data-level={level}
+      data-level={sound ? 'sound' : level}
       role="group"
-      aria-label={markGroupLabel(level)}
+      aria-label={sound ? SOUND_GROUP_LABEL : markGroupLabel(level)}
       onKeyDown={onKeyDown}
       onFocus={onFocusIn}
       onBlur={() => setChip((current) => (current?.source === 'focus' ? null : current))}
@@ -700,7 +876,11 @@ export function MarkLayer({
       className="pointer-events-none absolute inset-0"
     >
       {/* Leader lines: under the marks, hidden from assistive technology (each mark's name says everything). */}
-      <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute left-0 top-0 h-full w-full overflow-visible">
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        className="pointer-events-none absolute left-0 top-0 h-full w-full overflow-visible [[data-morphing]_&]:invisible"
+      >
         {displacedKeys.map((key) => (
           <g key={key}>
             <line
@@ -724,7 +904,7 @@ export function MarkLayer({
           </g>
         ))}
       </svg>
-      {hexLevel
+      {showHexes
         ? clusters.map((cluster) => {
             const entry = entries.find((candidate) => candidate.key === clusterKey(cluster))!;
             const counts = clusterCounts.get(cluster.slug)!;
@@ -735,12 +915,16 @@ export function MarkLayer({
                 type="button"
                 data-mark=""
                 data-cluster={cluster.slug}
+                data-floating={entry.floating ? '' : undefined}
                 aria-pressed={cluster.slug === clusterId}
                 aria-label={clusterLabel(cluster, counts)}
-                tabIndex={entry.key === tabStopKey ? 0 : -1}
+                aria-hidden={entry.floating ? true : undefined}
+                tabIndex={entry.floating ? -1 : entry.key === tabStopKey ? 0 : -1}
                 className={clsx(
-                  'pointer-events-auto absolute left-0 top-0 block size-11 cursor-pointer p-0',
-                  'after:absolute after:-inset-0.5 after:content-[""]',
+                  'absolute left-0 top-0 block size-11 cursor-pointer p-0',
+                  entry.floating ? 'pointer-events-none' : 'pointer-events-auto after:absolute after:-inset-0.5 after:content-[""]',
+                  hexShown ? 'opacity-100' : 'opacity-0',
+                  MORPH_OPACITY,
                   cluster.slug === ringedSlug && 'z-10',
                 )}
               >
@@ -758,6 +942,10 @@ export function MarkLayer({
       {drawnSites.map((site) => {
         const selected = site.site_id === selectedId;
         const entry = entries.find((candidate) => candidate.key === siteKey(site))!;
+        // A floating mark (a location-only site in the sound lens) is not a control: its tray row is.
+        const floating = entry.floating;
+        // A selected cluster rings its member marks in the sound lens (2 px ink at 28 px); other marks are unchanged.
+        const clusterMember = sound && !floating && clusterId !== null && clusterSlug(site.region) === clusterId;
         return (
           <button
             key={site.site_id}
@@ -766,14 +954,17 @@ export function MarkLayer({
             data-mark=""
             data-site-id={site.site_id}
             data-location-only={site.reference_role === 'location_only' ? '' : undefined}
+            data-floating={floating ? '' : undefined}
             aria-pressed={selected}
             aria-label={markLabel(site)}
-            tabIndex={entry.key === tabStopKey ? 0 : -1}
+            aria-hidden={floating ? true : undefined}
+            tabIndex={floating ? -1 : entry.key === tabStopKey ? 0 : -1}
             className={clsx(
-              'pointer-events-auto absolute left-0 top-0 flex size-6 cursor-pointer items-center justify-center p-0',
+              'absolute left-0 top-0 flex size-6 cursor-pointer items-center justify-center p-0',
               // The 44 px hit area is a circle (radius 22) so that, at the 24 px minimum spacing, no neighbour's
               // hit area reaches this mark's centre: every centre is hit by its own mark only (named exemption E-1).
-              'after:absolute after:-inset-2.5 after:rounded-full after:content-[""]',
+              floating ? 'pointer-events-none' : 'pointer-events-auto after:absolute after:-inset-2.5 after:rounded-full after:content-[""]',
+              MORPH_TRANSFORM,
               selected && 'z-10',
             )}
           >
@@ -785,13 +976,32 @@ export function MarkLayer({
                 className="pointer-events-none absolute left-1/2 top-1/2 size-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink"
               />
             ) : null}
+            {clusterMember ? (
+              <span
+                aria-hidden="true"
+                data-cluster-ring=""
+                className="pointer-events-none absolute left-1/2 top-1/2 size-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink"
+              />
+            ) : null}
             <MarkGlyph site={site} size={selected || coarse ? 24 : 20} />
-            {selected ? (
+            {selected && (!floating || morphing) ? (
+              // The accent ring is a child of the mark, so it travels with it through the glide. A floating mark keeps
+              // it only while it glides: once it is in the tray, the selected row carries the selection.
               <span
                 aria-hidden="true"
                 data-selected-ring=""
                 className="pointer-events-none absolute left-1/2 top-1/2 size-11 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-accent"
               />
+            ) : null}
+            {selected && sound && !floating ? (
+              // The selected site's id beside its mark (the plot has no other labels).
+              <span
+                aria-hidden="true"
+                data-selected-id=""
+                className="text-small font-data text-ink bg-ground pointer-events-none absolute left-full top-1/2 ms-3 -translate-y-1/2 px-1 whitespace-nowrap"
+              >
+                {site.site_id}
+              </span>
             ) : null}
           </button>
         );
