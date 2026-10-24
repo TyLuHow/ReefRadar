@@ -24,6 +24,18 @@ export const MARK_SPACING = { fine: 24, coarse: 32, hexagon: 48 } as const;
 /** Width (px) of a region hexagon, corner to corner. */
 export const HEXAGON_SIZE = 44;
 
+/**
+ * A CSS time (`600ms`, `.6s`, `0s`) in milliseconds, or 0 when it is not one. A computed custom property
+ * keeps the text the stylesheet gave it, and the production CSS minifier rewrites `600ms` as `.6s` and
+ * `0ms` as `0s`, so the unit must be read, never assumed.
+ */
+export function parseDurationMs(text: string): number {
+  const match = /^\s*([+-]?(?:\d+\.?\d*|\.\d+))(ms|s)\s*$/i.exec(text);
+  if (match === null) return 0;
+  const value = Number(match[1]) * (match[2]!.toLowerCase() === 's' ? 1000 : 1);
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
 /** The semantic-zoom level of a map zoom: hexagons without names, hexagons with names, or site marks. */
 export type ZoomLevel = 'world' | 'regions' | 'sites';
 

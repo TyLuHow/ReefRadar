@@ -8,6 +8,7 @@ import {
   WORLD_MAX_ZOOM,
   hexagonPath,
   hexagonPoints,
+  parseDurationMs,
   zoomLevelOf,
 } from '@/features/explore/geometry';
 
@@ -49,6 +50,20 @@ describe('hexagonPoints and hexagonPath (06-05)', () => {
     expect(path.match(/M/g)).toHaveLength(1);
     expect(path).not.toContain('NaN');
     expect(path).not.toContain('-0 ');
+  });
+});
+
+describe('parseDurationMs', () => {
+  it('reads milliseconds and seconds, including the forms a CSS minifier writes', () => {
+    expect(parseDurationMs('600ms')).toBe(600);
+    expect(parseDurationMs('.6s')).toBeCloseTo(600, 9);
+    expect(parseDurationMs('0.6s')).toBeCloseTo(600, 9);
+    expect(parseDurationMs(' 1.5s ')).toBe(1500);
+    expect(parseDurationMs('250MS')).toBe(250);
+  });
+
+  it('is 0 (a jump) for zero, negatives, and anything that is not a time', () => {
+    for (const text of ['0ms', '0s', '0', '', 'auto', '-5ms', 'ms', '600', 'NaNms']) expect(parseDurationMs(text), text).toBe(0);
   });
 });
 

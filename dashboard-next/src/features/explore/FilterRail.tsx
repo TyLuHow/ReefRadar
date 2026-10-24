@@ -1,12 +1,14 @@
 'use client';
 
+import { Locate } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { DisclosureGroup } from 'react-aria-components';
 import type { ContractSite } from '@/features/contract';
 import { ProvenanceChip, type WhyPanelData } from '@/features/instrument';
 import { Button, HABITAT_STATUSES, LoadingState, STATUS_LABELS, Skeleton, StatusMark, type HabitatStatus } from '@/features/ui';
-import { RESTORATION_LADDER, activeFilterCount, facetCounts, facetValues } from './derive';
+import { RESTORATION_LADDER, activeFilterCount, deriveClusters, facetCounts, facetValues } from './derive';
 import { FacetCard, PresetRow, type FacetValue } from './FacetCard';
+import { CLUSTER_FIT_MAX_ZOOM, FIT_PADDING } from './geometry';
 import { useExploreStore } from './store';
 import { useExploreActions, type EvidenceValue, type FacetId, type FilterState } from './url-state';
 import { clearedAnnouncement, filtersAnnouncement, showingLine } from './workspace-copy';
@@ -116,6 +118,7 @@ function toggled<T extends string>(current: readonly T[], value: T): T[] {
 
 export function FilterRail({ sites, filtered, filters }: FilterRailProps) {
   const { setFacet, setFacetMode, clearFilters } = useExploreActions();
+  const requestCamera = useExploreStore((state) => state.requestCamera);
 
   const counts = useMemo(() => {
     if (sites === undefined) return null;
@@ -161,6 +164,14 @@ export function FilterRail({ sites, filtered, filters }: FilterRailProps) {
     setFacet('status', HABITAT_STATUSES.filter((value) => (value === status ? !filters.status.includes(value) : filters.status.includes(value))));
   };
 
+  // "Fly to {Place}": fit the place's bounds over every contract site of it (not only the filtered ones), so the
+  // button works whatever the filters say. The cluster selection is not touched.
+  const flyTo = (slug: string) => {
+    const cluster = deriveClusters(sites ?? []).find((candidate) => candidate.slug === slug);
+    if (cluster === undefined) return;
+    requestCamera({ kind: 'fit-bounds', bounds: cluster.bounds, padding: FIT_PADDING, maxZoom: CLUSTER_FIT_MAX_ZOOM });
+  };
+
   const chipFor = (facet: FacetId, kind: 'label' | 'source', text: string) =>
     sites === undefined ? null : <ProvenanceChip kind={kind} text={text} panel={panelFor(facet, sites)} />;
 
@@ -192,6 +203,11 @@ export function FilterRail({ sites, filtered, filters }: FilterRailProps) {
           exclude={filters.placeExclude}
           onToggle={(id) => setFacet('place', toggled(filters.place, id))}
           onModeChange={(exclude) => setFacetMode('place', exclude)}
+          rowAction={(value) => (
+            <Button variant="icon" aria-label={`Fly to ${value.label}`} onPress={() => flyTo(value.id)} data-fly-to={value.id}>
+              <Locate size={20} strokeWidth={1.5} aria-hidden="true" />
+            </Button>
+          )}
         />
         <FacetCard
           id="dataset"

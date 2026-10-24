@@ -200,7 +200,12 @@ export function ExploreWorkspace() {
             </div>
           ) : null}
           <div className="flex min-w-0 flex-1 flex-col">
-            <AtlasHeader shown={filtered?.length} total={list?.length} filtered={activeFilterCount(filters) > 0} />
+            <AtlasHeader
+              shown={filtered?.length}
+              total={list?.length}
+              filtered={activeFilterCount(filters) > 0}
+              sites={filtered}
+            />
             <section
               id={atlasId}
               tabIndex={-1}
