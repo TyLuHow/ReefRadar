@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { expectNoUnhandledApiCalls } from './support/mock-api';
@@ -197,5 +197,82 @@ test.describe('bench in the Inspector', () => {
     await expect(bench.getByTestId('bench-attribution')).toContainText('Audio: ');
     expect((await bench.locator('[data-well]').first().boundingBox())!.height).toBe(160);
     await expect(page.locator('section[aria-label="Listening bench"]')).toHaveCount(0);
+  });
+});
+
+test.describe('sheet peek and drag', () => {
+  test.use({ viewport: { width: 768, height: 1024 } });
+
+  test('sheet: peek content and remembered snap', async ({ page }) => {
+    const pair = separatedPair(SITES, 9);
+    await openExplore(page, `?${cameraQuery(pair.camera)}`);
+    await requireWebGL2(page);
+    const sheet = sheetOf(page);
+
+    // Nothing selected: one line with the number of sites, and nothing to open.
+    await expect(sheet).toHaveAttribute('data-snap', 'peek');
+    await expect(sheet.getByTestId('sheet-peek')).toHaveText(`${sitesWord(SITES.length)} · Select a site or a cluster`);
+    await expect(sheet.getByRole('button', { name: 'Open details', exact: true })).toHaveCount(0);
+
+    // The first selection opens Half. The visitor then chooses Peek (the handle button, Escape).
+    await liftMap(page, 200);
+    await markOf(page, pair.a.site_id).click();
+    await expect(sheet).toHaveAttribute('data-snap', 'half');
+    await sheet.getByRole('button', { name: 'Expand details', exact: true }).focus();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveAttribute('data-snap', 'peek');
+
+    // A later selection keeps Peek: the line names the site and its status, and "Open details" raises Half.
+    await markOf(page, pair.b.site_id).click();
+    await expect.poll(() => searchParam(page, 'site')).toBe(pair.b.site_id);
+    await expect(sheet).toHaveAttribute('data-snap', 'peek');
+    await expect(sheet.getByTestId('sheet-peek')).toContainText(pair.b.site_id);
+    await expect(sheet.getByTestId('sheet-peek').locator('svg[data-status]')).toBeVisible();
+    await sheet.getByRole('button', { name: 'Open details', exact: true }).click();
+    await expect(sheet).toHaveAttribute('data-snap', 'half');
+    await expect(sheet.getByTestId('site-id')).toContainText(pair.b.site_id);
+  });
+
+  test('sheet: dragging the handle snaps by direction with a 25% threshold and never touches the selection', async ({ page }) => {
+    await openExplore(page, '?site=ind_H1');
+    const sheet = sheetOf(page);
+    await expect(sheet).toHaveAttribute('data-snap', 'half');
+
+    const dragBy = async (area: Locator, dy: number) => {
+      // A sheet that is still settling from the last snap has not reached the handle row's final place (200 ms).
+      await page.waitForTimeout(350);
+      const box = (await area.boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + dy / 2, { steps: 4 });
+      await page.mouse.move(x, y + dy, { steps: 4 });
+      await page.mouse.up();
+    };
+
+    // Half to Full needs more than 25% of the way (about 104 px): 40 px up returns to Half, 200 px up opens Full.
+    await dragBy(sheet.locator('[data-sheet-drag]'), -40);
+    await expect(sheet).toHaveAttribute('data-snap', 'half');
+    await dragBy(sheet.locator('[data-sheet-drag]'), -200);
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+
+    // Full to Half the same way, from the dialog's own handle row.
+    await dragBy(dialog.locator('[data-sheet-drag]'), 40);
+    await expect(dialog).toBeVisible();
+    await dragBy(dialog.locator('[data-sheet-drag]'), 200);
+    await expect(dialog).toHaveCount(0);
+    await expect(sheet).toHaveAttribute('data-snap', 'half');
+
+    // Half to Peek: a small pull returns, a long one lowers it.
+    await dragBy(sheet.locator('[data-sheet-drag]'), 50);
+    await expect(sheet).toHaveAttribute('data-snap', 'half');
+    await dragBy(sheet.locator('[data-sheet-drag]'), 250);
+    await expect(sheet).toHaveAttribute('data-snap', 'peek');
+
+    // The drag moved the sheet and nothing else.
+    expect(searchParam(page, 'site')).toBe('ind_H1');
+    await expect(sheet.getByTestId('sheet-peek')).toContainText('ind_H1');
   });
 });

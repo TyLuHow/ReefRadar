@@ -2,7 +2,7 @@
 
 import clsx from 'clsx';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Dialog as RacDialog, DialogTrigger, Modal } from 'react-aria-components';
 import type { ContractSite } from '@/features/contract';
 import { Button, STATUS_LABELS, StatusMark, SurfaceModalOverlay } from '@/features/ui';
@@ -45,18 +45,71 @@ const SNAP_HEIGHT: Record<SheetSnap, string> = {
 
 const PANEL_RULE = 'border-t-(length:--rule-w-heavy) border-rule-heavy';
 
+const SNAP_ORDER: readonly SheetSnap[] = ['peek', 'half', 'full'];
+
+/** A drag must cover this share of the distance to the next snap before the sheet moves to it (UI-SPEC: 25%). */
+export const DRAG_THRESHOLD = 0.25;
+/** Movement (px) below which a press on the drag area is a tap, not a drag. */
+const DRAG_SLOP_PX = 4;
+
+/** The three snap heights in px: Peek, Half (50dvh) and Full (the viewport below the workspace header). */
+export function snapHeights(root: HTMLElement | null): Record<SheetSnap, number> {
+  const header = root?.parentElement?.firstElementChild;
+  const top = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 0;
+  return { peek: PEEK_HEIGHT_PX, half: Math.round(window.innerHeight * 0.5), full: Math.max(PEEK_HEIGHT_PX, window.innerHeight - top) };
+}
+
+/**
+ * The snap a drag ends on. `dy` is the pointer's vertical travel in px (negative is up). The sheet moves to the next snap
+ * in the direction of the drag once the travel exceeds 25% of the distance to it, and on to the one after when the travel
+ * also exceeds that whole distance plus 25% of the next one; otherwise it returns to where it started.
+ */
+export function snapAfterDrag(from: SheetSnap, dy: number, heights: Record<SheetSnap, number>): SheetSnap {
+  const step = dy < 0 ? 1 : -1;
+  let index = SNAP_ORDER.indexOf(from);
+  let remaining = Math.abs(dy);
+  for (;;) {
+    const next = SNAP_ORDER[index + step];
+    if (next === undefined) return SNAP_ORDER[index]!;
+    const distance = Math.abs(heights[next] - heights[SNAP_ORDER[index]!]);
+    if (remaining <= distance * DRAG_THRESHOLD) return SNAP_ORDER[index]!;
+    index += step;
+    remaining -= distance;
+  }
+}
+
+/** Pointer handlers for the drag area of a handle row. */
+interface DragHandlers {
+  onPointerDown: (event: PointerEvent<HTMLElement>) => void;
+  onPointerMove: (event: PointerEvent<HTMLElement>) => void;
+  onPointerUp: (event: PointerEvent<HTMLElement>) => void;
+  onPointerCancel: (event: PointerEvent<HTMLElement>) => void;
+}
+
 /** The handle button of the sheet that holds `root`, or null. */
 function handleOf(root: HTMLElement | null): HTMLElement | null {
   return root?.querySelector<HTMLElement>(`[${HANDLE_ATTR}]`) ?? null;
 }
 
-function HandleRow({ snap, onToggle, children }: { snap: SheetSnap; onToggle: () => void; children?: ReactNode }) {
+interface HandleRowProps {
+  snap: SheetSnap;
+  onToggle: () => void;
+  drag: DragHandlers;
+  /** Shown in the drag area: the Peek line or the grab bar. */
+  children?: ReactNode;
+  /** Controls between the drag area and the handle button; they are outside the drag area so a press on them never drags. */
+  trailing?: ReactNode;
+}
+
+function HandleRow({ snap, onToggle, drag, children, trailing }: HandleRowProps) {
   const full = snap === 'full';
   return (
     <div className="flex h-11 shrink-0 items-center gap-2 ps-4 pe-1">
-      <div data-sheet-drag="" className="flex h-11 min-w-0 flex-1 items-center gap-3 touch-none">
+      {/* touch-action none keeps a vertical touch drag from scrolling the page; the pointer is captured while it lasts. */}
+      <div data-sheet-drag="" {...drag} className="flex h-11 min-w-0 flex-1 touch-none items-center gap-3 select-none">
         {children}
       </div>
+      {trailing}
       <Button
         variant="icon"
         aria-label={full ? 'Collapse details' : 'Expand details'}
@@ -71,7 +124,7 @@ function HandleRow({ snap, onToggle, children }: { snap: SheetSnap; onToggle: ()
 }
 
 /** The one-line Peek content. */
-function PeekLine({ site, shown, onOpen }: { site: ContractSite | undefined; shown: number; onOpen: () => void }) {
+function PeekLine({ site, shown }: { site: ContractSite | undefined; shown: number }) {
   if (site === undefined) {
     return (
       <p data-testid="sheet-peek" className="text-body min-w-0 truncate">
@@ -81,21 +134,16 @@ function PeekLine({ site, shown, onOpen }: { site: ContractSite | undefined; sho
   }
   const word = STATUS_LABELS[site.status];
   return (
-    <>
-      <p data-testid="sheet-peek" className="text-body flex min-w-0 items-center gap-2">
-        <span className="sr-only">{peekSelected(site.site_id, word)}</span>
-        <span aria-hidden="true" className="font-data min-w-0 truncate">
-          {site.site_id} ·
-        </span>
-        <StatusMark status={site.status} size={16} className="shrink-0" />
-        <span aria-hidden="true" className="shrink-0 font-semibold">
-          {word}
-        </span>
-      </p>
-      <Button variant="quiet" onPress={onOpen} className="shrink-0">
-        Open details
-      </Button>
-    </>
+    <p data-testid="sheet-peek" className="text-body flex min-w-0 items-center gap-2">
+      <span className="sr-only">{peekSelected(site.site_id, word)}</span>
+      <span aria-hidden="true" className="font-data min-w-0 truncate">
+        {site.site_id} ·
+      </span>
+      <StatusMark status={site.status} size={16} className="shrink-0" />
+      <span aria-hidden="true" className="shrink-0 font-semibold">
+        {word}
+      </span>
+    </p>
   );
 }
 
@@ -128,7 +176,7 @@ function useFullDialogSetup() {
   return dialogRef;
 }
 
-function FullBody({ sites, snap, onToggle }: { sites: readonly ContractSite[]; snap: SheetSnap; onToggle: () => void }) {
+function FullBody({ sites, snap, onToggle, drag }: { sites: readonly ContractSite[]; snap: SheetSnap; onToggle: () => void; drag: DragHandlers }) {
   const dialogRef = useFullDialogSetup();
   return (
     <RacDialog
@@ -138,7 +186,9 @@ function FullBody({ sites, snap, onToggle }: { sites: readonly ContractSite[]; s
       }}
       className="flex min-h-0 flex-1 flex-col outline-none"
     >
-      <HandleRow snap={snap} onToggle={onToggle} />
+      <HandleRow snap={snap} onToggle={onToggle} drag={drag}>
+        <GrabBar />
+      </HandleRow>
       <div className="min-h-0 flex-1">
         <InspectorPanel sites={sites} />
       </div>
@@ -179,6 +229,48 @@ export function InspectorSheet({ sites, shown, id }: InspectorSheetProps) {
   const stepDown = (current: SheetSnap): SheetSnap => (current === 'full' ? 'half' : 'peek');
   const toggle = () => (snap === 'full' ? setSnap('half') : expand());
 
+  // Dragging the handle row (06-13, UI-SPEC "Tablet and phone"): the pointer is captured, the aside follows it directly (no
+  // state, no frame loop), and on release the sheet snaps by direction with a 25% threshold. A drag only changes the snap:
+  // it never selects or clears anything. Capture is released on up and on cancel.
+  const drag = useRef<{ pointerId: number; startY: number; from: SheetSnap; fromHeight: number; moved: boolean } | null>(null);
+  const finishDrag = (event: PointerEvent<HTMLElement>, cancelled: boolean) => {
+    const current = drag.current;
+    if (current === null || event.pointerId !== current.pointerId) return;
+    drag.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    const root = rootRef.current;
+    if (root !== null) {
+      root.style.transition = '';
+      root.style.height = '';
+    }
+    if (cancelled || !current.moved) return;
+    const target = snapAfterDrag(current.from, event.clientY - current.startY, snapHeights(root));
+    if (target !== current.from) setSnap(target);
+  };
+  const dragHandlers: DragHandlers = {
+    onPointerDown: (event) => {
+      if (event.button !== 0 || drag.current !== null) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      const heights = snapHeights(rootRef.current);
+      drag.current = { pointerId: event.pointerId, startY: event.clientY, from: snap, fromHeight: heights[snap === 'full' ? 'half' : snap], moved: false };
+    },
+    onPointerMove: (event) => {
+      const current = drag.current;
+      if (current === null || event.pointerId !== current.pointerId) return;
+      const dy = event.clientY - current.startY;
+      if (!current.moved && Math.abs(dy) < DRAG_SLOP_PX) return;
+      current.moved = true;
+      // Behind the Full dialog the aside is out of sight: only the release matters there.
+      const root = rootRef.current;
+      if (current.from === 'full' || root === null) return;
+      const heights = snapHeights(root);
+      root.style.transition = 'none';
+      root.style.height = `${Math.min(heights.full, Math.max(PEEK_HEIGHT_PX, current.fromHeight - dy))}px`;
+    },
+    onPointerUp: (event) => finishDrag(event, false),
+    onPointerCancel: (event) => finishDrag(event, true),
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     // Escape on Half steps down to Peek; Peek has nowhere lower to go. A nested control that already handled it (a popover) keeps it.
     if (event.key !== 'Escape' || event.defaultPrevented || snap !== 'half') return;
@@ -203,8 +295,19 @@ export function InspectorSheet({ sites, shown, id }: InspectorSheetProps) {
           SNAP_HEIGHT[snap],
         )}
       >
-        <HandleRow snap={snap} onToggle={toggle}>
-          {snap === 'peek' ? <PeekLine site={site} shown={shown} onOpen={() => setSnap('half')} /> : <GrabBar />}
+        <HandleRow
+          snap={snap}
+          onToggle={toggle}
+          drag={dragHandlers}
+          trailing={
+            snap === 'peek' && site !== undefined ? (
+              <Button variant="quiet" onPress={() => setSnap('half')} className="shrink-0">
+                Open details
+              </Button>
+            ) : null
+          }
+        >
+          {snap === 'peek' ? <PeekLine site={site} shown={shown} /> : <GrabBar />}
         </HandleRow>
         {snap === 'half' ? (
           <div className="min-h-0 flex-1">
@@ -224,7 +327,7 @@ export function InspectorSheet({ sites, shown, id }: InspectorSheetProps) {
               PANEL_RULE,
             )}
           >
-            <FullBody sites={sites} snap="full" onToggle={() => setSnap('half')} />
+            <FullBody sites={sites} snap="full" onToggle={() => setSnap('half')} drag={dragHandlers} />
           </Modal>
         </SurfaceModalOverlay>
       </DialogTrigger>
