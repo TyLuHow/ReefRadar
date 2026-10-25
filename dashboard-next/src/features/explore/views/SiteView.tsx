@@ -3,7 +3,7 @@
 import clsx from 'clsx';
 import { ArrowLeft, Link2 } from 'lucide-react';
 import { useQueryStates } from 'nuqs';
-import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, createContext, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useContract, type ContractSite } from '@/features/contract';
 import { ProvenanceChip, RLabel, doiUrl, safeHttpsUrl, whyPanelDataFromSite } from '@/features/instrument';
 import { Button, STATUS_LABELS, StatusMark } from '@/features/ui';
@@ -21,6 +21,7 @@ import { recordedSiteIds } from '../recordings';
 import { useExploreStore } from '../store';
 import { exploreParsers, useExploreActions, useFilters } from '../url-state';
 import { LINK_COPIED, LINK_COPY_FAILED } from '../workspace-copy';
+import type { PlaybackReporter } from '../Bench';
 import { NearestSites } from './NearestSites';
 
 /**
@@ -38,6 +39,13 @@ import { NearestSites } from './NearestSites';
  * line with a 44 px hit area. A missing value reads "Not recorded" with the stored reason, never dropped.
  * All contract text is rendered as React text (T-06-08-02); there is no HTML injection path.
  */
+
+/**
+ * The Inspector sheet's playback reporter (06-13). The Site view is remounted for every site, so the stop-on-change
+ * announcement is owned by the sheet, which outlives it; the Bench section below 1024 px reports through this context.
+ * Absent on the docked layouts, where the Bench strip owns it.
+ */
+export const InspectorPlaybackContext = createContext<PlaybackReporter | undefined>(undefined);
 
 /** Text with a break opportunity after each underscore, so an id wraps where it reads naturally. */
 function BreakAfterUnderscores({ text }: { text: string }) {

@@ -10,11 +10,13 @@ import { AtlasHeader, useView } from './AtlasHeader';
 import { Bench } from './Bench';
 import { FilterRail } from './FilterRail';
 import { InspectorPanel } from './InspectorPanel';
+import { InspectorSheet } from './InspectorSheet';
 import { TableView } from './TableView';
 import { activeFilterCount, filterSites, isHiddenByFilters } from './derive';
 import { clusterSlug } from './ids';
 import { recordedSiteIds } from './recordings';
 import { useExploreStore } from './store';
+import { DOCKED_INSPECTOR_QUERY, useMediaQuery } from './use-media-query';
 import { sanitizeExploreState, useExploreActions, useExploreState, useFilters, useSelection } from './url-state';
 import { clusterAnnouncement, selectionAnnouncement } from './workspace-copy';
 
@@ -175,6 +177,18 @@ export function ExploreWorkspace() {
     [list, filters],
   );
   const { clearFilters } = useExploreActions();
+  // From 1024 px the Inspector is docked at the right; below it, it is the bottom sheet (D-03). The server renders the
+  // docked layout and a tablet switches on the client.
+  const dockedInspector = useMediaQuery(DOCKED_INSPECTOR_QUERY, true);
+  // The first selection of the session opens the sheet at half height; after that it keeps the snap the visitor chose.
+  const hasSelection = selectedId !== null || clusterId !== null;
+  useEffect(() => {
+    if (dockedInspector || !hasSelection) return;
+    const { sheetOpenedOnce, markSheetOpened, setSheetSnap } = useExploreStore.getState();
+    if (sheetOpenedOnce) return;
+    setSheetSnap('half');
+    markSheetOpened();
+  }, [dockedInspector, hasSelection]);
   // A selected site the filters hide stays drawn, with its ring; it is in no count.
   const hiddenSelected =
     list !== undefined && filtered !== undefined && isHiddenByFilters(selectedId, filtered, list)
@@ -194,7 +208,7 @@ export function ExploreWorkspace() {
           <UrlCleanup sites={list} version={sites.version} />
         </>
       ) : null}
-      <div className="h-dvh grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]">
+      <div className="relative h-dvh grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]">
         <div className="px-(--gutter) pt-3">
           <h1 className="sr-only">Explore: reference sites</h1>
           <InstrumentHeader current="Explore" contractVersion={sites.version} siteCount={list?.length} />
@@ -260,15 +274,18 @@ export function ExploreWorkspace() {
             {/* The Bench strip (06-12): the selected site's real clip, from 1024 px up. DOM order: Atlas or Table, Bench, Inspector. */}
             <Bench sites={list ?? []} />
           </div>
-          <aside
-            id={inspectorId}
-            tabIndex={-1}
-            aria-label="Inspector"
-            className="focus-visible:focus-ring-inset w-(--size-inspector-narrow) xl:w-(--size-inspector) shrink-0 bg-panel"
-          >
-            <InspectorPanel sites={list ?? []} />
-          </aside>
+          {dockedInspector ? (
+            <aside
+              id={inspectorId}
+              tabIndex={-1}
+              aria-label="Inspector"
+              className="focus-visible:focus-ring-inset w-(--size-inspector-narrow) xl:w-(--size-inspector) shrink-0 bg-panel"
+            >
+              <InspectorPanel sites={list ?? []} />
+            </aside>
+          ) : null}
         </div>
+        {dockedInspector ? null : <InspectorSheet id={inspectorId} sites={list ?? []} shown={filtered?.length ?? 0} />}
       </div>
       {list !== undefined ? <AttributionRow sites={list} /> : null}
     </>
