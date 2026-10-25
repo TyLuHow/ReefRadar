@@ -1,0 +1,11 @@
+/*
+ * Stylesheet applied to every explore-shots capture (06-16, RESEARCH Pitfall 13 / assumption A4).
+ *
+ * The MapLibre canvas is the one part of /explore a pinned browser cannot reproduce byte for byte (WebGL raster),
+ * and a Playwright mask would also hide the marks the workspace draws over it (they are DOM, in the overlay). So the
+ * canvas is hidden here, as the 01-20 baselines hide canvases: the ground colour shows through, the tiles are a
+ * transparent PNG anyway, and the mark overlay, the controls and the panels are captured as they are.
+ */
+.maplibregl-canvas {
+  visibility: hidden !important;
+}
