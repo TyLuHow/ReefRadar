@@ -102,6 +102,9 @@ const DRAG_TOLERANCE_PX = 5;
 const SITE_HALF = 12;
 const HEXAGON_HALF = HEXAGON_SIZE / 2;
 
+/** Room (px) a selected mark's id label needs on its right before it is put on the left instead. */
+const LABEL_ROOM_PX = 120;
+
 /** Code-point order, so the first mark is stable across locales. */
 function byId(a: ContractSite, b: ContractSite): number {
   return a.site_id < b.site_id ? -1 : a.site_id > b.site_id ? 1 : 0;
@@ -294,6 +297,8 @@ interface Entry {
 interface SoundGeometry {
   fit: ProjectionFit | null;
   origin: { x: number; y: number };
+  /** The plot area's width (px): a selected mark near its right edge puts its id label on the left. */
+  width: number;
   tray: Map<string, { x: number; y: number }>;
 }
 
@@ -365,7 +370,7 @@ export function MarkLayer({
   // The lens the marks are positioned for. It changes in the morph effect below, after the new lens has rendered,
   // so marks that mount for a morph start at the old lens's positions and glide.
   const positionLens = useRef<Lens>(lens);
-  const soundGeometry = useRef<SoundGeometry>({ fit: null, origin: { x: 0, y: 0 }, tray: new Map() });
+  const soundGeometry = useRef<SoundGeometry>({ fit: null, origin: { x: 0, y: 0 }, width: 0, tray: new Map() });
   // True from the render that sees a new lens until the glide has run: hexagons and the marks of both lenses stay mounted.
   const [morphing, setMorphing] = useState(false);
   const [seenLens, setSeenLens] = useState<Lens>(lens);
@@ -533,7 +538,7 @@ export function MarkLayer({
     const stage = layer?.closest('[data-atlas-stage]');
     const plot = stage?.querySelector<HTMLElement>('[data-plot-area]');
     if (layer == null || stage == null || plot == null) {
-      soundGeometry.current = { fit: null, origin: { x: 0, y: 0 }, tray: new Map() };
+      soundGeometry.current = { fit: null, origin: { x: 0, y: 0 }, width: 0, tray: new Map() };
       return;
     }
     const layerRect = layer.getBoundingClientRect();
@@ -546,6 +551,7 @@ export function MarkLayer({
     soundGeometry.current = {
       fit: fitProjection(domainSites, { width: plotRect.width, height: plotRect.height }),
       origin: { x: plotRect.left - layerRect.left, y: plotRect.top - layerRect.top },
+      width: plotRect.width,
       tray,
     };
   }, [domainSites]);
@@ -558,6 +564,10 @@ export function MarkLayer({
       const { anchorX, anchorY, x, y, displaced } = positionOf(entry);
       // The button's centre is the mark's drawn position.
       element.style.transform = `translate3d(${x - entry.half}px, ${y - entry.half}px, 0)`;
+      if (entry.kind === 'site' && positionLens.current === 'sound') {
+        const { origin, width } = soundGeometry.current;
+        element.dataset.labelSide = x > origin.x + width - LABEL_ROOM_PX ? 'left' : 'right';
+      }
       if (!displaced) continue;
       const line = leaderLines.current.get(entry.key);
       if (line !== undefined) {
@@ -664,10 +674,16 @@ export function MarkLayer({
     if (!sound) return;
     const stage = layerRef.current?.closest('[data-atlas-stage]');
     if (stage == null) return;
-    const observer = new ResizeObserver(() => recomputeRef.current());
+    const remeasure = () => recomputeRef.current();
+    const observer = new ResizeObserver(remeasure);
     observer.observe(stage);
     for (const part of stage.querySelectorAll('[data-plot-area], [data-tray]')) observer.observe(part);
-    return () => observer.disconnect();
+    // A scrolled tray moves its rows under the marks that float over them (scroll does not bubble: capture it).
+    stage.addEventListener('scroll', remeasure, true);
+    return () => {
+      observer.disconnect();
+      stage.removeEventListener('scroll', remeasure, true);
+    };
   }, [sound]);
 
   // The leader lines of newly displaced marks exist after this commit: give them their coordinates.
@@ -998,7 +1014,7 @@ export function MarkLayer({
               <span
                 aria-hidden="true"
                 data-selected-id=""
-                className="text-small font-data text-ink bg-ground pointer-events-none absolute left-full top-1/2 ms-3 -translate-y-1/2 px-1 whitespace-nowrap"
+                className="text-small font-data text-ink bg-ground pointer-events-none absolute left-full top-1/2 ms-3 -translate-y-1/2 px-1 whitespace-nowrap [[data-label-side=left]_&]:right-full [[data-label-side=left]_&]:left-auto [[data-label-side=left]_&]:me-3 [[data-label-side=left]_&]:ms-0"
               >
                 {site.site_id}
               </span>

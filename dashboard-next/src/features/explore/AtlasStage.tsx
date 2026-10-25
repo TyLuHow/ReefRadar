@@ -9,7 +9,7 @@ import { OSM_TILE_URL, WORLD_MAP_STYLE, detectWebGL2Support, isFatalMapError, ma
 import { reportClientError } from '@/features/monitoring';
 import { EmptyState, findSurfaceRoot } from '@/features/ui';
 import { useLens } from './AtlasHeader';
-import { OFFSET_CAPTION, TILES_FAILED, projectionFacts } from './atlas-copy';
+import { OFFSET_CAPTION, PLACE_ANNOUNCEMENT, TILES_FAILED, projectionFacts, soundAnnouncement } from './atlas-copy';
 import { deriveClusters } from './derive';
 import { CLUSTER_FIT_MAX_ZOOM, CLUSTER_MAX_ZOOM, FIT_PADDING, SITE_FLY_ZOOM, parseDurationMs } from './geometry';
 import { MarkLayer, morphMs } from './MarkLayer';
@@ -177,6 +177,20 @@ export function AtlasStage({
   useEffect(() => {
     soundRef.current = sound;
   }, [sound]);
+
+  // After a lens switch (never on first render, and not when the filters change) say which layout is showing.
+  const announce = useExploreStore((state) => state.announce);
+  const announcedLens = useRef(lens);
+  useEffect(() => {
+    if (announcedLens.current === lens) return;
+    announcedLens.current = lens;
+    if (lens === 'place') {
+      announce(PLACE_ANNOUNCEMENT);
+      return;
+    }
+    const placed = sites.filter((site) => site.projection !== null).length;
+    announce(soundAnnouncement(placed, sites.length - placed));
+  }, [lens, sites, announce]);
 
   // The plot is unmounted once its fade out has run (at once when the morph token is 0, under reduced motion).
   useEffect(() => {
@@ -370,8 +384,12 @@ export function AtlasStage({
           active={sound}
           loading={map === null}
           allSites={allSites}
+          sites={sites}
+          selectedId={selectedId}
+          onSelect={onSelect}
           manifest={contract.manifest}
           onClear={onClear}
+          onClearFilters={onClearFilters}
         />
       ) : null}
       {tilesFailed && !sound ? (
@@ -393,7 +411,7 @@ export function AtlasStage({
           {OFFSET_CAPTION}
         </p>
       ) : null}
-      {sites.length === 0 && onClearFilters !== undefined && !sound ? (
+      {sites.length === 0 && onClearFilters !== undefined && !plotMounted ? (
         // Filters that match nothing: the basemap stays; the message sits over it, centred.
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center p-5">
           <EmptyState

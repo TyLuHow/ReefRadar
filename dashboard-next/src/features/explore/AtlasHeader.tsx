@@ -121,28 +121,33 @@ export function AtlasHeader({ shown, total, filtered = false, sites = [] }: Atla
         </ToggleGroup>
       </div>
       <div className="flex items-center gap-2">
-        <Tooltip content={SHOW_ALL_LABEL}>
-          <Button
-            variant="icon"
-            aria-label={SHOW_ALL_LABEL}
-            isDisabled={sites.length === 0}
-            onPress={() => {
-              if (sites.length > 0) requestCamera(showAllRequest(sites));
-            }}
-          >
-            <Maximize2 size={20} strokeWidth={1.5} aria-hidden="true" />
-          </Button>
-        </Tooltip>
-        <Tooltip content="Zoom in">
-          <Button variant="icon" aria-label="Zoom in" onPress={() => requestCamera({ kind: 'zoom-by', delta: 1 })}>
-            <ZoomIn size={20} strokeWidth={1.5} aria-hidden="true" />
-          </Button>
-        </Tooltip>
-        <Tooltip content="Zoom out">
-          <Button variant="icon" aria-label="Zoom out" onPress={() => requestCamera({ kind: 'zoom-by', delta: -1 })}>
-            <ZoomOut size={20} strokeWidth={1.5} aria-hidden="true" />
-          </Button>
-        </Tooltip>
+        {lens === 'place' ? (
+          // The camera controls are for the place lens only: absent (not disabled) in the sound lens, whose frame is fixed.
+          <>
+            <Tooltip content={SHOW_ALL_LABEL}>
+              <Button
+                variant="icon"
+                aria-label={SHOW_ALL_LABEL}
+                isDisabled={sites.length === 0}
+                onPress={() => {
+                  if (sites.length > 0) requestCamera(showAllRequest(sites));
+                }}
+              >
+                <Maximize2 size={20} strokeWidth={1.5} aria-hidden="true" />
+              </Button>
+            </Tooltip>
+            <Tooltip content="Zoom in">
+              <Button variant="icon" aria-label="Zoom in" onPress={() => requestCamera({ kind: 'zoom-by', delta: 1 })}>
+                <ZoomIn size={20} strokeWidth={1.5} aria-hidden="true" />
+              </Button>
+            </Tooltip>
+            <Tooltip content="Zoom out">
+              <Button variant="icon" aria-label="Zoom out" onPress={() => requestCamera({ kind: 'zoom-by', delta: -1 })}>
+                <ZoomOut size={20} strokeWidth={1.5} aria-hidden="true" />
+              </Button>
+            </Tooltip>
+          </>
+        ) : null}
         <Button variant="quiet" onPress={() => void copyLink()}>
           <Link2 size={16} strokeWidth={1.5} aria-hidden="true" />
           {copied ? 'Link copied' : 'Copy link'}
