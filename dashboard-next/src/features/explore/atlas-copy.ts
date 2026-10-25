@@ -126,5 +126,29 @@ export function methodLine(manifest: ManifestProjectionSource | undefined): stri
   );
 }
 
+/** The tray's heading (D-06): "No acoustic position: {N} sites", "1 site" for one. N is computed, never typed. */
+export function trayHeading(n: number): string {
+  return `No acoustic position: ${pluralSites(n)}`;
+}
+
+/** The line under the tray's heading. */
+export const TRAY_EXPLAINER = 'These sites have no embedding, so they cannot be placed by sound. Their locations are on the map.';
+
+/** The tray when no site shown lacks an acoustic position. */
+export const TRAY_EMPTY = 'Every site shown has an acoustic position.';
+
+/** Announced after the switch to the sound lens: n sites are placed by sound, m have no acoustic position. */
+export function soundAnnouncement(n: number, m: number): string {
+  return `Sound layout. ${pluralSites(n)} placed by sound, ${m} without an acoustic position.`;
+}
+
+/** Announced after the switch back to the map. */
+export const PLACE_ANNOUNCEMENT = 'Place layout.';
+
+/** The plot's line when exactly one site is shown: one mark, no scale claims. */
+export function oneSiteLine(id: string): string {
+  return `One site: ${id}.`;
+}
+
 /** The mark layer's group name in the sound lens. */
 export const SOUND_GROUP_LABEL = 'Sites placed by sound';

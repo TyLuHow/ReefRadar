@@ -73,6 +73,14 @@ export function hexagonPath(width: number): string {
 /** Share of the plot box (per side) kept clear around the projected sites: UI-SPEC "Plot geometry", 8%. */
 export const PROJECTION_PADDING = 0.08;
 
+/** The tray sits beside the plot when the plot area is at least this wide (px), and below it when narrower. */
+export const TRAY_MIN_PLOT_WIDTH = 720;
+
+/** Where the not-positioned tray goes for a plot area `plotWidth` px wide (UI-SPEC "Not-positioned tray"). */
+export function trayPlacement(plotWidth: number): 'beside' | 'below' {
+  return plotWidth >= TRAY_MIN_PLOT_WIDTH ? 'beside' : 'below';
+}
+
 /** Half the side (px) of a plot mark: the smallest clear margin that keeps a mark at an extreme fully inside the box. */
 const MARK_HALF_PX = 12;
 
