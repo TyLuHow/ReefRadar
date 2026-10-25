@@ -1,5 +1,6 @@
 import type { ContractSite } from '@/features/contract';
 import { STATUS_LABELS } from '@/features/ui';
+import { formatCitation, getCitation } from '@/lib/citations';
 
 /**
  * The explore workspace's computed strings (06-03, UI-SPEC "Copywriting Contract"). Every number is a
@@ -39,6 +40,15 @@ export function selectionAnnouncement(site: Pick<ContractSite, 'site_id' | 'stat
 /** Announced when a place cluster is selected. */
 export function clusterAnnouncement(placeLabel: string, n: number): string {
   return `Selected cluster ${placeLabel}, ${pluralSites(n)}.`;
+}
+
+/**
+ * The attribution line under every clip in the Bench (UI-SPEC "Bench"): "Audio: {APA citation} · {licence}".
+ * Built from src/data/citations.json through formatCitation, so the DOI link and the licence are always
+ * present wherever audio is heard.
+ */
+export function benchAttribution(citationId: string): string {
+  return `Audio: ${formatCitation(citationId, 'apa')} · ${getCitation(citationId).licence}`;
 }
 
 export const LINK_COPIED = 'Link copied.';
