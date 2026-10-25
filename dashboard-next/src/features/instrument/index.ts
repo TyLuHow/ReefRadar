@@ -14,7 +14,7 @@ export type { AccentBlockProps } from './AccentBlock';
 export { BandSection } from './BandSection';
 export type { BandSectionProps } from './BandSection';
 export { DataTable } from './DataTable';
-export type { DataTableColumn, DataTableProps, DataTableState } from './DataTable';
+export type { DataTableColumn, DataTableProps, DataTableSort, DataTableState } from './DataTable';
 export { ProvenanceChip, provenanceChipText } from './ProvenanceChip';
 export type { ProvenanceChipKind, ProvenanceChipProps } from './ProvenanceChip';
 export { WhyPanel, WhyPanelBody, WhyPanelContent, WhyPanelSurface, whyPanelDataFromSite } from './WhyPanel';

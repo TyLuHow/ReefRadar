@@ -10,7 +10,12 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ContractSite } from '@/features/contract';
+import { TABLE_COLUMNS, descriptorToSort, sortToDescriptor } from '@/features/explore/TableView';
+import { recordedSiteIds } from '@/features/explore/recordings';
+import { SORT_COLUMNS } from '@/features/explore/url-state';
 import { DataTable, type DataTableColumn } from '@/features/instrument';
+import { HABITAT_STATUSES } from '@/features/ui';
 
 interface Row {
   id: string;
@@ -268,6 +273,95 @@ describe('DataTable: states', () => {
   it('keeps the title in every state', () => {
     render(<Table rows={[]} state="error" />);
     expect(screen.getByText('Reference sites')).toBeInTheDocument();
+  });
+});
+
+describe('DataTable: controlled sort and custom copy (06-11)', () => {
+  it('with `sort` the rendered order follows the prop, and a header press reports the toggled descriptor', async () => {
+    const user = userEvent.setup();
+    const onSortChange = vi.fn();
+    const { rerender } = render(<Table sort={{ column: 'country', direction: 'descending' }} onSortChange={onSortChange} />);
+    expect(header('Country')).toHaveAttribute('aria-sort', 'descending');
+    expect(rowIds()).toEqual(['ken_H1', 'ind_R2', 'aus_D1']);
+
+    // The press asks for the toggle; the table does not reorder by itself.
+    await user.click(header('Country'));
+    expect(onSortChange).toHaveBeenCalledTimes(1);
+    expect(onSortChange).toHaveBeenCalledWith({ column: 'country', direction: 'ascending' });
+    expect(header('Country')).toHaveAttribute('aria-sort', 'descending');
+    expect(rowIds()).toEqual(['ken_H1', 'ind_R2', 'aus_D1']);
+
+    // Another column starts ascending; the order changes only when the prop does.
+    await user.click(header('Site'));
+    expect(onSortChange).toHaveBeenLastCalledWith({ column: 'site', direction: 'ascending' });
+    rerender(<Table sort={{ column: 'site', direction: 'ascending' }} onSortChange={onSortChange} />);
+    expect(header('Site')).toHaveAttribute('aria-sort', 'ascending');
+    expect(rowIds()).toEqual(['aus_D1', 'ind_R2', 'ken_H1']);
+  });
+
+  it('without `sort` the table sorts itself exactly as before, even when `onSortChange` is given', async () => {
+    const user = userEvent.setup();
+    const onSortChange = vi.fn();
+    render(<Table onSortChange={onSortChange} />);
+    await user.click(header('Site'));
+    expect(header('Site')).toHaveAttribute('aria-sort', 'descending');
+    expect(rowIds()).toEqual(['ken_H1', 'ind_R2', 'aus_D1']);
+    expect(onSortChange).toHaveBeenCalledWith({ column: 'site', direction: 'descending' });
+  });
+
+  it('emptyTitle and emptyBody replace the empty copy', () => {
+    render(<Table rows={[]} state="empty" emptyTitle="No sites match." emptyBody="Clear the filters to see all sites." onClearFilters={() => undefined} />);
+    expect(screen.getByText('No sites match.')).toBeInTheDocument();
+    expect(screen.getByText('Clear the filters to see all sites.')).toBeInTheDocument();
+    expect(screen.queryByText('No rows match.')).toBeNull();
+  });
+
+  it('errorTitle and errorBody replace the error copy', () => {
+    render(<Table rows={[]} state="error" errorTitle="Sites could not be loaded." errorBody="Check your connection, then try again." />);
+    expect(screen.getByText('Sites could not be loaded.')).toBeInTheDocument();
+    expect(screen.getByText('Check your connection, then try again.')).toBeInTheDocument();
+    expect(screen.queryByText('The table could not be loaded.')).toBeNull();
+  });
+
+  it('giving only one of the four strings keeps the other default', () => {
+    render(<Table rows={[]} state="empty" emptyTitle="No sites match." />);
+    expect(screen.getByText('No sites match.')).toBeInTheDocument();
+    expect(screen.getByText('Clear the filters to see all rows.')).toBeInTheDocument();
+  });
+});
+
+describe('TableView: the URL sort and the Status order (06-11)', () => {
+  it('maps the URL sort to the RAC descriptor and back', () => {
+    expect(sortToDescriptor({ column: 'dataset', direction: 'asc' })).toEqual({ column: 'dataset', direction: 'ascending' });
+    expect(sortToDescriptor({ column: 'licence', direction: 'desc' })).toEqual({ column: 'licence', direction: 'descending' });
+    expect(descriptorToSort({ column: 'place', direction: 'ascending' })).toEqual({ column: 'place', direction: 'asc' });
+    expect(descriptorToSort({ column: 'recording', direction: 'descending' })).toEqual({ column: 'recording', direction: 'desc' });
+  });
+
+  it('refuses a column outside SORT_COLUMNS (T-06-11-01)', () => {
+    expect(descriptorToSort({ column: 'latitude', direction: 'ascending' })).toBeNull();
+  });
+
+  it('has exactly one column per SORT_COLUMNS entry, in that order, all sortable', () => {
+    expect(TABLE_COLUMNS.map((column) => column.id)).toEqual([...SORT_COLUMNS]);
+    for (const column of TABLE_COLUMNS) {
+      expect(column.sortable, column.id).toBe(true);
+      expect(column.sortValue, column.id).toBeTypeOf('function');
+    }
+  });
+
+  it('sorts Status in the ordinal order: degraded, restored early, restored mid, healthy, unknown', () => {
+    const status = TABLE_COLUMNS.find((column) => column.id === 'status')!;
+    const sortValue = status.sortValue!;
+    const order = HABITAT_STATUSES.map((value) => sortValue({ status: value } as ContractSite));
+    expect(order).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('sorts Recording as 1 for a recorded site and 0 for one without', () => {
+    const recording = TABLE_COLUMNS.find((column) => column.id === 'recording')!;
+    const recorded = [...recordedSiteIds()][0]!;
+    expect(recording.sortValue!({ site_id: recorded } as ContractSite)).toBe(1);
+    expect(recording.sortValue!({ site_id: 'no_such_site' } as ContractSite)).toBe(0);
   });
 });
 

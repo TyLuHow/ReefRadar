@@ -1,14 +1,15 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, ViewTransition, type ReactNode } from 'react';
 import { useReferenceSites, type ContractSite } from '@/features/contract';
 import { AttributionFooter, InstrumentHeader } from '@/features/instrument';
 import { ErrorState, LoadingState, Skeleton } from '@/features/ui';
 import { CITATIONS } from '@/lib/citations';
-import { AtlasHeader } from './AtlasHeader';
+import { AtlasHeader, useView } from './AtlasHeader';
 import { FilterRail } from './FilterRail';
 import { InspectorPanel } from './InspectorPanel';
+import { TableView } from './TableView';
 import { activeFilterCount, filterSites, isHiddenByFilters } from './derive';
 import { clusterSlug } from './ids';
 import { recordedSiteIds } from './recordings';
@@ -29,6 +30,9 @@ import { clusterAnnouncement, selectionAnnouncement } from './workspace-copy';
  *   history replace, and what was dropped is announced and shown in the Inspector;
  * - the attribution row under the 100dvh shell, reachable by page scroll: the citation, DOI and licence
  *   of every dataset in the contract.
+ *
+ * 06-11 makes the centre slot a choice of two views of the same filtered sites and selection: the Atlas
+ * (`view=map`, the default) or the site table (`view=table`), swapped under a ViewTransition.
  *
  * `useReferenceSites` is the only data source. The map is loaded with next/dynamic (ssr: false) and
  * its loading fallback is a Skeleton in instrument tokens. The surface root is the server layout's,
@@ -155,6 +159,7 @@ function AttributionRow({ sites }: { sites: readonly ContractSite[] }) {
 export function ExploreWorkspace() {
   const sites = useReferenceSites();
   const { siteId, clusterId, selectSite, selectCluster, clearSelection } = useSelection();
+  const view = useView();
   const announcement = useExploreStore((state) => state.announcement);
   const atlasId = useId();
   const inspectorId = useId();
@@ -188,7 +193,7 @@ export function ExploreWorkspace() {
           <UrlCleanup sites={list} version={sites.version} />
         </>
       ) : null}
-      <div className="h-dvh grid grid-rows-[auto_minmax(0,1fr)]">
+      <div className="h-dvh grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]">
         <div className="px-(--gutter) pt-3">
           <h1 className="sr-only">Explore: reference sites</h1>
           <InstrumentHeader current="Explore" contractVersion={sites.version} siteCount={list?.length} />
@@ -206,14 +211,21 @@ export function ExploreWorkspace() {
               filtered={activeFilterCount(filters) > 0}
               sites={filtered}
             />
+            {/* The centre slot (D-02): the Atlas or the site table, one at a time. The swap crossfades over --duration-view
+                (200 ms; none under reduced motion, tokens.css). The map unmounts in the Table view; its camera survives
+                in the URL. */}
+            <ViewTransition key={view} enter="motion-view" exit="motion-view" update="none" default="none">
+            {view === 'table' && filtered !== undefined && list !== undefined ? (
+              <TableView id={atlasId} sites={filtered} total={list.length} selectedId={selectedId} />
+            ) : (
             <section
               id={atlasId}
               tabIndex={-1}
-              aria-label="Atlas"
+              aria-label={view === 'map' ? 'Atlas' : 'Site table'}
               className="bg-ground focus-visible:focus-ring-inset relative min-h-0 flex-1"
             >
               <div className="absolute inset-0">
-                {filtered !== undefined ? (
+                {filtered !== undefined && view === 'map' ? (
                   <AtlasStage
                     sites={filtered}
                     selectedId={selectedId}
@@ -242,6 +254,8 @@ export function ExploreWorkspace() {
                 )}
               </div>
             </section>
+            )}
+            </ViewTransition>
           </div>
           <aside
             id={inspectorId}

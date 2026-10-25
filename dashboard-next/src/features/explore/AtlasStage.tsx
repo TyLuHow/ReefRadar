@@ -13,9 +13,9 @@ import { OFFSET_CAPTION, PLACE_ANNOUNCEMENT, TILES_FAILED, projectionFacts, soun
 import { deriveClusters } from './derive';
 import { CLUSTER_FIT_MAX_ZOOM, CLUSTER_MAX_ZOOM, FIT_PADDING, SITE_FLY_ZOOM, parseDurationMs } from './geometry';
 import { MarkLayer, morphMs } from './MarkLayer';
-import { SoundPlot } from './SoundPlot';
+import { SoundPlot, SoundPlotBoundary } from './SoundPlot';
 import { useExploreStore, type SequencedCameraRequest } from './store';
-import { MAX_ZOOM, MIN_ZOOM, cameraDiffers, roundCamera, useCamera, type Camera } from './url-state';
+import { MAX_ZOOM, MIN_ZOOM, cameraDiffers, roundCamera, useCamera, useExploreActions, type Camera } from './url-state';
 
 /**
  * AtlasStage (06-01, UI-SPEC "Atlas: place lens"): the MapLibre basemap and camera, and nothing else.
@@ -136,6 +136,10 @@ export function AtlasStage({
   onClearFilters,
 }: AtlasStageProps) {
   const { camera, writeCamera } = useCamera();
+  const { setView } = useExploreActions();
+  const showTable = useCallback(() => setView('table'), [setView]);
+  // True once the plot threw while rendering: the sound lens then shows its error state and draws no marks.
+  const [plotFailed, setPlotFailed] = useState(false);
   const lens = useLens();
   const sound = lens === 'sound';
   // The projection's domain is every contract site and the caveats come from the manifest, never the filtered set.
@@ -325,9 +329,15 @@ export function AtlasStage({
   }, []);
 
   if (!webgl2 || failed) {
+    // The Table view is the complete alternative (UI-SPEC "Place-lens states", "WebGL unavailable").
     return (
-      <div role="status" className="flex h-full items-center justify-center p-6 text-body text-muted">
-        This browser cannot draw the map.
+      <div role="status" data-map-unavailable="" className="flex h-full items-center justify-center p-6">
+        <EmptyState
+          className="bg-ground max-w-sm"
+          title="This browser cannot draw the map."
+          body="The table has the same sites."
+          action={{ label: 'Show table', onPress: showTable }}
+        />
       </div>
     );
   }
@@ -365,7 +375,7 @@ export function AtlasStage({
       >
         <AttributionControl compact={false} position="bottom-right" />
       </Map>
-      {map !== null && (!sound || soundReady) ? (
+      {map !== null && (!sound || (soundReady && !plotFailed)) ? (
         <MarkLayer
           map={map}
           sites={sites}
@@ -380,17 +390,20 @@ export function AtlasStage({
         />
       ) : null}
       {plotMounted ? (
-        <SoundPlot
-          active={sound}
-          loading={map === null}
-          allSites={allSites}
-          sites={sites}
-          selectedId={selectedId}
-          onSelect={onSelect}
-          manifest={contract.manifest}
-          onClear={onClear}
-          onClearFilters={onClearFilters}
-        />
+        <SoundPlotBoundary onFailed={() => setPlotFailed(true)} onShowTable={showTable}>
+          <SoundPlot
+            active={sound}
+            loading={map === null}
+            allSites={allSites}
+            sites={sites}
+            selectedId={selectedId}
+            onSelect={onSelect}
+            manifest={contract.manifest}
+            onClear={onClear}
+            onClearFilters={onClearFilters}
+            onShowTable={showTable}
+          />
+        </SoundPlotBoundary>
       ) : null}
       {tilesFailed && !sound ? (
         // One line under the header: the marks are still drawn, on the ground colour.

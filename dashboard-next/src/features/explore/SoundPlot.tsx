@@ -2,8 +2,9 @@
 
 import clsx from 'clsx';
 import Link from 'next/link';
-import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Component, useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { ContractSite } from '@/features/contract';
+import { reportClientError } from '@/features/monitoring';
 import { EmptyState, ErrorState, LoadingState, Skeleton } from '@/features/ui';
 import {
   METHODS_LINK_HREF,
@@ -38,7 +39,8 @@ import { fitProjection, trayPlacement, type PlotBox } from './geometry';
  *
  * States: loading (skeleton plot and tray, "Loading plot…"), empty (zero lines and axis titles stay, an
  * EmptyState over the plot), one site ("One site: {id}."), and error (no explained variance in the contract:
- * "The plot could not be drawn." with the missing-variance method line; no plot without its caveat).
+ * "The plot could not be drawn." with the missing-variance method line; no plot without its caveat). The error
+ * state carries a "Show table" button (06-11), and `SoundPlotBoundary` gives a render error the same state.
  *
  * Fading: the component mounts transparent and goes to opaque on the morph token (`data-shown`), and goes back
  * to transparent when `active` ends; the Atlas unmounts it once the fade has run. While inactive it is inert and
@@ -61,6 +63,53 @@ export interface SoundPlotProps {
   /** A click on empty plot clears the selection. */
   onClear: () => void;
   onClearFilters?: () => void;
+  /** The error state's "Show table" action: the Table view has the same sites (06-11). */
+  onShowTable?: () => void;
+}
+
+const PLOT_ERROR_TITLE = 'The plot could not be drawn.';
+const PLOT_ERROR_BODY = 'The table has the same sites.';
+const SHOW_TABLE_LABEL = 'Show table';
+
+interface SoundPlotBoundaryProps {
+  children: ReactNode;
+  /** Called once when the plot threw while rendering (the Atlas then draws no marks over the error). */
+  onFailed?: () => void;
+  onShowTable?: () => void;
+}
+
+/**
+ * Catches a render error in the plot (06-11): without it the route error page would replace the whole
+ * workspace for a failure that only concerns the sound lens. The same error state as a contract with no
+ * explained variance is shown, with the same "Show table" action; the error is reported once through
+ * the monitoring module and its message is never shown (the route error-page rule).
+ */
+export class SoundPlotBoundary extends Component<SoundPlotBoundaryProps, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown): void {
+    reportClientError(error instanceof Error ? error : new Error('Sound plot render error'), { source: 'error-boundary' });
+    this.props.onFailed?.();
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div data-sound-plot-error="" className="bg-ground absolute inset-0 z-0 p-5">
+        <ErrorState
+          announce="status"
+          title={PLOT_ERROR_TITLE}
+          body={PLOT_ERROR_BODY}
+          onRetry={this.props.onShowTable}
+          retryLabel={SHOW_TABLE_LABEL}
+        />
+      </div>
+    );
+  }
 }
 
 /** An element's size in px, measured from the element itself (so MarkLayer and this component agree). */
@@ -94,7 +143,18 @@ function byId(a: ContractSite, b: ContractSite): number {
   return a.site_id < b.site_id ? -1 : a.site_id > b.site_id ? 1 : 0;
 }
 
-export function SoundPlot({ active, loading, allSites, sites, selectedId, onSelect, manifest, onClear, onClearFilters }: SoundPlotProps) {
+export function SoundPlot({
+  active,
+  loading,
+  allSites,
+  sites,
+  selectedId,
+  onSelect,
+  manifest,
+  onClear,
+  onClearFilters,
+  onShowTable,
+}: SoundPlotProps) {
   const [plotRef, box] = useMeasured();
   const [rootRef, rootBox] = useMeasured();
   const rootElement = useRef<HTMLDivElement | null>(null);
@@ -179,7 +239,13 @@ export function SoundPlot({ active, loading, allSites, sites, selectedId, onSele
             </LoadingState>
           ) : facts === null ? (
             <div className="p-5">
-              <ErrorState announce="status" title="The plot could not be drawn." body="The table has the same sites." />
+              <ErrorState
+                announce="status"
+                title={PLOT_ERROR_TITLE}
+                body={PLOT_ERROR_BODY}
+                onRetry={onShowTable}
+                retryLabel={SHOW_TABLE_LABEL}
+              />
             </div>
           ) : box !== null ? (
             <>
