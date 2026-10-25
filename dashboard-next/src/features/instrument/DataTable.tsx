@@ -14,11 +14,13 @@ import { Cell, Column, EmptyState, ErrorState, LoadingState, Row, Skeleton, Tabl
  * whole set when `rows` is a filtered part of it) or, without `total`, k itself. A row set of one
  * therefore reads "Showing 1 of {n} sites" when it is a filter of n.
  *
- * Sorting is two-state, ascending and descending, held in the component: a sortable column needs a
+ * Sorting is two-state, ascending and descending, held in the component unless the owner passes `sort` (and
+ * `onSortChange`, 06-11), which makes it controlled: a sortable column needs a
  * `sortValue`; pressing a header toggles, and pressing another column starts ascending. Numbers
  * compare as numbers, text compares naturally ("H2" before "H10"). Selection is none or single; a
  * row action (`onRowAction`, "open the site") runs on Enter or click while Space toggles selection.
- * There is no pagination at this scale.
+ * There is no pagination at this scale. The empty and error wording defaults to "rows" and can be replaced
+ * (`emptyTitle`, `emptyBody`, `errorTitle`, `errorBody`) by an owner with its own noun.
  *
  * Every cell is the node `render` returns, so cell text is only ever React text (T-04-11-01); there
  * is no HTML injection path. Cells wrap, nothing is cut with an ellipsis.
@@ -32,6 +34,12 @@ import { Cell, Column, EmptyState, ErrorState, LoadingState, Row, Skeleton, Tabl
  */
 
 export type DataTableState = 'default' | 'loading' | 'empty' | 'error';
+
+/** A column id and a direction: the two states a sortable header toggles between. */
+export interface DataTableSort {
+  column: string;
+  direction: 'ascending' | 'descending';
+}
 
 export interface DataTableColumn<T> {
   id: string;
@@ -60,7 +68,15 @@ export interface DataTableProps<T> {
   /** The size of the whole set when `rows` is a filtered part of it. */
   total?: number;
   getRowId: (row: T) => string;
-  initialSort?: { column: string; direction: 'ascending' | 'descending' };
+  initialSort?: DataTableSort;
+  /**
+   * The sort, when the owner holds it (06-11: the explore workspace keeps it in the URL). With `sort` the table is
+   * controlled: the rendered order follows this prop, never internal state, and a header press only calls
+   * `onSortChange` with the toggled descriptor. Without it the table sorts itself, starting from `initialSort`.
+   */
+  sort?: DataTableSort;
+  /** Called with the new sort when a header is pressed (in both the controlled and the self-sorting table). */
+  onSortChange?: (sort: DataTableSort) => void;
   selectionMode?: 'none' | 'single';
   selectedId?: string | null;
   defaultSelectedId?: string;
@@ -77,6 +93,12 @@ export interface DataTableProps<T> {
   state?: DataTableState;
   onRetry?: () => void;
   onClearFilters?: () => void;
+  /** Replace the empty state's title and body (the defaults are "No rows match." and "Clear the filters to see all rows."). */
+  emptyTitle?: string;
+  emptyBody?: string;
+  /** Replace the error state's title and body (the defaults are "The table could not be loaded." and "Reload the page to try again."). */
+  errorTitle?: string;
+  errorBody?: string;
   className?: string;
 }
 
@@ -125,6 +147,8 @@ export function DataTable<T>({
   total,
   getRowId,
   initialSort,
+  sort: controlledSort,
+  onSortChange,
   selectionMode = 'none',
   selectedId,
   defaultSelectedId,
@@ -136,12 +160,18 @@ export function DataTable<T>({
   state = 'default',
   onRetry,
   onClearFilters,
+  emptyTitle = 'No rows match.',
+  emptyBody = 'Clear the filters to see all rows.',
+  errorTitle = 'The table could not be loaded.',
+  errorBody = 'Reload the page to try again.',
   className,
 }: DataTableProps<T>) {
   const titleId = useId();
   const regionRef = useRef<HTMLDivElement>(null);
   const scrolls = useScrollRegion(regionRef, state === 'default');
-  const [sort, setSort] = useState<SortDescriptor | undefined>(initialSort);
+  const [innerSort, setInnerSort] = useState<SortDescriptor | undefined>(initialSort);
+  // Controlled when the owner gives `sort`: the internal state is then unused.
+  const sort: SortDescriptor | undefined = controlledSort ?? innerSort;
   const [innerSelected, setInnerSelected] = useState<string | null>(defaultSelectedId ?? null);
   const selected = selectedId !== undefined ? selectedId : innerSelected;
 
@@ -154,6 +184,11 @@ export function DataTable<T>({
   if (sort && sortValue) {
     const sign = sort.direction === 'descending' ? -1 : 1;
     ordered.sort((a, b) => compareValues(sortValue(a), sortValue(b)) * sign);
+  }
+
+  function onSort(next: SortDescriptor) {
+    if (controlledSort === undefined) setInnerSort(next);
+    onSortChange?.({ column: String(next.column), direction: next.direction });
   }
 
   function onSelection(next: Selection) {
@@ -206,13 +241,13 @@ export function DataTable<T>({
   } else if (state === 'empty') {
     body = (
       <EmptyState
-        title="No rows match."
-        body="Clear the filters to see all rows."
+        title={emptyTitle}
+        body={emptyBody}
         action={onClearFilters ? { label: 'Clear filters', onPress: onClearFilters } : undefined}
       />
     );
   } else if (state === 'error') {
-    body = <ErrorState announce="status" title="The table could not be loaded." body="Reload the page to try again." onRetry={onRetry} />;
+    body = <ErrorState announce="status" title={errorTitle} body={errorBody} onRetry={onRetry} />;
   } else {
     body = (
       <>
@@ -232,7 +267,7 @@ export function DataTable<T>({
             disabledKeys={disabledIds}
             onRowAction={onRowAction ? (key) => onRowAction(String(key)) : undefined}
             sortDescriptor={sort}
-            onSortChange={setSort}
+            onSortChange={onSort}
           >
             <TableHeader>
               {columns.map((column, index) => (

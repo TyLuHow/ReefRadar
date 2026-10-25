@@ -282,14 +282,14 @@ describe('DataTable: controlled sort and custom copy (06-11)', () => {
     const onSortChange = vi.fn();
     const { rerender } = render(<Table sort={{ column: 'country', direction: 'descending' }} onSortChange={onSortChange} />);
     expect(header('Country')).toHaveAttribute('aria-sort', 'descending');
-    expect(rowIds()).toEqual(['ind_R2', 'ken_H1', 'aus_D1']);
+    expect(rowIds()).toEqual(['ken_H1', 'ind_R2', 'aus_D1']);
 
     // The press asks for the toggle; the table does not reorder by itself.
     await user.click(header('Country'));
     expect(onSortChange).toHaveBeenCalledTimes(1);
     expect(onSortChange).toHaveBeenCalledWith({ column: 'country', direction: 'ascending' });
     expect(header('Country')).toHaveAttribute('aria-sort', 'descending');
-    expect(rowIds()).toEqual(['ind_R2', 'ken_H1', 'aus_D1']);
+    expect(rowIds()).toEqual(['ken_H1', 'ind_R2', 'aus_D1']);
 
     // Another column starts ascending; the order changes only when the prop does.
     await user.click(header('Site'));
