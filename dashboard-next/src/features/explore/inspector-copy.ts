@@ -180,7 +180,7 @@ export function datasetSource(sites: readonly ContractSite[], datasetId: string)
  * reef condition. `dim` comes from the manifest and `others` is the embedded site count minus one.
  */
 export function nearestSubtitle(dim: number, others: number): string {
-  return `By SurfPerch embedding, all ${dim} dimensions, cosine similarity. Rank among ${others} other reference sites.`;
+  return `By SurfPerch embedding, all ${count(dim, 'dimension', 'dimensions')}, cosine similarity. Rank among ${count(others, 'other reference site', 'other reference sites')}.`;
 }
 
 export const NEAREST_CAVEAT =

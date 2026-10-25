@@ -121,7 +121,7 @@ export function methodLine(manifest: ManifestProjectionSource | undefined): stri
   const total = percentOf(facts.ratios[0]! + facts.ratios[1]!);
   return (
     `Position = PCA of SurfPerch embeddings, ${total}% of variance, axes have no units, distance is approximate. ` +
-    `Near here does not mean similar in sound; the Inspector's nearest-site list is computed from all ${facts.dim} dimensions ` +
+    `Near here does not mean similar in sound; the Inspector's nearest-site list is computed from all ${facts.dim} ${facts.dim === 1 ? 'dimension' : 'dimensions'} ` +
     `and is the authority. Marks may overlap: the table lists every site.`
   );
 }
