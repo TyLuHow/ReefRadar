@@ -267,17 +267,38 @@ describe('history: push versus replace', () => {
   });
 
   it('writeCamera replaces, rounds, and writes only the three camera keys', async () => {
-    const updates: UrlUpdateEvent[] = [];
-    const { result } = renderHook(() => useCamera(), { wrapper: adapter(`?site=${RECORDED_ID}`, updates) });
-    await act(async () => {
-      result.current.writeCamera({ lat: 12.34567, lng: -0.0004, z: 7.004 });
-    });
-    expect(updates).toHaveLength(1);
-    expect(updates[0]!.options.history).toBe('replace');
-    expect(updates[0]!.searchParams.get('lat')).toBe('12.346');
-    expect(updates[0]!.searchParams.get('lng')).toBe('0');
-    expect(updates[0]!.searchParams.get('z')).toBe('7');
-    expect(updates[0]!.searchParams.get('site')).toBe(RECORDED_ID);
+    const before = window.location.pathname;
+    window.history.replaceState(null, '', '/explore/');
+    try {
+      const updates: UrlUpdateEvent[] = [];
+      const { result } = renderHook(() => useCamera(), { wrapper: adapter(`?site=${RECORDED_ID}`, updates) });
+      await act(async () => {
+        result.current.writeCamera({ lat: 12.34567, lng: -0.0004, z: 7.004 });
+      });
+      expect(updates).toHaveLength(1);
+      expect(updates[0]!.options.history).toBe('replace');
+      expect(updates[0]!.searchParams.get('lat')).toBe('12.346');
+      expect(updates[0]!.searchParams.get('lng')).toBe('0');
+      expect(updates[0]!.searchParams.get('z')).toBe('7');
+      expect(updates[0]!.searchParams.get('site')).toBe(RECORDED_ID);
+    } finally {
+      window.history.replaceState(null, '', before);
+    }
+  });
+
+  it('writeCamera writes nothing once the browser has left the Explore route', async () => {
+    const before = window.location.pathname;
+    window.history.replaceState(null, '', '/about/');
+    try {
+      const updates: UrlUpdateEvent[] = [];
+      const { result } = renderHook(() => useCamera(), { wrapper: adapter('', updates) });
+      await act(async () => {
+        result.current.writeCamera({ lat: 4.152, lng: -2.765, z: 0.63 });
+      });
+      expect(updates).toHaveLength(0);
+    } finally {
+      window.history.replaceState(null, '', before);
+    }
   });
 
   it('toggleCompare removes a present id, refuses a fourth and refuses an id without a recording', async () => {
