@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { expectNoUnhandledApiCalls } from './support/mock-api';
-import { openExplore } from './support/explore';
+import { historyLength, openExplore, searchParam } from './support/explore';
 
 /**
  * The Bench on /explore (06-12): the selected site's real, attributed clip drawn with the Phase 4
@@ -41,6 +41,15 @@ const excerptOf = (siteId: string): ManifestExcerpt => {
   return found;
 };
 
+// tests/e2e -> tests -> dashboard-next -> repo root
+const SITE_IDS = (
+  JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', '..', 'contracts', 'bucket', 'v1', 'sites.json'), 'utf8')) as {
+    sites: { site_id: string }[];
+  }
+).sites.map((site) => site.site_id);
+/** A contract site the audio manifest holds no excerpt for. */
+const UNRECORDED = SITE_IDS.find((id) => !MANIFEST.excerpts.some((excerpt) => excerpt.site_id === id))!;
+
 const HEALTHY = 'ind_H1';
 const CITATION = CITATIONS[MANIFEST.dataset.citation_id]!;
 
@@ -75,5 +84,48 @@ test.describe('bench', () => {
 
     // The only audio that was requested is the selected site's committed excerpt.
     expect([...audioRequests]).toEqual([excerptOf(HEALTHY).url_path]);
+  });
+
+  test('bench: collapsing writes bench=0 with no new history entry, and expanding writes bench=1', async ({ page }) => {
+    await openExplore(page, `?site=${HEALTHY}`);
+    const bench = benchOf(page);
+    await expect(bench.locator('[data-spectrogram][data-ready="true"]')).toBeVisible();
+    const before = await historyLength(page);
+
+    await bench.getByRole('button', { name: 'Collapse bench' }).click();
+    await expect.poll(() => searchParam(page, 'bench')).toBe('0');
+    await expect(bench.getByRole('button', { name: 'Expand bench' })).toHaveAttribute('aria-expanded', 'false');
+    await expect(bench.getByTestId('bench-body')).toHaveCount(0);
+    // The header stays: the id and its status word.
+    await expect(bench.getByTestId('bench-site-id')).toHaveText(HEALTHY);
+
+    await bench.getByRole('button', { name: 'Expand bench' }).click();
+    await expect.poll(() => searchParam(page, 'bench')).toBe('1');
+    await expect(bench.locator('[data-spectrogram][data-ready="true"]')).toBeVisible();
+    expect(await historyLength(page)).toBe(before);
+  });
+
+  test('bench: with nothing selected it says so and where to start', async ({ page }) => {
+    await openExplore(page, '?bench=1');
+    const bench = benchOf(page);
+    await expect(bench.getByText('No recording selected.')).toBeVisible();
+    await expect(bench.getByText('Choose a site to listen.')).toBeVisible();
+  });
+
+  test('bench: a site with no clip says so and points to the Inspector, with no Transport and no well', async ({ page }) => {
+    await openExplore(page, `?bench=1&site=${UNRECORDED}`);
+    const bench = benchOf(page);
+    await expect(bench.getByText(`No recording available for ${UNRECORDED}.`)).toBeVisible();
+    await expect(bench.getByText('Its reference label and sources are shown in the Inspector.')).toBeVisible();
+    await expect(bench.getByRole('group', { name: 'Playback', exact: true })).toHaveCount(0);
+    await expect(bench.locator('[data-spectrogram]')).toHaveCount(0);
+  });
+
+  test('bench: a site without a recording leaves the strip collapsed until it is expanded', async ({ page }) => {
+    await openExplore(page, `?site=${UNRECORDED}`);
+    const bench = benchOf(page);
+    await expect(bench.getByRole('button', { name: 'Expand bench' })).toHaveAttribute('aria-expanded', 'false');
+    await expect(bench.getByTestId('bench-site-id')).toHaveText(UNRECORDED);
+    await expect(bench.getByTestId('bench-body')).toHaveCount(0);
   });
 });

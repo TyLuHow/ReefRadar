@@ -51,5 +51,17 @@ export function benchAttribution(citationId: string): string {
   return `Audio: ${formatCitation(citationId, 'apa')} · ${getCitation(citationId).licence}`;
 }
 
+/** The Bench's empty states (UI-SPEC "Bench" states table): nothing selected, a cluster selected, a site with no clip. */
+export const BENCH_EMPTY = { title: 'No recording selected.', body: 'Choose a site to listen.' } as const;
+export const BENCH_CLUSTER = { title: 'No recording selected.', body: 'Choose a site in this cluster to listen.' } as const;
+export function benchNoClip(id: string): { title: string; body: string } {
+  return { title: `No recording available for ${id}.`, body: 'Its reference label and sources are shown in the Inspector.' };
+}
+
+/** Announced when a selection change stops a clip that was playing. */
+export function playbackStopped(id: string): string {
+  return `Playback stopped. Clip changed to ${id}.`;
+}
+
 export const LINK_COPIED = 'Link copied.';
 export const LINK_COPY_FAILED = 'Link could not be copied. Copy it from the address bar.';

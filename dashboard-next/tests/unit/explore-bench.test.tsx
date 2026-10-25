@@ -12,7 +12,7 @@ import { withNuqsTestingAdapter, type UrlUpdateEvent } from 'nuqs/adapters/testi
 import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContractSite } from '@/features/contract';
-import type { SpectrogramMatrix, TransportController } from '@/features/instrument';
+import { provenanceChipText, whyPanelDataFromSite, type SpectrogramMatrix, type TransportController } from '@/features/instrument';
 import citations from '@/data/citations.json';
 import { Bench } from '@/features/explore/Bench';
 import { clusterSlug } from '@/features/explore/ids';
@@ -205,7 +205,9 @@ describe('Bench', () => {
       expect(within(bench).getByText('LISTENING BENCH')).toBeInTheDocument();
       expect(within(bench).getByTestId('bench-site-id').textContent).toBe(A.site_id);
       expect(within(bench).getByText(STATUS_LABELS[A.status])).toBeInTheDocument();
-      expect(within(bench).getByRole('button', { name: new RegExp(`${A.dataset_name} · ${A.licence}`) })).toBeInTheDocument();
+      const chip = provenanceChipText('source', whyPanelDataFromSite(A, { datasetVersion: null }));
+      expect(chip).toContain(A.licence);
+      expect(within(bench).getByRole('button', { name: chip })).toBeInTheDocument();
     });
 
     it('shows the loading wording of the Phase 4 states', () => {
@@ -301,6 +303,17 @@ describe('Bench', () => {
 
     it('announces nothing when the clip was not playing', async () => {
       renderBench(`?site=${A.site_id}`);
+      await settle();
+      fireEvent.click(screen.getByText('pick B'));
+      await settle();
+      expect(useExploreStore.getState().announcement).toBe('');
+    });
+
+    it('announces nothing when the person collapsed the strip first (that ended playback, not a clip change)', async () => {
+      stub.playing = new Set([idOf(A.site_id)]);
+      renderBench(`?site=${A.site_id}`);
+      await settle();
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse bench' }));
       await settle();
       fireEvent.click(screen.getByText('pick B'));
       await settle();
