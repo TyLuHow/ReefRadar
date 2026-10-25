@@ -1,10 +1,16 @@
+'use client';
+
 import clsx from 'clsx';
+import Link from 'next/link';
 
 /**
- * InstrumentHeader (DS-05, UI-SPEC "Expressive Compositions", Header): the wordmark, the five
- * destinations, a contract chip and a 3 px heavy rule under them. Shared by the four compositions.
+ * InstrumentHeader (DS-05, ATLAS-08, UI-SPEC "Navigation"): the wordmark, the four destinations, a
+ * contract chip and a 3 px heavy rule under them. Shared by the four compositions and the Atlas.
  *
- * The destinations are not built in this phase, so each link is an in-page hash; the current one is
+ * The destinations are real links with trailing slashes. Listen and Analyze point at their existing
+ * surfaces (/experience, /dashboard/analyze) until Phases 7 and 9 replace them, and Methods points at
+ * /about until Phase 13. Compare is not a destination: comparison is a Bench mode on Explore from
+ * Phase 7. The hrefs are constants, never built from data or the URL. The current destination is
  * marked `aria-current="page"`, in the accent colour with a 2 px underline. The chip reads
  * "Contract v{version} · {n} sites" from props the caller computed from the contract (a loading
  * contract reads "Contract loading"); nothing here is a typed figure. The wordmark is a paragraph,
@@ -12,8 +18,16 @@ import clsx from 'clsx';
  * with `clsx`, not `cn`, because tailwind-merge 2.x predates Tailwind 4's custom size names (see Button.tsx).
  */
 
-export const INSTRUMENT_DESTINATIONS = ['Listen', 'Explore', 'Compare', 'Analyze', 'Methods'] as const;
+export const INSTRUMENT_DESTINATIONS = ['Listen', 'Explore', 'Analyze', 'Methods'] as const;
 export type InstrumentDestination = (typeof INSTRUMENT_DESTINATIONS)[number];
+
+/** Where each destination goes (trailing slash: next.config.js sets trailingSlash). Constants only. */
+export const INSTRUMENT_HREFS: Record<InstrumentDestination, string> = {
+  Listen: '/experience/',
+  Explore: '/explore/',
+  Analyze: '/dashboard/analyze/',
+  Methods: '/about/',
+};
 
 export interface InstrumentHeaderProps {
   current: InstrumentDestination;
@@ -40,15 +54,14 @@ export function InstrumentHeader({ current, contractVersion, siteCount }: Instru
           {INSTRUMENT_DESTINATIONS.map((destination) => {
             const isCurrent = destination === current;
             return (
-              <a
+              <Link
                 key={destination}
-                // Not built in this phase: an in-page hash. The prefix keeps it from matching a fixtures section id.
-                href={`#page-${destination.toLowerCase()}`}
+                href={INSTRUMENT_HREFS[destination]}
                 aria-current={isCurrent ? 'page' : undefined}
                 className={clsx(LINK, isCurrent ? 'text-accent font-semibold underline decoration-2' : 'text-ink')}
               >
                 {destination}
-              </a>
+              </Link>
             );
           })}
         </nav>

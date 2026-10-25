@@ -5,28 +5,46 @@
  */
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { AttributionFooter, InstrumentHeader } from '@/features/instrument';
+import {
+  AttributionFooter,
+  INSTRUMENT_DESTINATIONS,
+  INSTRUMENT_HREFS,
+  InstrumentHeader,
+  type InstrumentDestination,
+} from '@/features/instrument';
 import { formatCitation, getCitation } from '@/lib/citations';
 
 describe('InstrumentHeader', () => {
-  it('renders the wordmark, the five destinations and a computed contract chip', () => {
+  it('renders the wordmark, the four destinations as real links and a computed contract chip', () => {
     render(<InstrumentHeader current="Explore" contractVersion={3} siteCount={12} />);
     expect(screen.getByText('ReefRadar')).toBeTruthy();
     const nav = screen.getByRole('navigation', { name: 'Primary' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Listen', 'Explore', 'Compare', 'Analyze', 'Methods']);
-    for (const link of links) expect(link.getAttribute('href')).toMatch(/^#/);
+    expect(links.map((link) => link.textContent)).toEqual(['Listen', 'Explore', 'Analyze', 'Methods']);
+    expect(INSTRUMENT_DESTINATIONS).toEqual(['Listen', 'Explore', 'Analyze', 'Methods']);
+    expect(INSTRUMENT_HREFS).toEqual({
+      Listen: '/experience/',
+      Explore: '/explore/',
+      Analyze: '/dashboard/analyze/',
+      Methods: '/about/',
+    });
+    // next/link applies next.config.js trailingSlash through a build-time define that jsdom does not have, so
+    // here the rendered href is compared without its trailing slash; the e2e spec asserts the slashed form.
+    const bare = (href: string | null) => (href ?? '').replace(/\/$/, '');
+    for (const link of links) {
+      expect(bare(link.getAttribute('href'))).toBe(bare(INSTRUMENT_HREFS[link.textContent as InstrumentDestination]));
+    }
     expect(screen.getByText('Contract v3 · 12 sites')).toBeTruthy();
   });
 
-  it('marks only the current destination with aria-current and the accent underline', () => {
-    render(<InstrumentHeader current="Compare" contractVersion={1} siteCount={2} />);
+  it.each(['Explore', 'Listen'] as const)('marks only %s with aria-current and the accent underline when it is current', (current) => {
+    render(<InstrumentHeader current={current} contractVersion={1} siteCount={2} />);
     const nav = screen.getByRole('navigation', { name: 'Primary' });
-    const current = within(nav).getByRole('link', { name: 'Compare' });
-    expect(current.getAttribute('aria-current')).toBe('page');
-    expect(current.className).toContain('text-accent');
-    expect(current.className).toContain('underline');
-    for (const name of ['Listen', 'Explore', 'Analyze', 'Methods']) {
+    const marked = within(nav).getByRole('link', { name: current });
+    expect(marked.getAttribute('aria-current')).toBe('page');
+    expect(marked.className).toContain('text-accent');
+    expect(marked.className).toContain('underline');
+    for (const name of INSTRUMENT_DESTINATIONS.filter((destination) => destination !== current)) {
       const other = within(nav).getByRole('link', { name });
       expect(other.hasAttribute('aria-current')).toBe(false);
       expect(other.className).not.toContain('text-accent');

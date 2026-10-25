@@ -123,7 +123,7 @@ export function CompositionCompare() {
     <FixtureSection {...COMPOSITION_COMPARE_META}>
       <CompositionFrame slug="composition-compare">
         <div className="px-(--gutter) pt-6">
-          <CompositionHeader current="Compare" />
+          <CompositionHeader current="Listen" />
         </div>
         <div className="px-(--gutter) py-10">
           <Body />
