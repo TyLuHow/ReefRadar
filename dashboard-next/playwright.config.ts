@@ -51,7 +51,9 @@ export default defineConfig({
       // The fixtures screenshot spec (04-23) belongs to the fixtures-shots project only: its baselines are Docker-pinned
       // and must never run, or fail, inside this fixture-mocked project. The pattern is anchored so it cannot swallow
       // the other fixtures-*.spec.ts browser gates, which stay in this project.
-      testIgnore: /visual\.spec\.ts|-live\.spec\.ts|gallery-parity\.spec\.ts|review\.spec\.ts|style-fingerprint\.spec\.ts|(^|[\\/])fixtures\.spec\.ts$/,
+      // The Explore workspace screenshot spec (06-16) is likewise the explore-shots project's alone, for the same reason; its
+      // pattern is anchored too, so explore.spec.ts, explore-url.spec.ts and the other explore-*.spec.ts gates keep running here.
+      testIgnore: /visual\.spec\.ts|-live\.spec\.ts|gallery-parity\.spec\.ts|review\.spec\.ts|style-fingerprint\.spec\.ts|(^|[\\/])fixtures\.spec\.ts$|(^|[\\/])explore-shots\.spec\.ts$/,
       use: { ...devices['Desktop Chrome'] },
     },
     {
@@ -73,6 +75,18 @@ export default defineConfig({
       // a 200 x 200 px block change unnoticed. The baselines were generated in this same pinned image, so the ratio is
       // 10x tighter here only (the legacy visual project keeps 0.01): a few hundred px on the smallest (390 px) shot,
       // still room for anti-aliasing noise. The per-pixel colour threshold stays at its default.
+      expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: 'disabled' } },
+    },
+    {
+      // Screenshots of the Explore workspace (06-16, ATLAS-01 and ATLAS-08): /explore at four widths in five states, and the
+      // explore-workspace fixtures cells in Nocturne and Poster. Its own project, spec and snapshot directory, so regenerating
+      // these never touches the legacy or the fixtures baselines. Self-skips unless PW_VISUAL=1 (Docker-pinned Linux CI) and, until
+      // 06-18 commits the baselines, skips when they are missing. Same template, motion emulation and tolerance as fixtures-shots;
+      // the MapLibre canvas is hidden by stylesheet in the spec, not masked, so the marks drawn over it are captured.
+      name: 'explore-shots',
+      testMatch: /(^|[\\/])explore-shots\.spec\.ts$/,
+      snapshotPathTemplate: '{testDir}/{testFilePath}-snapshots/{arg}-{projectName}-{platform}{ext}',
+      use: { ...devices['Desktop Chrome'], reducedMotion: 'reduce' },
       expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: 'disabled' } },
     },
   ],
