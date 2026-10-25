@@ -1,6 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { expectNoUnhandledApiCalls } from './support/mock-api';
-import { SURFACE, liveCell, openSection } from './support/fixtures';
+import { hasWebGL2, isolatedSite, openExplore } from './support/explore';
+import { SURFACE, liveCell, openSection, settleFrames } from './support/fixtures';
 import { FIXTURE_SLUGS } from '../../src/features/fixtures/slugs';
 
 /**
@@ -76,6 +79,145 @@ test.describe('with the Reduced motion toggle (?reduced=1) and no OS preference'
       await expect.poll(() => motionVerdict(page)).toEqual({ animations: 0, transitions: [] });
     });
   }
+});
+
+// ---- /explore (06-17, ATLAS-02; UI-SPEC "Motion") -----------------------------------------------------------
+
+interface ExploreSite {
+  site_id: string;
+  latitude: number;
+  longitude: number;
+  projection: unknown;
+}
+
+// tests/e2e -> tests -> dashboard-next -> repo root
+const EXPLORE_SITES = (
+  JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', '..', 'contracts', 'bucket', 'v1', 'sites.json'), 'utf8')) as {
+    sites: ExploreSite[];
+  }
+).sites;
+// A site with an acoustic position, so it is a mark of the sound lens too (a location-only site sits in the tray there).
+const EXPLORE_TARGET = isolatedSite(EXPLORE_SITES.filter((site) => site.projection !== null));
+/** A camera at the sites level of the semantic zoom, centred on the isolated site, so its mark can be pressed. */
+const TARGET_CAMERA = `?lat=${EXPLORE_TARGET.latitude}&lng=${EXPLORE_TARGET.longitude}&z=12`;
+
+const markOf = (page: Page, siteId: string) => page.getByRole('button', { name: new RegExp(`^${siteId},`) });
+
+/** The real-render tests need WebGL2: a machine without it skips them, CI (which sets CI) fails instead. */
+async function requireWebGL2(page: Page) {
+  const available = await hasWebGL2(page);
+  if (process.env.CI) {
+    expect(available, 'CI image must provide WebGL2 (software GL); the explore motion tests may not be skipped in CI').toBe(true);
+  } else {
+    test.skip(!available, 'No WebGL2 in this browser: the real-render branch cannot run here.');
+  }
+}
+
+/** The two Atlas motion tokens as the surface computes them, in milliseconds (a minified `0ms` can read back as `0s`). */
+function atlasDurations(page: Page): Promise<{ fly: number; morph: number }> {
+  return page.evaluate((surface) => {
+    const style = getComputedStyle(document.querySelector(surface) as HTMLElement);
+    const ms = (name: string) => {
+      const match = /^\s*([+-]?(?:\d+\.?\d*|\.\d+))(ms|s)\s*$/i.exec(style.getPropertyValue(name));
+      if (match === null) return Number.NaN;
+      return Number(match[1]) * (match[2]!.toLowerCase() === 's' ? 1000 : 1);
+    };
+    return { fly: ms('--duration-atlas-fly'), morph: ms('--duration-atlas-morph') };
+  }, SURFACE);
+}
+
+/**
+ * Every mark's computed transform, keyed by its accessible name. The computed value, not the inline style: the inline
+ * transform is the target the layer writes at once, and only the computed one shows a transition still in flight.
+ */
+const markTransforms = (page: Page) =>
+  page.evaluate(() =>
+    Object.fromEntries(
+      Array.from(document.querySelectorAll<HTMLElement>('[data-mark-layer] [data-mark]')).map((mark) => [
+        mark.getAttribute('aria-label') ?? mark.id,
+        getComputedStyle(mark).transform,
+      ]),
+    ),
+  );
+
+test.describe('/explore with the OS preference (prefers-reduced-motion: reduce)', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  for (const state of [
+    { name: 'default', query: '' },
+    { name: 'a site selected, the Bench open', query: `?site=${EXPLORE_TARGET.site_id}` },
+    { name: 'the sound lens', query: '?lens=sound' },
+  ]) {
+    test(`${state.name}: no running animation and every transition is 0s`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await openExplore(page, state.query);
+      await expect.poll(() => motionVerdict(page)).toEqual({ animations: 0, transitions: [] });
+    });
+  }
+
+  test('the Atlas fly and morph durations compute to 0ms', async ({ page }) => {
+    await openExplore(page);
+    await expect.poll(() => atlasDurations(page)).toEqual({ fly: 0, morph: 0 });
+  });
+
+  test('a lens switch reaches its final positions within one frame; the ring and focus are kept', async ({ page }) => {
+    await openExplore(page, TARGET_CAMERA);
+    await requireWebGL2(page);
+    const mark = markOf(page, EXPLORE_TARGET.site_id);
+    await mark.click();
+    await expect(mark).toHaveAttribute('aria-pressed', 'true');
+    await expect(mark.locator('[data-selected-ring]')).toHaveCount(1);
+
+    // Pressed by the keyboard on the toggle itself, so the focus the switch must keep is the toggle's own.
+    const sound = page.getByRole('radio', { name: 'By sound', exact: true });
+    await sound.focus();
+    await page.keyboard.press('Space');
+    await expect.poll(() => new URL(page.url()).searchParams.get('lens')).toBe('sound');
+    // One animation frame after the change is applied (two rAF ticks: the style flush and the paint), the marks are home.
+    await settleFrames(page);
+    const atFrame = await markTransforms(page);
+    expect(Object.keys(atFrame).length).toBeGreaterThan(0);
+    await page.waitForTimeout(500);
+    expect(await markTransforms(page)).toEqual(atFrame);
+
+    // The selected mark keeps its ring in the sound lens, and focus is still on the toggle.
+    await expect(page.locator(`[data-mark-layer] [data-mark][aria-pressed="true"] [data-selected-ring]`)).toHaveCount(1);
+    await expect(sound).toBeFocused();
+    expect(await motionVerdict(page)).toEqual({ animations: 0, transitions: [] });
+  });
+});
+
+test.describe('/explore with motion allowed', () => {
+  test('no requestAnimationFrame call runs while the page is idle', async ({ page }) => {
+    await countFrames(page);
+    await openExplore(page);
+    await requireWebGL2(page);
+    // Let anything started by the load finish, then watch a quiet second.
+    await page.waitForTimeout(1500);
+    await resetFrames(page);
+    await page.waitForTimeout(1000);
+    expect(await frameCalls(page)).toBe(0);
+  });
+
+  test('the probe is live: with motion allowed the marks are still travelling one frame after a lens switch', async ({ page }) => {
+    await openExplore(page, TARGET_CAMERA);
+    await requireWebGL2(page);
+    await page.getByRole('radio', { name: 'By sound', exact: true }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get('lens')).toBe('sound');
+    await settleFrames(page);
+    const atFrame = await markTransforms(page);
+    await page.waitForTimeout(500);
+    expect(await markTransforms(page)).not.toEqual(atFrame);
+  });
+
+  test('the probe is live: motion allowed gives non-zero Atlas tokens and the probe finds transitions', async ({ page }) => {
+    await openExplore(page, TARGET_CAMERA);
+    await requireWebGL2(page);
+    const { fly, morph } = await atlasDurations(page);
+    expect(fly).toBeGreaterThan(0);
+    expect(morph).toBeGreaterThan(0);
+    await expect.poll(async () => (await motionVerdict(page)).transitions.length).toBeGreaterThan(0);
+  });
 });
 
 test.describe('the probe is live', () => {

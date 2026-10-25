@@ -118,7 +118,8 @@ export function AtlasHeader({ shown, total, filtered = false, sites = [], active
     // header wraps to two rows when the column is narrow). Below 1024 px it is always two rows (06-13): the count, the
     // Filters button and the actions on the first, the View and Layout toggles on the second (`order-last`, full width).
     <div className="border-rule bg-ground flex min-h-(--size-atlas-header) shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-b px-5 py-1">
-      <p aria-live="polite" data-count-line="" className="font-data text-body font-semibold">
+      {/* The count is empty while the contract loads; the reserved width keeps the toggles where they will be when it arrives. */}
+      <p aria-live="polite" data-count-line="" className="font-data text-body min-w-[10ch] font-semibold">
         {shown !== undefined && total !== undefined ? countLine(shown, total, filtered) : ''}
       </p>
       {/* Below 1280 px the rail is not docked: the Filters button opens it in a sheet (focus returns here on close). */}

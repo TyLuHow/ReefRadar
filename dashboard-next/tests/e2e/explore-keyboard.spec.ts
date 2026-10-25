@@ -324,6 +324,123 @@ test.describe('explore mark touch', () => {
   });
 });
 
+/** The focus ring of the element that has focus: a drawn outline (never none, never zero wide). */
+async function focusRing(page: Page): Promise<{ style: string; width: string; target: string }> {
+  return page.evaluate(() => {
+    const el = document.activeElement as HTMLElement;
+    const style = getComputedStyle(el);
+    return {
+      style: style.outlineStyle,
+      width: style.outlineWidth,
+      target: el.getAttribute('data-facet-row') ?? el.getAttribute('aria-label') ?? (el.textContent ?? '').trim().slice(0, 30),
+    };
+  });
+}
+
+async function expectRing(page: Page, what: string) {
+  const ring = await focusRing(page);
+  expect(ring.style, `${what} (${ring.target}) has a drawn outline`).not.toBe('none');
+  expect(ring.width, `${what} (${ring.target}) outline width`).not.toBe('0px');
+}
+
+test.describe('skip links and filter rows (06-17, ATLAS-05, ATLAS-08)', () => {
+  test('skip links are first and land on the Atlas and the Inspector; filter rows toggle with Space and Enter; the mode toggle takes arrows', async ({
+    page,
+  }) => {
+    await openExplore(page);
+
+    // 1. The first Tab is "Skip to Atlas"; Enter moves focus to the Atlas section. The second skip link reaches the Inspector.
+    await page.keyboard.press('Tab');
+    const toAtlas = page.getByRole('link', { name: 'Skip to Atlas' });
+    await expect(toAtlas).toBeFocused();
+    await expectRing(page, 'the first skip link');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('region', { name: 'Atlas' })).toBeFocused();
+    await expectRing(page, 'the Atlas section');
+
+    await toAtlas.focus();
+    await page.keyboard.press('Tab');
+    const toInspector = page.getByRole('link', { name: 'Skip to Inspector' });
+    await expect(toInspector).toBeFocused();
+    await expectRing(page, 'the second skip link');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('complementary', { name: 'Inspector' })).toBeFocused();
+    await expectRing(page, 'the Inspector region');
+
+    // 2. A Status row: Space toggles it (aria-pressed and the URL), Enter toggles it again. Focus stays on the row.
+    const statusCard = page.locator('[data-facet="status"]');
+    const [first, second] = [...new Set(SITES.map((site) => site.status))] as [string, string];
+    const firstRow = page.locator(`[data-facet-row="status:${first}"]`);
+    await firstRow.focus();
+    await expect(firstRow).toBeFocused();
+    await expectRing(page, 'a filter row');
+    await page.keyboard.press('Space');
+    await expect(firstRow).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => searchParam(page, 'status')).toBe(first);
+    await expect(firstRow).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(firstRow).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => searchParam(page, 'status')).toBeNull();
+    await page.keyboard.press('Enter');
+    await expect(firstRow).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => searchParam(page, 'status')).toBe(first);
+
+    // A second row, reached by Tab from the first: the same keys.
+    const secondRow = page.locator(`[data-facet-row="status:${second}"]`);
+    await secondRow.focus();
+    await page.keyboard.press('Space');
+    await expect(secondRow).toHaveAttribute('aria-pressed', 'true');
+
+    // 3. Include / Exclude is one radio group: arrows move the selection and write the URL.
+    const include = statusCard.getByRole('radio', { name: 'Include', exact: true });
+    const exclude = statusCard.getByRole('radio', { name: 'Exclude', exact: true });
+    await expect(include).toBeChecked();
+    await include.focus();
+    await expectRing(page, 'the Include toggle');
+    // The Phase 4 toggle group is a roving-focus group: an arrow moves focus within it, Space or Enter chooses.
+    await page.keyboard.press('ArrowRight');
+    await expect(exclude).toBeFocused();
+    await expectRing(page, 'the Exclude toggle');
+    await expect(include).toBeChecked();
+    expect(searchParam(page, 'status_x')).toBeNull();
+    await page.keyboard.press('Space');
+    await expect(exclude).toBeChecked();
+    await expect.poll(() => searchParam(page, 'status_x')).toBe('1');
+    await page.keyboard.press('ArrowLeft');
+    await expect(include).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(include).toBeChecked();
+    await expect.poll(() => searchParam(page, 'status_x')).toBeNull();
+
+    // 4. A card header and the Clear filters button are reached and operated by keyboard too.
+    const placeHeader = page.locator('[data-facet="place"]').getByRole('button', { name: 'Place' }).first();
+    await placeHeader.focus();
+    await expectRing(page, 'a card header');
+    await expect(placeHeader).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Enter');
+    await expect(placeHeader).toHaveAttribute('aria-expanded', 'false');
+    const clear = page.getByRole('complementary', { name: 'Filters' }).getByRole('button', { name: 'Clear filters' });
+    await clear.focus();
+    await expectRing(page, 'Clear filters');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => searchParam(page, 'status')).toBeNull();
+    await expect(firstRow).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('the Include / Exclude toggle is disabled with its reason until a value is chosen, and the reason is reachable by keyboard', async ({
+    page,
+  }) => {
+    await openExplore(page);
+    const statusCard = page.locator('[data-facet="status"]');
+    const wrapper = statusCard.locator('[data-mode-disabled]');
+    await expect(wrapper).toHaveCount(1);
+    await expect(wrapper).toContainText('Choose a value first.');
+    await wrapper.focus();
+    await expect(wrapper).toBeFocused();
+    await expectRing(page, 'the disabled-toggle reason');
+  });
+});
+
 test.describe('sheets: focus return', () => {
   test.describe('inspector sheet', () => {
     test.use({ viewport: { width: 768, height: 1024 } });

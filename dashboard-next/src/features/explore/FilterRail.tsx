@@ -37,6 +37,11 @@ export interface FilterRailProps {
    * behind `hidden`, keeps announcing filter changes.
    */
   variant?: 'docked' | 'sheet';
+  /**
+   * The contract could not be loaded and there are no sites. The rail stays where it is (UI-SPEC "Error: rail and header
+   * stay") and says there is nothing to filter, instead of a skeleton that would never fill.
+   */
+  failed?: boolean;
 }
 
 const CARD_TITLES: Record<FacetId, string> = {
@@ -123,7 +128,7 @@ function toggled<T extends string>(current: readonly T[], value: T): T[] {
   return (current.includes(value) ? current.filter((item) => item !== value) : [...current, value]).sort();
 }
 
-export function FilterRail({ sites, filtered, filters, variant = 'docked' }: FilterRailProps) {
+export function FilterRail({ sites, filtered, filters, variant = 'docked', failed = false }: FilterRailProps) {
   const { setFacet, setFacetMode, clearFilters } = useExploreActions();
   const requestCamera = useExploreStore((state) => state.requestCamera);
   const lens = useLens();
@@ -184,7 +189,9 @@ export function FilterRail({ sites, filtered, filters, variant = 'docked' }: Fil
     sites === undefined ? null : <ProvenanceChip kind={kind} text={text} panel={panelFor(facet, sites)} />;
 
   let body;
-  if (sites === undefined || rows === null) {
+  if (sites === undefined && failed) {
+    body = <p className="text-body text-muted px-2">No sites to show.</p>;
+  } else if (sites === undefined || rows === null) {
     body = <FilterRailLoading />;
   } else if (sites.length === 0) {
     body = <p className="text-body text-muted px-2">No sites to show.</p>;

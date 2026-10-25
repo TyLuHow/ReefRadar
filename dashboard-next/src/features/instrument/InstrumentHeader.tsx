@@ -84,7 +84,8 @@ export function InstrumentHeader({ current, contractVersion, siteCount }: Instru
           })}
         </nav>
         {/* The chip is hidden below 1024 px (it is repeated inside the Menu sheet on a phone). */}
-        <p className="font-data text-eyebrow text-muted ms-auto max-lg:hidden">{chip}</p>
+        {/* "Contract loading" becomes the version and site count when the data arrives: the box is wide enough for both and the text sits at its end, so nothing moves. */}
+        <p className="font-data text-eyebrow text-muted ms-auto min-w-[28ch] text-end max-lg:hidden">{chip}</p>
         <Sheet
           side="right"
           title="Menu"
