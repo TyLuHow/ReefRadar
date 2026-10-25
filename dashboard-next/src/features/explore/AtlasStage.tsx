@@ -4,14 +4,16 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AttributionControl, Map } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { ContractSite } from '@/features/contract';
+import { useReferenceSites, type ContractSite } from '@/features/contract';
 import { OSM_TILE_URL, WORLD_MAP_STYLE, detectWebGL2Support, isFatalMapError, mapLib } from '@/features/map';
 import { reportClientError } from '@/features/monitoring';
 import { EmptyState, findSurfaceRoot } from '@/features/ui';
-import { OFFSET_CAPTION, TILES_FAILED } from './atlas-copy';
+import { useLens } from './AtlasHeader';
+import { OFFSET_CAPTION, PLACE_ANNOUNCEMENT, TILES_FAILED, projectionFacts, soundAnnouncement } from './atlas-copy';
 import { deriveClusters } from './derive';
 import { CLUSTER_FIT_MAX_ZOOM, CLUSTER_MAX_ZOOM, FIT_PADDING, SITE_FLY_ZOOM, parseDurationMs } from './geometry';
-import { MarkLayer } from './MarkLayer';
+import { MarkLayer, morphMs } from './MarkLayer';
+import { SoundPlot } from './SoundPlot';
 import { useExploreStore, type SequencedCameraRequest } from './store';
 import { MAX_ZOOM, MIN_ZOOM, cameraDiffers, roundCamera, useCamera, type Camera } from './url-state';
 
@@ -134,6 +136,21 @@ export function AtlasStage({
   onClearFilters,
 }: AtlasStageProps) {
   const { camera, writeCamera } = useCamera();
+  const lens = useLens();
+  const sound = lens === 'sound';
+  // The projection's domain is every contract site and the caveats come from the manifest, never the filtered set.
+  const contract = useReferenceSites();
+  const allSites = contract.data ?? sites;
+  const soundReady = projectionFacts(contract.manifest) !== null;
+  const stageRef = useRef<HTMLDivElement>(null);
+  // The plot stays mounted while it fades out on the way back to the map.
+  const [plotMounted, setPlotMounted] = useState(sound);
+  const [seenLens, setSeenLens] = useState(lens);
+  if (seenLens !== lens) {
+    setSeenLens(lens);
+    if (sound) setPlotMounted(true);
+  }
+  const soundRef = useRef(sound);
   const requestCamera = useExploreStore((state) => state.requestCamera);
   const cameraRequest = useExploreStore((state) => state.cameraRequest);
   // A request already in the store when this component mounts is history, not a command.
@@ -156,6 +173,66 @@ export function AtlasStage({
   const applyingUrl = useRef(false);
   // The first moveend that counts is after the map has loaded: the construction-time fit is not a user move.
   const loaded = useRef(false);
+  // The lens as the camera callbacks see it (they outlive a render).
+  useEffect(() => {
+    soundRef.current = sound;
+  }, [sound]);
+
+  // After a lens switch (never on first render, and not when the filters change) say which layout is showing.
+  const announce = useExploreStore((state) => state.announce);
+  const announcedLens = useRef(lens);
+  useEffect(() => {
+    if (announcedLens.current === lens) return;
+    announcedLens.current = lens;
+    if (lens === 'place') {
+      announce(PLACE_ANNOUNCEMENT);
+      return;
+    }
+    const placed = sites.filter((site) => site.projection !== null).length;
+    announce(soundAnnouncement(placed, sites.length - placed));
+  }, [lens, sites, announce]);
+
+  // The plot is unmounted once its fade out has run (at once when the morph token is 0, under reduced motion).
+  useEffect(() => {
+    if (sound || !plotMounted) return;
+    const stage = stageRef.current;
+    const duration = stage === null ? 0 : morphMs(stage);
+    const unmount = () => setPlotMounted(false);
+    if (duration === 0) {
+      unmount();
+      return;
+    }
+    const timer = window.setTimeout(unmount, duration + 50);
+    return () => window.clearTimeout(timer);
+  }, [sound, plotMounted]);
+
+  // The sound lens hides the basemap and freezes the camera (A-11: a fixed frame, no pan or zoom). The canvas and the
+  // attribution fade on the morph token, which computes to 0 under reduced motion; the first run applies the lens
+  // with no transition (a page opened on `?lens=sound` has nothing to morph from). The camera is never moved here,
+  // so returning to the map is at the URL's lat, lng and z.
+  const lensApplied = useRef(false);
+  useEffect(() => {
+    if (map === null) return;
+    const instant = !lensApplied.current;
+    lensApplied.current = true;
+    const canvas = map.getCanvas();
+    canvas.style.transition = instant ? 'none' : 'opacity var(--duration-atlas-morph) var(--ease)';
+    canvas.style.opacity = sound ? '0' : '';
+    const controls = map.getContainer().querySelector<HTMLElement>('.maplibregl-control-container');
+    if (controls !== null) {
+      controls.style.transition = instant
+        ? 'none'
+        : sound
+          ? 'opacity var(--duration-atlas-morph) var(--ease), visibility 0s linear var(--duration-atlas-morph)'
+          : 'opacity var(--duration-atlas-morph) var(--ease), visibility 0s';
+      controls.style.opacity = sound ? '0' : '';
+      controls.style.visibility = sound ? 'hidden' : '';
+    }
+    for (const handler of [map.dragPan, map.scrollZoom, map.doubleClickZoom, map.touchZoomRotate, map.boxZoom]) {
+      if (sound) handler.disable();
+      else handler.enable();
+    }
+  }, [map, sound]);
 
   // URL -> map: a Back, a Forward or a pasted URL changed the camera. Skipped mid-gesture.
   const lat = camera?.lat;
@@ -191,8 +268,10 @@ export function AtlasStage({
   useEffect(() => {
     if (map === null || cameraRequest === null || cameraRequest.seq <= handledSeq.current) return;
     handledSeq.current = cameraRequest.seq;
+    // The sound lens has a fixed frame: a request made there is consumed, not applied.
+    if (sound) return;
     applyCameraRequest(map, cameraRequest);
-  }, [map, cameraRequest]);
+  }, [map, cameraRequest, sound]);
 
   // A hexagon selects its cluster and fits the cluster's bounds (capped, so sites separate but the basemap stays).
   const handleSelectCluster = useCallback(
@@ -208,7 +287,8 @@ export function AtlasStage({
   // map -> URL: once per gesture.
   const onMoveEnd = useCallback(
     (event: { target: MapLibreMap }) => {
-      if (!loaded.current || applyingUrl.current) return;
+      // The sound lens never moves the camera, and what the map does there is not the visitor's view of the map.
+      if (!loaded.current || applyingUrl.current || soundRef.current) return;
       const center = event.target.getCenter();
       const next = roundCamera({ lat: center.lat, lng: center.lng, z: event.target.getZoom() });
       const known = lastCamera.current;
@@ -231,11 +311,11 @@ export function AtlasStage({
     previousSelected.current = selectedId;
     previousCamera.current = { lat, lng, zoom };
     const cameraChanged = cameraBefore.lat !== lat || cameraBefore.lng !== lng || cameraBefore.zoom !== zoom;
-    if (map === null || selectedId === null || selectedId === before || cameraChanged) return;
+    if (map === null || selectedId === null || selectedId === before || cameraChanged || sound) return;
     const site = [...sites, ...(hiddenSelected === undefined ? [] : [hiddenSelected])].find((candidate) => candidate.site_id === selectedId);
     if (site === undefined || map.getZoom() >= CLUSTER_MAX_ZOOM) return;
     requestCamera({ kind: 'center', center: [site.longitude, site.latitude], zoom: SITE_FLY_ZOOM });
-  }, [map, selectedId, lat, lng, zoom, sites, hiddenSelected, requestCamera]);
+  }, [map, selectedId, lat, lng, zoom, sites, hiddenSelected, requestCamera, sound]);
 
   const onError = useCallback((event: MapErrorLike) => {
     reportClientError((event.error as Error | undefined) ?? new Error('Map error'), { source: 'error-boundary' });
@@ -253,12 +333,14 @@ export function AtlasStage({
   }
 
   return (
-    <div className="relative h-full w-full">
+    <div ref={stageRef} data-atlas-stage="" data-lens={lens} className="relative h-full w-full">
       <Map
         mapLib={mapLib}
         mapStyle={WORLD_MAP_STYLE}
         initialViewState={initialView}
-        style={{ width: '100%', height: '100%' }}
+        // Over the plot (z-0) so the marks sit above its zero lines; in the sound lens the map takes no pointer input
+        // (the plot's tray rows are under it) and only the marks, which opt back in, do.
+        style={{ width: '100%', height: '100%', zIndex: 10, pointerEvents: sound ? 'none' : 'auto' }}
         keyboard={false}
         dragRotate={false}
         touchPitch={false}
@@ -283,7 +365,7 @@ export function AtlasStage({
       >
         <AttributionControl compact={false} position="bottom-right" />
       </Map>
-      {map !== null ? (
+      {map !== null && (!sound || soundReady) ? (
         <MarkLayer
           map={map}
           sites={sites}
@@ -293,30 +375,45 @@ export function AtlasStage({
           onSelect={onSelect}
           onSelectCluster={handleSelectCluster}
           onDisplacedChange={setDisplaced}
+          lens={lens}
+          domainSites={allSites}
         />
       ) : null}
-      {tilesFailed ? (
+      {plotMounted ? (
+        <SoundPlot
+          active={sound}
+          loading={map === null}
+          allSites={allSites}
+          sites={sites}
+          selectedId={selectedId}
+          onSelect={onSelect}
+          manifest={contract.manifest}
+          onClear={onClear}
+          onClearFilters={onClearFilters}
+        />
+      ) : null}
+      {tilesFailed && !sound ? (
         // One line under the header: the marks are still drawn, on the ground colour.
         <p
           role="status"
           data-tiles-failed=""
-          className="text-small text-muted bg-ground border-rule pointer-events-none absolute inset-x-0 top-0 border-b px-3 py-1"
+          className="text-small text-muted bg-ground border-rule pointer-events-none absolute inset-x-0 top-0 z-20 border-b px-3 py-1"
         >
           {TILES_FAILED}
         </p>
       ) : null}
-      {displaced ? (
+      {displaced && !sound ? (
         // The map footer line: absent unless something is displaced. Bottom-left; the attribution is bottom-right.
         <p
           data-offset-caption=""
-          className="text-small text-muted bg-ground pointer-events-none absolute bottom-0 left-0 max-w-[60%] px-3 py-1"
+          className="text-small text-muted bg-ground pointer-events-none absolute bottom-0 left-0 z-20 max-w-[60%] px-3 py-1"
         >
           {OFFSET_CAPTION}
         </p>
       ) : null}
-      {sites.length === 0 && onClearFilters !== undefined ? (
+      {sites.length === 0 && onClearFilters !== undefined && !plotMounted ? (
         // Filters that match nothing: the basemap stays; the message sits over it, centred.
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-5">
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center p-5">
           <EmptyState
             className="bg-ground pointer-events-auto max-w-sm"
             title="No sites match."

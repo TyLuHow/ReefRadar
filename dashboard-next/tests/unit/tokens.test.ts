@@ -66,7 +66,7 @@ const EXPECTED_PALETTE: Record<Direction, Record<string, string>> = {
   poster: LIGHT_PALETTE,
 };
 
-const DURATION_KEYS = ['--duration-fast', '--duration-base', '--duration-morph', '--duration-view', '--duration-atlas-fly'];
+const DURATION_KEYS = ['--duration-fast', '--duration-base', '--duration-morph', '--duration-view', '--duration-atlas-fly', '--duration-atlas-morph'];
 
 const root = parseTokensCss();
 const directions = parseDirectionTokens(root);
@@ -395,6 +395,7 @@ describe('motion', () => {
       '--duration-morph': '400ms',
       '--duration-view': '200ms',
       '--duration-atlas-fly': '600ms',
+      '--duration-atlas-morph': '700ms',
     });
     let ease: string | undefined;
     root.walkDecls('--ease', (decl) => {

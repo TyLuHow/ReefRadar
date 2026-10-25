@@ -562,3 +562,196 @@ test.describe('explore camera controls', () => {
     await expect(page.getByText('This browser cannot draw the map.')).toHaveCount(0);
   });
 });
+
+// ---- the sound-space lens (06-09) -------------------------------------------------------------------
+
+interface ManifestFile {
+  artifacts: { projection: { explained_variance_ratio: number[] }; embeddings: { dim: number } };
+}
+// The contract manifest the default pointer fixture serves (contract v1): tests -> dashboard-next -> repo root.
+const MANIFEST = JSON.parse(
+  fs.readFileSync(path.join(__dirname, '..', '..', '..', 'contracts', 'bucket', 'contract', 'v1.json'), 'utf8'),
+) as ManifestFile;
+const RATIOS = MANIFEST.artifacts.projection.explained_variance_ratio;
+/** The percentage in the method line: the exact sum rounded, never the sum of the rounded parts. */
+const VARIANCE_PERCENT = Math.round((RATIOS[0]! + RATIOS[1]!) * 100);
+
+/** An acoustic reference site far from its neighbours: it has a position in the sound lens, so its mark is a control there. */
+const ACOUSTIC = isolatedSite(SITES.filter((site) => site.reference_role === 'acoustic_reference'));
+
+test.describe('explore sound-space lens', () => {
+  test('lens: morph to sound and back keeps the selection ring', async ({ page }) => {
+    await openExplore(page, `?lat=${ACOUSTIC.latitude}&lng=${ACOUSTIC.longitude}&z=12`);
+    await requireWebGL2(page);
+
+    const mark = page.getByRole('button', { name: new RegExp(`^${ACOUSTIC.site_id},`) });
+    await mark.click();
+    await expect.poll(() => siteParam(page)).toBe(ACOUSTIC.site_id);
+    await expect(mark.locator('[data-selected-ring]')).toHaveCount(1);
+
+    const before = { lat: searchParam(page, 'lat'), lng: searchParam(page, 'lng'), z: searchParam(page, 'z') };
+    expect(before.lat).not.toBeNull();
+    const historyBefore = await historyLength(page);
+
+    await page.getByRole('radio', { name: 'By sound', exact: true }).click();
+    // The URL changes first, with one history entry.
+    await expect.poll(() => searchParam(page, 'lens')).toBe('sound');
+    expect(await historyLength(page)).toBe(historyBefore + 1);
+    // The ring is on the selected mark right after the press, mid-glide, and after it.
+    await expect(mark).toHaveAttribute('aria-pressed', 'true');
+    await expect(mark.locator('[data-selected-ring]')).toHaveCount(1);
+    await expect(page.locator('[data-mark-layer]')).not.toHaveAttribute('data-morphing', '', { timeout: 5000 });
+    await expect(mark).toHaveAttribute('aria-pressed', 'true');
+    await expect(mark.locator('[data-selected-ring]')).toHaveCount(1);
+    expect(siteParam(page)).toBe(ACOUSTIC.site_id);
+
+    // The method line quotes the manifest: the rounded exact sum of the two components and the embedding dimension.
+    const methodLine = page.locator('[data-method-line]');
+    await expect(methodLine).toContainText(`Position = PCA of SurfPerch embeddings, ${VARIANCE_PERCENT}% of variance`);
+    await expect(methodLine).toContainText(`computed from all ${MANIFEST.artifacts.embeddings.dim} dimensions`);
+    await expect(methodLine.getByRole('link', { name: 'Methods and limits' })).toHaveAttribute('href', /\/about/);
+
+    // Back to the map: the lens key leaves the URL and the camera is the one from before the switch.
+    await page.getByRole('radio', { name: 'By place', exact: true }).click();
+    await expect.poll(() => searchParam(page, 'lens')).toBeNull();
+    await expect(page.locator('[data-mark-layer]')).not.toHaveAttribute('data-morphing', '', { timeout: 5000 });
+    expect({ lat: searchParam(page, 'lat'), lng: searchParam(page, 'lng'), z: searchParam(page, 'z') }).toEqual(before);
+    await expect(mark).toHaveAttribute('aria-pressed', 'true');
+    await expect(mark.locator('[data-selected-ring]')).toHaveCount(1);
+  });
+
+  test('lens: tray and states', async ({ page }) => {
+    await openExplore(page, '?lens=sound');
+    await requireWebGL2(page);
+    const locationOnly = SITES.filter((site) => site.reference_role === 'location_only').sort((a, b) =>
+      a.site_id < b.site_id ? -1 : a.site_id > b.site_id ? 1 : 0,
+    );
+    const placed = SITES.length - locationOnly.length;
+    expect(locationOnly.length).toBeGreaterThan(0);
+
+    // The heading's count is the number of location-only sites in the (here unfiltered) set; rows are ordered by site id.
+    await expect(page.locator('[data-tray-heading]')).toHaveText(`No acoustic position: ${sitesWord(locationOnly.length)}`);
+    await expect(page.locator('[data-tray]')).toContainText('These sites have no embedding, so they cannot be placed by sound.');
+    const rows = page.locator('[data-tray-row]');
+    await expect(rows).toHaveCount(locationOnly.length);
+    expect(await rows.evaluateAll((elements) => elements.map((element) => element.getAttribute('data-tray-row')))).toEqual(
+      locationOnly.map((site) => site.site_id),
+    );
+    // Every row is at least 44 px high and a button.
+    for (const box of await Promise.all((await rows.all()).map((row) => row.boundingBox()))) expect(box!.height).toBeGreaterThanOrEqual(44);
+
+    // The floating marks of those sites are not controls: aria-hidden, tabindex -1, so each site has one focusable control (its row).
+    const floating = page.locator('[data-mark-layer] button[data-location-only]');
+    await expect(floating).toHaveCount(locationOnly.length);
+    for (const mark of await floating.all()) {
+      await expect(mark).toHaveAttribute('aria-hidden', 'true');
+      await expect(mark).toHaveAttribute('tabindex', '-1');
+    }
+    // The marks that are controls are the placed sites only.
+    await expect(page.locator('[data-mark-layer] button[data-mark]:not([aria-hidden])')).toHaveCount(placed);
+    // A location-only site's mark lies over its tray row's mark cell (it glided there), and nowhere on the plot.
+    const first = locationOnly[0]!;
+    const cell = await page.locator(`[data-tray-mark="${first.site_id}"]`).boundingBox();
+    const glyph = await page.locator(`[data-mark-layer] [data-site-id="${first.site_id}"]`).boundingBox();
+    expect(Math.abs(cell!.x + cell!.width / 2 - (glyph!.x + glyph!.width / 2))).toBeLessThan(2);
+    expect(Math.abs(cell!.y + cell!.height / 2 - (glyph!.y + glyph!.height / 2))).toBeLessThan(2);
+
+    // The map-only controls are absent, not disabled.
+    for (const name of ['Show all sites', 'Zoom in', 'Zoom out']) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+    await expect(page.locator('[data-fly-to]')).toHaveCount(0);
+
+    // A tray row selects its site: the URL, the row and the Inspector change together.
+    await rows.first().click();
+    await expect.poll(() => siteParam(page)).toBe(first.site_id);
+    await expect(rows.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('complementary', { name: 'Inspector' })).toContainText(first.site_id);
+
+    // Rows follow the filters: a status that no location-only site has leaves the tray empty.
+    const withoutLocationOnly = ['degraded', 'restored_early', 'restored_mid', 'healthy', 'unknown'].find(
+      (status) => SITES.some((site) => site.status === status) && !locationOnly.some((site) => site.status === status),
+    );
+    expect(withoutLocationOnly).toBeDefined();
+    await page.goto(`/explore/?lens=sound&status=${withoutLocationOnly}`);
+    await expect(page.locator('[data-tray-heading]')).toHaveText('No acoustic position: 0 sites');
+    await expect(page.locator('[data-tray]')).toContainText('Every site shown has an acoustic position.');
+    await expect(rows).toHaveCount(0);
+
+    // Filters that match nothing: the zero lines and axis titles stay and the plot says so.
+    await page.goto('/explore/?lens=sound&status=healthy&evidence=location_only');
+    await expect(page.getByText('No sites match.')).toBeVisible();
+    await expect(page.getByText('Clear the filters to see all sites.')).toBeVisible();
+    await expect(page.locator('[data-zero-line]')).toHaveCount(2);
+    await expect(page.locator('[data-axis-title]')).toHaveCount(2);
+  });
+
+  test('lens: the switch is announced, the camera is fixed, and the cluster is ringed', async ({ page }) => {
+    await openExplore(page, `?lat=${ACOUSTIC.latitude}&lng=${ACOUSTIC.longitude}&z=12`);
+    await requireWebGL2(page);
+    const placed = SITES.filter((site) => site.reference_role === 'acoustic_reference').length;
+    const unplaced = SITES.length - placed;
+    await page.getByRole('radio', { name: 'By sound', exact: true }).click();
+    await expect(page.locator('[role="status"]', { hasText: 'Sound layout.' })).toHaveText(
+      `Sound layout. ${sitesWord(placed)} placed by sound, ${unplaced} without an acoustic position.`,
+    );
+    await expect(page.locator('[data-mark-layer]')).not.toHaveAttribute('data-morphing', '', { timeout: 5000 });
+
+    // The frame is fixed: a wheel over the plot does not move the camera or write the URL.
+    const camera = await exploreMapState(page);
+    const url = page.url();
+    await page.mouse.move(600, 400);
+    await page.mouse.wheel(0, -600);
+    await page.waitForTimeout(300);
+    expect(await exploreMapState(page)).toEqual(camera);
+    expect(page.url()).toBe(url);
+
+    // A selected cluster rings its member marks (2 px ink, 28 px) and leaves the others alone.
+    const place = placesOf().find((candidate) => candidate.region === ACOUSTIC.region)!;
+    await page.goto(`/explore/?lens=sound&cluster=${place.slug}`);
+    const members = SITES.filter((site) => site.region === ACOUSTIC.region && site.reference_role === 'acoustic_reference');
+    await expect(page.locator('[data-mark-layer] [data-cluster-ring]')).toHaveCount(members.length);
+    for (const ring of await page.locator('[data-mark-layer] [data-cluster-ring]').all()) {
+      const box = await ring.boundingBox();
+      expect(Math.round(box!.width)).toBe(28);
+    }
+
+    await page.getByRole('radio', { name: 'By place', exact: true }).click();
+    await expect(page.locator('[role="status"]', { hasText: 'Place layout.' })).toHaveText('Place layout.');
+    await expect(page.getByRole('button', { name: 'Zoom in', exact: true })).toBeVisible();
+  });
+
+  test('lens: reduced motion switches at once, focus stays on the toggle and nothing animates', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openExplore(page, `?lat=${ACOUSTIC.latitude}&lng=${ACOUSTIC.longitude}&z=12`);
+    await requireWebGL2(page);
+    expect(await morphTokenMs(page)).toBe(0);
+    const mark = page.getByRole('button', { name: new RegExp(`^${ACOUSTIC.site_id},`) });
+    await mark.click();
+    const toggle = page.getByRole('radio', { name: 'By sound', exact: true });
+    await toggle.click();
+    // Within this tick: the layer was never marked as morphing, no transition or animation is running, the ring stayed.
+    await expect(page.locator('[data-mark-layer]')).not.toHaveAttribute('data-morphing', '');
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    await expect(toggle).toBeFocused();
+    await expect(mark.locator('[data-selected-ring]')).toHaveCount(1);
+    await expect(page.locator('[data-sound-plot]')).toBeVisible();
+    await page.getByRole('radio', { name: 'By place', exact: true }).click();
+    await expect(page.locator('[data-sound-plot]')).toHaveCount(0);
+    await expect(mark.locator('[data-selected-ring]')).toHaveCount(1);
+  });
+
+  test('lens: the morph token is 700ms without reduced motion', async ({ page }) => {
+    await openExplore(page);
+    expect(await morphTokenMs(page)).toBe(700);
+  });
+});
+
+/** `--duration-atlas-morph` as computed on the surface root, in ms (the production CSS minifier writes 700ms as .7s). */
+async function morphTokenMs(page: Page): Promise<number> {
+  const text = await page.evaluate(() => {
+    const surface = document.querySelector('[data-surface="instrument"]');
+    return surface === null ? '' : getComputedStyle(surface).getPropertyValue('--duration-atlas-morph').trim();
+  });
+  const match = /^([+-]?(?:\d+\.?\d*|\.\d+))(ms|s)$/.exec(text);
+  if (match === null) throw new Error(`unreadable duration: "${text}"`);
+  return Math.round(Number(match[1]) * (match[2] === 's' ? 1000 : 1));
+}

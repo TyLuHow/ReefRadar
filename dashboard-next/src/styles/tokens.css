@@ -290,6 +290,7 @@ html:has([data-surface='instrument']) {
   --duration-morph: 400ms;
   --duration-view: 200ms;
   --duration-atlas-fly: 600ms;
+  --duration-atlas-morph: 700ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -301,6 +302,7 @@ html:has([data-surface='instrument']) {
     --duration-morph: 0ms;
     --duration-view: 0ms;
     --duration-atlas-fly: 0ms;
+    --duration-atlas-morph: 0ms;
   }
 }
 
@@ -311,6 +313,7 @@ html:has([data-surface='instrument'][data-reduced-motion='true']) {
   --duration-morph: 0ms;
   --duration-view: 0ms;
   --duration-atlas-fly: 0ms;
+  --duration-atlas-morph: 0ms;
 }
 
 /* ---------------------------------------------------------------------------------------------

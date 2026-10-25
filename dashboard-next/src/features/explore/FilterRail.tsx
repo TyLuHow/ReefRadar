@@ -7,6 +7,7 @@ import type { ContractSite } from '@/features/contract';
 import { ProvenanceChip, type WhyPanelData } from '@/features/instrument';
 import { Button, HABITAT_STATUSES, LoadingState, STATUS_LABELS, Skeleton, StatusMark, type HabitatStatus } from '@/features/ui';
 import { RESTORATION_LADDER, activeFilterCount, deriveClusters, facetCounts, facetValues } from './derive';
+import { useLens } from './AtlasHeader';
 import { FacetCard, PresetRow, type FacetValue } from './FacetCard';
 import { CLUSTER_FIT_MAX_ZOOM, FIT_PADDING } from './geometry';
 import { useExploreStore } from './store';
@@ -119,6 +120,7 @@ function toggled<T extends string>(current: readonly T[], value: T): T[] {
 export function FilterRail({ sites, filtered, filters }: FilterRailProps) {
   const { setFacet, setFacetMode, clearFilters } = useExploreActions();
   const requestCamera = useExploreStore((state) => state.requestCamera);
+  const lens = useLens();
 
   const counts = useMemo(() => {
     if (sites === undefined) return null;
@@ -203,11 +205,16 @@ export function FilterRail({ sites, filtered, filters }: FilterRailProps) {
           exclude={filters.placeExclude}
           onToggle={(id) => setFacet('place', toggled(filters.place, id))}
           onModeChange={(exclude) => setFacetMode('place', exclude)}
-          rowAction={(value) => (
-            <Button variant="icon" aria-label={`Fly to ${value.label}`} onPress={() => flyTo(value.id)} data-fly-to={value.id}>
-              <Locate size={20} strokeWidth={1.5} aria-hidden="true" />
-            </Button>
-          )}
+          // "Fly to" moves the map camera: absent (not disabled) in the sound lens, which has a fixed frame.
+          rowAction={
+            lens === 'place'
+              ? (value) => (
+                  <Button variant="icon" aria-label={`Fly to ${value.label}`} onPress={() => flyTo(value.id)} data-fly-to={value.id}>
+                    <Locate size={20} strokeWidth={1.5} aria-hidden="true" />
+                  </Button>
+                )
+              : undefined
+          }
         />
         <FacetCard
           id="dataset"
