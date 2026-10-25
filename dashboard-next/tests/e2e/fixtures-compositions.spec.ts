@@ -62,7 +62,7 @@ test.describe('every composition', () => {
   const COMPOSITIONS = [
     { slug: 'composition-inspector', wells: 1, plot: false, current: 'Explore' },
     { slug: 'composition-listen', wells: 9, plot: false, current: 'Listen' },
-    { slug: 'composition-compare', wells: 2, plot: true, current: 'Compare' },
+    { slug: 'composition-compare', wells: 2, plot: true, current: 'Listen' },
     { slug: 'composition-explore', wells: 1, plot: true, current: 'Explore' },
   ] as const;
 
@@ -74,7 +74,7 @@ test.describe('every composition', () => {
       await expect(root).toHaveAttribute('data-fixture-primitive', slug);
       await expect(root.getByText('ReefRadar', { exact: true })).toBeVisible();
       await expect(root.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: current })).toHaveAttribute('aria-current', 'page');
-      await expect(root.getByRole('navigation', { name: 'Primary' }).getByRole('link')).toHaveText(['Listen', 'Explore', 'Compare', 'Analyze', 'Methods']);
+      await expect(root.getByRole('navigation', { name: 'Primary' }).getByRole('link')).toHaveText(['Listen', 'Explore', 'Analyze', 'Methods']);
       await expect(root.getByText(/^Contract v\d+ · \d+ sites?$/)).toBeVisible();
       const footer = root.locator('footer');
       await expect(footer).toContainText('Audio: Ben Williams, Kate Jones (2025). Coral Reef Soundscapes from a Global Restoration Programme.');
@@ -435,7 +435,8 @@ for (const direction of DIRECTIONS) {
       ]) {
         await openSection(page, slug, { direction });
         await settled(page, slug, wells, plot);
-        await expect(frame(page, slug).getByRole('navigation', { name: 'Primary' })).toBeVisible();
+        // Below 640 px the four links live behind the Menu button (ATLAS-08).
+        await expect(frame(page, slug).getByRole('button', { name: 'Menu', exact: true })).toBeVisible();
         await expect(frame(page, slug).getByRole('heading').first()).toBeVisible();
         await expect(page.locator(SURFACE)).toHaveAttribute('data-direction', direction);
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
