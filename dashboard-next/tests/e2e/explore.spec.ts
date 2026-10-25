@@ -27,6 +27,7 @@ interface SiteRow {
   longitude: number;
   licence: string;
   dataset_id: string;
+  dataset_name: string;
   status: 'degraded' | 'restored_early' | 'restored_mid' | 'healthy' | 'unknown';
   reference_role: 'acoustic_reference' | 'location_only';
 }
@@ -759,6 +760,17 @@ function tableRow(page: Page, siteId: string) {
   return page.locator(`[data-site-row="${siteId}"]`);
 }
 
+/**
+ * Open /explore on the map and press "Table". openExplore waits for the map instance, which a page that is
+ * opened on `?view=table` never builds, so the Table view is always reached the way a visitor reaches it.
+ */
+async function openTable(page: Page, query = ''): Promise<void> {
+  await openExplore(page, query);
+  await page.getByRole('radio', { name: 'Table', exact: true }).click();
+  await expect.poll(() => searchParam(page, 'view')).toBe('table');
+  await expect(page.getByRole('region', { name: 'Site table' })).toBeVisible();
+}
+
 test.describe('explore table view', () => {
   test('table: rows select the same site as the map', async ({ page }) => {
     // Healthy sites only, at the sites level: the table must show exactly the sites the map would.
@@ -798,6 +810,150 @@ test.describe('explore table view', () => {
     const mark = page.getByRole('button', { name: new RegExp(`^${target.site_id},`) });
     await expect(mark).toHaveAttribute('aria-pressed', 'true');
     await expect(mark.locator('[data-selected-ring]')).toHaveCount(1);
+  });
+
+  test('selection sync: map, table and nearest list update the ring, Inspector and URL together', async ({ page }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(message.text());
+    });
+    const pageErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+
+    const first = ACOUSTIC;
+    const second = SITES.filter((site) => site.reference_role === 'acoustic_reference').find((site) => site.site_id !== first.site_id)!;
+    await openExplore(page, `?lat=${first.latitude}&lng=${first.longitude}&z=12`);
+    await requireWebGL2(page);
+    const inspector = page.getByRole('complementary', { name: 'Inspector' });
+    const markFor = (id: string) => page.getByRole('button', { name: new RegExp(`^${id},`) });
+
+    // 1. From the map: ring, Inspector and URL.
+    await markFor(first.site_id).click();
+    await expect.poll(() => siteParam(page)).toBe(first.site_id);
+    await expect(markFor(first.site_id).locator('[data-selected-ring]')).toHaveCount(1);
+    await expect(inspector).toContainText(first.site_id);
+
+    // 2. From the table (the map unmounts and mounts again; this is the A3 swap over a live canvas).
+    await page.getByRole('radio', { name: 'Table', exact: true }).click();
+    await expect.poll(() => searchParam(page, 'view')).toBe('table');
+    // The selection is on its row already.
+    await expect(tableRow(page, first.site_id)).toHaveAttribute('data-selected', 'true');
+    await tableRow(page, second.site_id).click();
+    await expect.poll(() => siteParam(page)).toBe(second.site_id);
+    await expect(inspector).toContainText(second.site_id);
+    await expect(tableRow(page, second.site_id)).toHaveAttribute('data-selected', 'true');
+    await expect(tableRow(page, first.site_id)).not.toHaveAttribute('data-selected', 'true');
+
+    await page.getByRole('radio', { name: 'Map', exact: true }).click();
+    await expect.poll(() => searchParam(page, 'view')).toBeNull();
+    await expect(markFor(second.site_id)).toHaveAttribute('aria-pressed', 'true');
+    await expect(markFor(second.site_id).locator('[data-selected-ring]')).toHaveCount(1);
+    await expect(markFor(first.site_id)).toHaveAttribute('aria-pressed', 'false');
+
+    // 3. From the Inspector's nearest list.
+    const nearest = inspector.getByTestId('nearest-list').getByRole('button').first();
+    await expect(nearest).toBeVisible();
+    const nearestId = await nearest.getAttribute('data-site-id');
+    expect(nearestId).not.toBeNull();
+    expect(nearestId).not.toBe(second.site_id);
+    await nearest.click();
+    await expect.poll(() => siteParam(page)).toBe(nearestId);
+    await expect(inspector).toContainText(nearestId!);
+    await expect(markFor(nearestId!)).toHaveAttribute('aria-pressed', 'true');
+    await expect(markFor(nearestId!).locator('[data-selected-ring]')).toHaveCount(1);
+
+    // The map and table swaps raised no console or page error (assumption A3).
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors.filter((text) => !/client-error|favicon/i.test(text))).toEqual([]);
+  });
+
+  test('table: sort in the URL', async ({ page }) => {
+    await openTable(page);
+    const before = await historyLength(page);
+    const names = new Map(SITES.map((site) => [site.site_id, site.dataset_name]));
+    const order = async () => page.locator('[data-site-row]').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-site-row')!));
+
+    // The default is site ascending and is not written.
+    expect(searchParam(page, 'sort')).toBeNull();
+    const initial = await order();
+    expect(initial).toEqual([...initial].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })));
+
+    await page.getByRole('columnheader', { name: 'Dataset' }).click();
+    await expect.poll(() => searchParam(page, 'sort')).toBe('dataset:asc');
+    // A sort is a history replace.
+    expect(await historyLength(page)).toBe(before);
+    const sorted = await order();
+    const byDataset = (a: string, b: string) => names.get(a)!.localeCompare(names.get(b)!, 'en', { numeric: true });
+    for (let index = 1; index < sorted.length; index += 1) {
+      expect(byDataset(sorted[index - 1]!, sorted[index]!), `${sorted[index - 1]} before ${sorted[index]}`).toBeLessThanOrEqual(0);
+    }
+    expect(sorted).not.toEqual(initial);
+
+    // Reload: the same order, from the URL alone.
+    await page.reload({ waitUntil: 'load' });
+    await expect(page.locator('[data-site-row]')).toHaveCount(SITES.length);
+    expect(searchParam(page, 'sort')).toBe('dataset:asc');
+    expect(await order()).toEqual(sorted);
+
+    // Descending, then back to the default (which leaves the URL).
+    await page.getByRole('columnheader', { name: 'Dataset' }).click();
+    await expect.poll(() => searchParam(page, 'sort')).toBe('dataset:desc');
+    await page.getByRole('columnheader', { name: 'Site' }).click();
+    await expect.poll(() => searchParam(page, 'sort')).toBeNull();
+    expect(await order()).toEqual(initial);
+  });
+
+  test('table: columns, evidence and recording are computed from the data', async ({ page }) => {
+    await openTable(page);
+    const table = page.getByRole('region', { name: 'Site table' });
+    await expect(table.getByRole('columnheader')).toHaveText(['Site', 'Status', 'Place', 'Dataset', 'Evidence', 'Recording', 'Licence']);
+    await expect(table).toContainText(`${SITES.length} sites`);
+
+    const locationOnly = SITES.filter((site) => site.reference_role === 'location_only');
+    const recorded = SITES.filter((site) => RECORDED_IDS.has(site.site_id));
+    const cells = (index: number) => table.locator(`[data-site-row] [role="gridcell"]:nth-child(${index})`);
+    await expect(cells(5).filter({ hasText: /^Location only$/ })).toHaveCount(locationOnly.length);
+    await expect(cells(5).filter({ hasText: /^Acoustic reference$/ })).toHaveCount(SITES.length - locationOnly.length);
+    await expect(cells(6).filter({ hasText: /^Yes$/ })).toHaveCount(recorded.length);
+    await expect(cells(6).filter({ hasText: /^No$/ })).toHaveCount(SITES.length - recorded.length);
+    // A location-only site carries the dashed mark in its Status cell.
+    await expect(table.locator('[data-dashed-mark]')).toHaveCount(locationOnly.length);
+  });
+
+  test('table: the empty state uses the site wording and clears the filters', async ({ page }) => {
+    // Every status excluded: no site passes.
+    await openTable(page, '?status=degraded,restored_early,restored_mid,healthy,unknown&status_x=1');
+    await expect(page.getByText('No sites match.')).toBeVisible();
+    await expect(page.getByText('Clear the filters to see all sites.')).toBeVisible();
+    await expect(page.getByText('No rows match.')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Clear filters', exact: true }).first().click();
+    await expect(page.locator('[data-site-row]')).toHaveCount(SITES.length);
+  });
+
+  test('table: hovering a row sets the shared hover, and leaving gives it back', async ({ page }) => {
+    await openTable(page);
+    const target = tableRow(page, SITES[0]!.site_id);
+    await target.hover();
+    await expect(target).toHaveAttribute('data-site-hovered', '');
+    await page.mouse.move(2, 2);
+    await expect(page.locator('[data-site-hovered]')).toHaveCount(0);
+  });
+
+  test('table: without WebGL the map says so and Show table opens the same sites', async ({ page }) => {
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function patched(this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+        if (type === 'webgl2' || type === 'webgl') return null;
+        return (original as (this: HTMLCanvasElement, type: string, ...rest: unknown[]) => unknown).call(this, type, ...rest);
+      } as typeof original;
+    });
+    await openExplore(page);
+    const notice = page.locator('[data-map-unavailable]');
+    await expect(notice).toContainText('This browser cannot draw the map.');
+    await expect(notice).toContainText('The table has the same sites.');
+    await notice.getByRole('button', { name: 'Show table', exact: true }).click();
+    await expect.poll(() => searchParam(page, 'view')).toBe('table');
+    await expect(page.locator('[data-site-row]')).toHaveCount(SITES.length);
   });
 });
 

@@ -31,6 +31,9 @@ import { clusterAnnouncement, selectionAnnouncement } from './workspace-copy';
  * - the attribution row under the 100dvh shell, reachable by page scroll: the citation, DOI and licence
  *   of every dataset in the contract.
  *
+ * 06-11 makes the centre slot a choice of two views of the same filtered sites and selection: the Atlas
+ * (`view=map`, the default) or the site table (`view=table`), swapped under a ViewTransition.
+ *
  * `useReferenceSites` is the only data source. The map is loaded with next/dynamic (ssr: false) and
  * its loading fallback is a Skeleton in instrument tokens. The surface root is the server layout's,
  * not this component's, so overlays always have a stable node to portal into.
@@ -190,7 +193,7 @@ export function ExploreWorkspace() {
           <UrlCleanup sites={list} version={sites.version} />
         </>
       ) : null}
-      <div className="h-dvh grid grid-rows-[auto_minmax(0,1fr)]">
+      <div className="h-dvh grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]">
         <div className="px-(--gutter) pt-3">
           <h1 className="sr-only">Explore: reference sites</h1>
           <InstrumentHeader current="Explore" contractVersion={sites.version} siteCount={list?.length} />

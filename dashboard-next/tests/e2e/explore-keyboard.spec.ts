@@ -243,6 +243,70 @@ test.describe('explore mark keyboard', () => {
   });
 });
 
+/** The site id of the table row that has (or contains) focus, or null when focus is not in a row. */
+async function focusedRowId(page: Page): Promise<string | null> {
+  return page.evaluate(() => (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-site-row]')?.dataset.siteRow ?? null);
+}
+
+async function focusInGrid(page: Page): Promise<boolean> {
+  return page.evaluate(() => document.querySelector('[role="grid"]')?.contains(document.activeElement) === true);
+}
+
+test.describe('explore table keyboard', () => {
+  test('table: one tab stop, arrows, Home, End, Enter', async ({ page }) => {
+    await openExplore(page);
+    await page.getByRole('radio', { name: 'Table', exact: true }).click();
+    const rows = page.locator('[data-site-row]');
+    await expect(rows).toHaveCount(SITES.length);
+    // The default sort is site ascending (the table compares text naturally), so the DOM order is the id order.
+    const ids = await rows.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-site-row')!));
+    expect(ids).toEqual([...SITE_IDS].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })));
+
+    // One tab stop: Tab from the control before the table reaches the grid, and the next Tab leaves it. The seven
+    // columns do not fit the centre column without scrolling sideways, so the DataTable's focusable scroll region
+    // (its own Phase 4 tab stop, around the grid) comes first; the grid itself is a single stop after it.
+    await page.getByRole('button', { name: 'Copy link' }).focus();
+    await page.keyboard.press('Tab');
+    if (!(await focusInGrid(page))) {
+      await expect(page.getByRole('region', { name: 'Reference sites, scrollable' })).toBeFocused();
+      await page.keyboard.press('Tab');
+    }
+    expect(await focusInGrid(page)).toBe(true);
+    if ((await focusedRowId(page)) === null) await page.keyboard.press('ArrowDown');
+    const start = await focusedRowId(page);
+    expect(start).toBe(ids[0]);
+
+    await page.keyboard.press('ArrowDown');
+    expect(await focusedRowId(page)).toBe(ids[1]);
+    await page.keyboard.press('ArrowDown');
+    expect(await focusedRowId(page)).toBe(ids[2]);
+    await page.keyboard.press('ArrowUp');
+    expect(await focusedRowId(page)).toBe(ids[1]);
+
+    await page.keyboard.press('End');
+    expect(await focusedRowId(page)).toBe(ids[ids.length - 1]);
+    await page.keyboard.press('Home');
+    expect(await focusedRowId(page)).toBe(ids[0]);
+
+    // Enter selects the focused row's site and focus stays where it is.
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => searchParam(page, 'site')).toBe(ids[1]);
+    expect(searchParam(page, 'view')).toBe('table');
+    expect(await focusedRowId(page)).toBe(ids[1]);
+    await expect(page.getByRole('complementary', { name: 'Inspector' })).toContainText(ids[1]!);
+
+    // Space on the selected row toggles it off and clears the selection.
+    await page.keyboard.press(' ');
+    await expect.poll(() => searchParam(page, 'site')).toBeNull();
+    expect(await focusedRowId(page)).toBe(ids[1]);
+
+    // Tab leaves the table.
+    await page.keyboard.press('Tab');
+    expect(await focusInGrid(page)).toBe(false);
+  });
+});
+
 test.describe('explore mark touch', () => {
   test.use({ hasTouch: true });
 

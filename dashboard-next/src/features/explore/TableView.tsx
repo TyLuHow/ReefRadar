@@ -167,6 +167,8 @@ export function TableView({ id, sites, total, selectedId }: TableViewProps) {
           'data-site-row': site.site_id,
           ...(site.site_id === hoveredId ? { 'data-force-hover': '', 'data-site-hovered': '' } : {}),
         })}
+        // DataTable shows its empty state only when asked: filters that match nothing leave zero rows.
+        state={rows.length === 0 ? 'empty' : 'default'}
         emptyTitle="No sites match."
         emptyBody="Clear the filters to see all sites."
         errorTitle="Sites could not be loaded."

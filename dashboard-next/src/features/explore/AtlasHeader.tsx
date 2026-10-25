@@ -110,8 +110,11 @@ export function AtlasHeader({ shown, total, filtered = false, sites = [] }: Atla
   }, [announce]);
 
   return (
-    <div className="border-rule bg-ground flex h-(--size-atlas-header) shrink-0 items-center justify-between gap-4 border-b px-5">
-      <div className="flex items-center gap-5">
+    // 60 high while everything fits; with the View toggle added the controls need more than the column has at 1280 px
+    // (between the rail and the Inspector), so the strip wraps to a second row instead of widening the page (UI-SPEC: the
+    // header wraps to two rows when the column is narrow).
+    <div className="border-rule bg-ground flex min-h-(--size-atlas-header) shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b px-5 py-1">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
         <p aria-live="polite" data-count-line="" className="font-data text-body font-semibold">
           {shown !== undefined && total !== undefined ? countLine(shown, total, filtered) : ''}
         </p>
@@ -146,7 +149,8 @@ export function AtlasHeader({ shown, total, filtered = false, sites = [] }: Atla
           </ToggleGroup>
         ) : null}
       </div>
-      <div className="flex items-center gap-2">
+      {/* Right-aligned whether or not the strip has wrapped; its position does not depend on the Layout toggle. */}
+      <div className="ml-auto flex items-center gap-2">
         {view === 'map' && lens === 'place' ? (
           // The camera controls are for the place lens of the Map view only: absent (not disabled) in the sound lens
           // (whose frame is fixed) and in the Table view (there is no map to move).
