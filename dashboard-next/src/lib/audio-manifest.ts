@@ -126,6 +126,11 @@ export function attributionLine(): string {
   return `${citation.short} — DOI: ${citation.doi} — ${citation.licence}`;
 }
 
+/** The citation id of the dataset every committed excerpt comes from (the id formatCitation and getCitation take). */
+export function excerptCitationId(): string {
+  return manifest.dataset.citation_id;
+}
+
 export interface CompareLocation {
   id: string;
   name: string;

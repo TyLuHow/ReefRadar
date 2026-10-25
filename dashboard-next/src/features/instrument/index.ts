@@ -89,6 +89,8 @@ export { CompareRow, levelLine, recordedLine } from './CompareRow';
 export type { CompareRowData, CompareRowIdentity, CompareRowProps, CompareRowState, CompareSlot } from './CompareRow';
 export { CompareDeck } from './CompareDeck';
 export type { CompareDeckProps } from './CompareDeck';
+// 06-12: manifest excerpt -> CompareRow identity (moved from the fixtures parts).
+export { excerptIdentity, excerptStatus } from './excerpt-identity';
 // 04-16: ClipCard.
 export { ClipCard, clipCardPlaceLine } from './ClipCard';
 export type { ClipCardProps, ClipCardState } from './ClipCard';

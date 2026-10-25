@@ -7,6 +7,7 @@ import { AttributionFooter, InstrumentHeader } from '@/features/instrument';
 import { ErrorState, LoadingState, Skeleton } from '@/features/ui';
 import { CITATIONS } from '@/lib/citations';
 import { AtlasHeader, useView } from './AtlasHeader';
+import { Bench } from './Bench';
 import { FilterRail } from './FilterRail';
 import { InspectorPanel } from './InspectorPanel';
 import { TableView } from './TableView';
@@ -256,6 +257,8 @@ export function ExploreWorkspace() {
             </section>
             )}
             </ViewTransition>
+            {/* The Bench strip (06-12): the selected site's real clip, from 1024 px up. DOM order: Atlas or Table, Bench, Inspector. */}
+            <Bench sites={list ?? []} />
           </div>
           <aside
             id={inspectorId}
