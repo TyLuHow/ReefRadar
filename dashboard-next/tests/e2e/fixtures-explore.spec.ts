@@ -18,6 +18,7 @@ test.afterEach(({ page }) => {
 
 interface SiteRow {
   site_id: string;
+  location_label: string;
   label_original: string | null;
   label_assigned_by: string;
 }
@@ -26,6 +27,8 @@ interface SiteRow {
 const ROOT = path.join(__dirname, '..', '..', '..');
 const SITES = (JSON.parse(fs.readFileSync(path.join(ROOT, 'contracts', 'bucket', 'v1', 'sites.json'), 'utf8')) as { sites: SiteRow[] }).sites;
 const SELECTED = SITES.find((site) => site.site_id === 'ind_H1')!;
+/** The place name the cluster view shows: the selected site's `location_label`. */
+const SELECTED_PLACE = SELECTED.location_label;
 
 const PRIMITIVE = 'explore-workspace';
 
@@ -54,6 +57,42 @@ test.describe('explore workspace section', () => {
       await expect(inspector.getByRole('paragraph').filter({ hasText: `Assigned by ${SELECTED.label_assigned_by}` })).toBeVisible();
     });
   }
+
+  test('each of the five cells renders its state', async ({ page }) => {
+    test.setTimeout(90_000);
+    await openSection(page, PRIMITIVE);
+
+    // The cells open independent: the place cell is on the Atlas (not the table) and the sound cell is on the sound lens,
+    // although the table and the sound cells share their URL keys (nuqs emits a write to every hook of a key).
+    const place = cell(page, 'place-selected');
+    await expect(place.getByRole('region', { name: 'Atlas', exact: true })).toBeVisible();
+    await expect(place.getByRole('radio', { name: 'By place', exact: true })).toBeChecked();
+    await expect(place.getByRole('region', { name: 'Site table', exact: true })).toHaveCount(0);
+
+    // Sound lens: the always-on method line sits under the plot. The map and plot load their WebGL context first.
+    const sound = cell(page, 'sound');
+    await expect(sound.getByRole('radio', { name: 'By sound', exact: true })).toBeChecked();
+    await expect(sound.locator('[data-method-line]')).toBeVisible({ timeout: 30_000 });
+    await expect(inspectorOf(sound).getByTestId('site-id')).toContainText(SELECTED.site_id);
+
+    // Table: the site table region of the workspace, with the same site selected.
+    const table = cell(page, 'table');
+    await expect(table.getByRole('region', { name: 'Site table' })).toBeVisible();
+    await expect(inspectorOf(table).getByTestId('site-id')).toContainText(SELECTED.site_id);
+
+    // Cluster: the Inspector's cluster view for the region of the selected site.
+    const cluster = cell(page, 'cluster');
+    await expect(inspectorOf(cluster).getByText('CLUSTER', { exact: true })).toBeVisible();
+    await expect(inspectorOf(cluster).getByTestId('cluster-name')).toHaveText(SELECTED_PLACE);
+
+    // Filters: the four cards of the rail inside the Filters sheet, with Healthy chosen.
+    const filters = cell(page, 'filters');
+    await expect(filters.getByRole('heading', { level: 3, name: 'Filters' })).toBeVisible();
+    for (const title of ['Status and restoration stage', 'Place', 'Dataset', 'Evidence']) {
+      await expect(filters.getByText(title, { exact: true }).first(), title).toBeVisible();
+    }
+    await expect(filters.locator('[data-facet-row="status:healthy"]')).toHaveAttribute('aria-pressed', 'true');
+  });
 
   test('an embedded workspace has no h1 and no skip links; the page owns both', async ({ page }) => {
     test.setTimeout(90_000);

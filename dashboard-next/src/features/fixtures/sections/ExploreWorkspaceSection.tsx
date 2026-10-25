@@ -1,10 +1,16 @@
 'use client';
 
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useReferenceSites, type ContractSite } from '@/features/contract';
 import { ExploreWorkspace } from '@/features/explore';
-import { ErrorState, LoadingState, Skeleton } from '@/features/ui';
+import { filterSites } from '@/features/explore/derive';
+import { FilterRail } from '@/features/explore/FilterRail';
+import { clusterSlug } from '@/features/explore/ids';
+import { recordedSiteIds } from '@/features/explore/recordings';
+import { useFilters } from '@/features/explore/url-state';
+import { showSitesButton } from '@/features/explore/workspace-copy';
+import { Button, ErrorState, LoadingState, SheetSurface, Skeleton } from '@/features/ui';
 import { FixtureSection, type FixtureSectionMeta } from '../parts/FixtureSection';
 import { StateCell } from '../parts/StateCell';
 
@@ -14,11 +20,17 @@ import { StateCell } from '../parts/StateCell';
  * direction switcher over it. /explore itself ships Atlas only (A-23); this section is the only place the
  * workspace is seen in Nocturne and Poster.
  *
- * Each cell is its own workspace with its own in-memory URL state: the explore layout's NuqsAdapter is not
- * mounted on /dev, and the testing adapter (`hasMemory`) keeps one query string per cell, so a cell never
- * writes the page address and the cells never see each other's selection. Because of that, the camera
- * (`writeCamera`) is a no-op here (it writes only under /explore): each cell opens on the camera its URL names
- * and stays put until moved by the visitor.
+ * Each cell is its own workspace that opens on its own in-memory URL state: the explore layout's NuqsAdapter is
+ * not mounted on /dev, and the testing adapter (`hasMemory`) keeps one query string per cell, so a cell never
+ * writes the page address. The camera (`writeCamera`) is a no-op here (it writes only under /explore): each cell
+ * opens on the camera its URL names.
+ *
+ * Known limit of nuqs: a write to a key is emitted to every hook of that key on the page, whatever its adapter
+ * (its emitter is a global). So the cells open independent, and stay independent as long as nobody writes (the
+ * embedded workspace writes nothing on load: see `UrlCleanup`), but a selection, lens or view change made in one
+ * cell is followed by the others until the page is reloaded. The section says so in its contract text. A true
+ * per-cell isolation needs nuqs `urlKeys` threaded through the eleven `useQueryStates` call sites of the explore
+ * feature; it is left out of this plan on purpose (no production URL behaviour changes for a review aid).
  *
  * Nothing in a cell is typed: the selected site, its camera and the cluster fit are computed from the
  * contract sites at render time.
@@ -30,7 +42,7 @@ export const EXPLORE_WORKSPACE_META: FixtureSectionMeta = {
   kind: 'Explore',
   title: 'Explore workspace',
   contract:
-    'The real Explore workspace in five states: a selected site on the place lens, the sound lens, the site table, a selected place cluster, and the filter rail in its Sheet. Each cell is a live workspace with its own in-memory URL state; switch the direction and reduced-motion toggles above to review it.',
+    'The real Explore workspace in five states: a selected site on the place lens, the sound lens, the site table, a selected place cluster, and the filter rail in its Sheet. Each cell is a live workspace that opens on its own in-memory URL state; switch the direction and reduced-motion toggles above to review it. The library that reads the URL shares a change of a key (a selection, a lens, a view) with every workspace on the page, so after you use one cell the others follow it; reload to return each to its own state.',
   data: 'contracts/bucket/v1 (sites.json, projection.json, manifest) through the contract hooks (useReferenceSites, useProjection); the committed excerpts of data/audio-manifest.json for the Bench and the Inspector; src/data/citations.json (attribution). The selected site, the cluster and both cameras are computed from the contract sites.',
 };
 
@@ -123,19 +135,66 @@ function selectedSite(sites: readonly ContractSite[]): ContractSite {
   return sites.find((site) => site.site_id === SELECTED_SITE_ID) ?? sites[0]!;
 }
 
-function PlaceSelectedCell() {
+/** A workspace whose URL is computed from the contract sites once they have loaded. */
+function WorkspaceCell({ search }: { search: (sites: readonly ContractSite[]) => string }) {
   return (
     <WithSites>
-      {(sites) => {
-        const site = selectedSite(sites);
-        const camera = { lat: site.latitude, lng: site.longitude, z: PLACE_ZOOM };
-        return (
-          <Frame search={`?site=${site.site_id}&${cameraQuery(camera)}`}>
-            <ExploreWorkspace embedded />
-          </Frame>
-        );
-      }}
+      {(sites) => (
+        <Frame search={search(sites)}>
+          <ExploreWorkspace embedded />
+        </Frame>
+      )}
     </WithSites>
+  );
+}
+
+/** A selected site on the place lens, with the camera centred on it. */
+function placeSelectedSearch(sites: readonly ContractSite[]): string {
+  const site = selectedSite(sites);
+  return `?site=${site.site_id}&${cameraQuery({ lat: site.latitude, lng: site.longitude, z: PLACE_ZOOM })}`;
+}
+
+/** The sound lens (a fixed frame, no basemap, no camera) with the same site selected. */
+function soundSearch(sites: readonly ContractSite[]): string {
+  return `?lens=sound&site=${selectedSite(sites).site_id}`;
+}
+
+/** The site table with the same site selected. */
+function tableSearch(sites: readonly ContractSite[]): string {
+  return `?view=table&site=${selectedSite(sites).site_id}`;
+}
+
+/** The selected site's place cluster, with the camera fitted to its members. */
+function clusterSearch(sites: readonly ContractSite[]): string {
+  const slug = clusterSlug(selectedSite(sites).region);
+  const members = sites.filter((site) => clusterSlug(site.region) === slug);
+  return `?cluster=${slug}&${cameraQuery(fitCamera(members))}`;
+}
+
+/** The filter rail as the Filters sheet shows it, with the Healthy status chosen. */
+function FiltersSheet() {
+  const sites = useReferenceSites();
+  const filters = useFilters();
+  const list = sites.data;
+  const filtered = useMemo(() => (list === undefined ? [] : filterSites(list, filters, recordedSiteIds())), [list, filters]);
+  return (
+    <SheetSurface side="right" title="Filters" className="h-[720px]">
+      <FilterRail variant="sheet" sites={list} filtered={filtered} filters={filters} />
+      {/* The workspace's Sheet closes from a footer that sticks to the end of the scroll; drawn here for review. */}
+      <div className="bg-ground border-rule sticky bottom-0 -mx-6 mt-4 -mb-4 border-t px-6 py-3">
+        <Button variant="primary" className="w-full">
+          {showSitesButton(filtered.length)}
+        </Button>
+      </div>
+    </SheetSurface>
+  );
+}
+
+function FiltersCell() {
+  return (
+    <NuqsTestingAdapter searchParams="?status=healthy" hasMemory>
+      <FiltersSheet />
+    </NuqsTestingAdapter>
   );
 }
 
@@ -143,7 +202,19 @@ export function ExploreWorkspaceSection() {
   return (
     <FixtureSection {...EXPLORE_WORKSPACE_META}>
       <StateCell primitive="explore-workspace" state="place-selected" span="full" note="A selected site on the place lens: the Atlas, the Inspector's site view and the Bench.">
-        <PlaceSelectedCell />
+        <WorkspaceCell search={placeSelectedSearch} />
+      </StateCell>
+      <StateCell primitive="explore-workspace" state="sound" span="full" note="The sound lens: sites placed by their sound, with the method line and the same selection.">
+        <WorkspaceCell search={soundSearch} />
+      </StateCell>
+      <StateCell primitive="explore-workspace" state="table" span="full" note="The site table: the same filtered sites and selection as the Atlas.">
+        <WorkspaceCell search={tableSearch} />
+      </StateCell>
+      <StateCell primitive="explore-workspace" state="cluster" span="full" note="A selected place cluster: its Inspector view, with the Atlas fitted to its sites.">
+        <WorkspaceCell search={clusterSearch} />
+      </StateCell>
+      <StateCell primitive="explore-workspace" state="filters" note="The filter rail inside the Filters sheet (below 1280 px the workspace opens it from the Filters button), with Healthy chosen.">
+        <FiltersCell />
       </StateCell>
     </FixtureSection>
   );

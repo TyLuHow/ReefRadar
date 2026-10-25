@@ -351,7 +351,8 @@ export function SoundPlot({
           )}
         </section>
       </div>
-      <p data-method-line="" className="border-rule text-small text-muted border-t px-5 py-3">
+      {/* data-inline-links: the link ends a sentence, so it is an inline target (WCAG 2.5.8); the fixtures target sweep reads this. */}
+      <p data-method-line="" data-inline-links="" className="border-rule text-small text-muted border-t px-5 py-3">
         {methodLine(manifest)}
         {facts !== null ? (
           <>

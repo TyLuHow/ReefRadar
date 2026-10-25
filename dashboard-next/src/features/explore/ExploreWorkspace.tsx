@@ -105,7 +105,20 @@ function SelectionAnnouncer({ sites, filtered }: { sites: readonly ContractSite[
  * (UI-SPEC "Invalid values"). Runs once per loaded site list; the notices go to the Inspector and the
  * live region. Rendered after `SelectionAnnouncer`, so its announcement is the last one made.
  */
-function UrlCleanup({ sites, version }: { sites: readonly ContractSite[]; version: number | undefined }) {
+function UrlCleanup({
+  sites,
+  version,
+  embedded,
+}: {
+  sites: readonly ContractSite[];
+  version: number | undefined;
+  /**
+   * An embedded workspace has an in-memory URL, not the address bar, so it does not compare the query string against
+   * `window.location` (that would be the host page's query). Without that comparison nothing is written for a URL that
+   * is already valid, which matters because nuqs shares every write with every workspace on the page that uses the same key.
+   */
+  embedded: boolean;
+}) {
   const [state] = useExploreState();
   const { applyPatch } = useExploreActions();
   const announce = useExploreStore((store) => store.announce);
@@ -119,7 +132,7 @@ function UrlCleanup({ sites, version }: { sites: readonly ContractSite[]; versio
       sites,
       recorded: recordedSiteIds(),
       version,
-      raw: new URLSearchParams(window.location.search),
+      raw: embedded ? null : new URLSearchParams(window.location.search),
     });
     if (patch !== null) applyPatch(patch);
     if (notices.length > 0) {
@@ -127,7 +140,7 @@ function UrlCleanup({ sites, version }: { sites: readonly ContractSite[]; versio
       setNotice(text);
       announce(text);
     }
-  }, [sites, version, state, applyPatch, announce, setNotice]);
+  }, [sites, version, state, applyPatch, announce, setNotice, embedded]);
   return null;
 }
 
@@ -240,7 +253,7 @@ export function ExploreWorkspace({ embedded = false }: ExploreWorkspaceProps = {
       {list !== undefined ? (
         <>
           <SelectionAnnouncer sites={list} filtered={filtered ?? []} />
-          <UrlCleanup sites={list} version={sites.version} />
+          <UrlCleanup sites={list} version={sites.version} embedded={embedded} />
         </>
       ) : null}
       <div className={`relative ${embedded ? 'h-full' : 'h-dvh'} grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]`}>
