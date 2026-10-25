@@ -410,7 +410,7 @@ Plans:
   4. Opening a copied URL in a fresh browser restores layout, lens, filters, selection, compare set and zoom exactly.
   5. Navigation is reduced to Listen · Explore · Analyze · Methods with an accessible mobile menu (Escape closes, focus managed, aria state); end-to-end tests and a visual review of the workspace at desktop and tablet widths pass.
 
-**Plans**: 12/18 plans executed (12 waves; two parallel lanes after 06-04: map/workspace and Inspector)
+**Plans**: 14/18 plans executed (12 waves; two parallel lanes after 06-04: map/workspace and Inspector)
 
 Plans:
 
@@ -452,8 +452,8 @@ Plans:
 
 **Wave 9** *(blocked on Wave 8 completion)*
 
-- [ ] 06-13-PLAN.md — Tablet/phone: InspectorSheet (Peek/Half/Full), filters Sheet, Bench in the site view
-- [ ] 06-14-PLAN.md — Navigation: Listen · Explore · Analyze · Methods with real links and accessible mobile menu
+- [x] 06-13-PLAN.md — Tablet/phone: InspectorSheet (Peek/Half/Full), filters Sheet, Bench in the site view
+- [x] 06-14-PLAN.md — Navigation: Listen · Explore · Analyze · Methods with real links and accessible mobile menu
 
 **Wave 10** *(blocked on Wave 9 completion)*
 
@@ -672,7 +672,7 @@ Numeric order (1 → 17) is a valid order. With parallelization, Data & ML phase
 | 3. Platform Upgrade & Stack Consolidation | 15/15 | Complete    | 2026-10-03 |
 | 4. Design System & Instrument Primitives | 24/24 | In Progress|  |
 | 5. Preprocessing Parity & Grouped Evaluation | 17/17 | Complete    | 2026-10-16 |
-| 6. Instrument Shell & Atlas | 12/18 | In Progress|  |
+| 6. Instrument Shell & Atlas | 14/18 | In Progress|  |
 | 7. Listening Bench | 0/TBD | Not started | - |
 | 8. Guarded Upstream Ingestion | 0/TBD | Not started | - |
 | 9. Analysis Results as Search | 0/TBD | Not started | - |
