@@ -58,6 +58,13 @@ export function benchNoClip(id: string): { title: string; body: string } {
   return { title: `No recording available for ${id}.`, body: 'Its reference label and sources are shown in the Inspector.' };
 }
 
+/** The Compare button's name (UI-SPEC "Bench", Compare set): "Compare {A} and {B}", or "Compare {A}, {B} and {C}" for three. */
+export function compareButtonLabel(ids: readonly string[]): string {
+  if (ids.length <= 1) return `Compare ${ids.join('')}`.trim();
+  const last = ids[ids.length - 1]!;
+  return `Compare ${ids.slice(0, -1).join(', ')} and ${last}`;
+}
+
 /** Announced when a selection change stops a clip that was playing. */
 export function playbackStopped(id: string): string {
   return `Playback stopped. Clip changed to ${id}.`;

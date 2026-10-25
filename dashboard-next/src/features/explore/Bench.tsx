@@ -20,6 +20,7 @@ import {
 } from '@/features/instrument';
 import { Button, EmptyState, STATUS_LABELS, StatusMark } from '@/features/ui';
 import { type AudioExcerpt, excerptCaption, excerptCitationId } from '@/lib/audio-manifest';
+import { CompareChips } from './CompareChips';
 import { excerptForSite } from './recordings';
 import { useExploreStore } from './store';
 import { exploreParsers, useExploreActions, useSelection } from './url-state';
@@ -251,9 +252,13 @@ export function Bench({ sites }: BenchProps) {
         short && '[&_[data-well]]:h-[160px] [&_[data-spectrogram-state]]:h-[160px]',
       )}
     >
-      <div className="flex min-h-(--size-bench-collapsed) shrink-0 flex-wrap items-center gap-x-4 gap-y-1 px-4">
-        <span className="type-eyebrow text-muted">LISTENING BENCH</span>
-        {site === undefined ? null : <SiteIdentity site={site} />}
+      {/* The header is 48 high in one row; with the compare set it wraps to a second row (the collapse button stays at the top end). */}
+      <div className="flex shrink-0 items-start gap-4 px-4">
+        <div className="flex min-h-(--size-bench-collapsed) min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="type-eyebrow text-muted">LISTENING BENCH</span>
+          {site === undefined ? null : <SiteIdentity site={site} />}
+          <CompareChips sites={sites} />
+        </div>
         <Button
           variant="icon"
           aria-label={open ? 'Collapse bench' : 'Expand bench'}
@@ -264,7 +269,7 @@ export function Bench({ sites }: BenchProps) {
             playback.reset();
             setBench(!open);
           }}
-          className="ms-auto"
+          className="mt-0.5 shrink-0"
         >
           {open ? <ChevronDown aria-hidden="true" size={20} /> : <ChevronUp aria-hidden="true" size={20} />}
         </Button>

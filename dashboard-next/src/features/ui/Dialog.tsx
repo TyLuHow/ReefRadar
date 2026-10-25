@@ -191,7 +191,16 @@ interface DialogShellProps extends OverlayBodyStateProps {
   isDismissable: boolean;
   role: 'dialog' | 'alertdialog';
   showClose: boolean;
+  size?: DialogSize;
 }
+
+/** `default` is the 560 px panel; `large` (06-12) is 960 px for content that needs the room, such as a comparison of spectrograms. */
+export type DialogSize = 'default' | 'large';
+
+const PANEL_WIDTH: Record<DialogSize, string> = {
+  default: 'w-[min(560px,calc(100%-32px))]',
+  large: 'w-[min(960px,calc(100%-32px))]',
+};
 
 function DialogShell({
   title,
@@ -204,6 +213,7 @@ function DialogShell({
   isDismissable,
   role,
   showClose,
+  size = 'default',
   ...bodyProps
 }: DialogShellProps) {
   return (
@@ -216,7 +226,8 @@ function DialogShell({
         <Modal
           className={clsx(
             PANEL_BASE,
-            'rule-top-heavy rounded-surface w-[min(560px,calc(100%-32px))] max-h-[calc(100dvh-32px)]',
+            'rule-top-heavy rounded-surface max-h-[calc(100dvh-32px)]',
+            PANEL_WIDTH[size],
           )}
         >
           <RacDialog role={role} className="flex min-h-0 flex-1 flex-col outline-none">
@@ -254,6 +265,8 @@ export interface DialogProps extends OverlayBodyStateProps {
   onOpenChange?: (isOpen: boolean) => void;
   /** A scrim press closes it (default). Escape always closes it. */
   isDismissable?: boolean;
+  /** Panel width: the 560 px default, or `large` for a comparison or another wide body. */
+  size?: DialogSize;
 }
 
 /** A modal dialog: focus trapped, Escape closes, focus returns to the trigger. */

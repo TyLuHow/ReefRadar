@@ -51,6 +51,7 @@ const SITE_IDS = (
 const UNRECORDED = SITE_IDS.find((id) => !MANIFEST.excerpts.some((excerpt) => excerpt.site_id === id))!;
 
 const HEALTHY = 'ind_H1';
+const DEGRADED = 'ind_D1';
 const CITATION = CITATIONS[MANIFEST.dataset.citation_id]!;
 
 const benchOf = (page: import('@playwright/test').Page) => page.getByRole('region', { name: 'Listening bench' });
@@ -121,11 +122,72 @@ test.describe('bench', () => {
     await expect(bench.locator('[data-spectrogram]')).toHaveCount(0);
   });
 
+  test('bench: selecting another site stops playback, resets the transport and says so in the live region', async ({ page }) => {
+    await openExplore(page, `?site=${HEALTHY}&cmp=${HEALTHY},${DEGRADED}`);
+    const bench = benchOf(page);
+    await expect(bench.locator('[data-spectrogram][data-ready="true"]')).toBeVisible();
+    const transport = bench.getByRole('group', { name: 'Playback', exact: true });
+    await transport.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(transport).toHaveAttribute('data-transport-status', 'playing');
+
+    await bench.getByRole('button', { name: `B · ${DEGRADED}` }).click();
+    await expect(bench.getByTestId('bench-site-id')).toHaveText(DEGRADED);
+    await expect(page.locator('[role="status"][aria-live="polite"]')).toHaveText(`Playback stopped. Clip changed to ${DEGRADED}.`);
+    // The new site's own clip is drawn and idle at the start; nothing resumed by itself.
+    await expect(bench.locator('[data-spectrogram][data-ready="true"]')).toBeVisible();
+    await expect(transport).toHaveAttribute('data-transport-status', 'idle');
+    await expect(transport.getByTestId('transport-readout')).toHaveText('00:00.0 / 00:30.0');
+  });
+
   test('bench: a site without a recording leaves the strip collapsed until it is expanded', async ({ page }) => {
     await openExplore(page, `?site=${UNRECORDED}`);
     const bench = benchOf(page);
     await expect(bench.getByRole('button', { name: 'Expand bench' })).toHaveAttribute('aria-expanded', 'false');
     await expect(bench.getByTestId('bench-site-id')).toHaveText(UNRECORDED);
     await expect(bench.getByTestId('bench-body')).toHaveCount(0);
+  });
+
+  test('compare: chips and dialog', async ({ page }) => {
+    await openExplore(page, `?cmp=${HEALTHY},${DEGRADED}&site=${HEALTHY}`);
+    const bench = benchOf(page);
+    await expect(bench.getByRole('button', { name: `A · ${HEALTHY}`, exact: true })).toBeVisible();
+    await expect(bench.getByRole('button', { name: `B · ${DEGRADED}`, exact: true })).toBeVisible();
+
+    // The dialog behind the button: two real rows that become ready, nothing playing.
+    const compare = bench.getByRole('button', { name: `Compare ${HEALTHY} and ${DEGRADED}`, exact: true });
+    await compare.click();
+    const dialog = page.getByRole('dialog', { name: 'Compare recordings' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[data-compare-row]')).toHaveCount(2);
+    await expect(dialog.locator('[data-spectrogram][data-ready="true"]')).toHaveCount(2);
+    await expect(dialog.getByRole('group', { name: 'Playback', exact: true })).toHaveAttribute('data-transport-status', 'idle');
+    // Each row is the manifest's own recording of its site, and the dialog is not in the URL.
+    expect(searchParam(page, 'cmp')).toBe(`${HEALTHY},${DEGRADED}`);
+    expect(new URL(page.url()).search).not.toMatch(/dialog|compare=/);
+
+    // Escape closes it and focus returns to the button that opened it.
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(compare).toBeFocused();
+
+    // Removing a member updates the URL, and with one member left there is no Compare button at all, enabled or disabled.
+    await bench.getByRole('button', { name: `Remove ${DEGRADED} from compare`, exact: true }).click();
+    await expect.poll(() => searchParam(page, 'cmp')).toBe(HEALTHY);
+    await expect(bench.getByRole('button', { name: `A · ${HEALTHY}`, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Compare / })).toHaveCount(0);
+  });
+
+  test('compare: nothing is offered with no member, and the compare set decodes nothing before its dialog opens', async ({ page }) => {
+    const audioRequests = new Set<string>();
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith('/audio/')) audioRequests.add(pathname);
+    });
+    await openExplore(page, `?site=${HEALTHY}`);
+    await expect(benchOf(page).locator('[data-spectrogram][data-ready="true"]')).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Recordings to compare' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Compare / })).toHaveCount(0);
+    // The compare set decodes nothing until its dialog opens: only the selected site's clip was fetched.
+    expect([...audioRequests]).toEqual([excerptOf(HEALTHY).url_path]);
   });
 });

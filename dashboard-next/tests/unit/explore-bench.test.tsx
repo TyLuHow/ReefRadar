@@ -7,19 +7,28 @@
  * machine are the Phase 4 components' own tests and the e2e spec's.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { withNuqsTestingAdapter, type UrlUpdateEvent } from 'nuqs/adapters/testing';
 import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContractSite } from '@/features/contract';
-import { provenanceChipText, whyPanelDataFromSite, type SpectrogramMatrix, type TransportController } from '@/features/instrument';
+import {
+  excerptIdentity,
+  excerptStatus,
+  provenanceChipText,
+  whyPanelDataFromSite,
+  type SpectrogramMatrix,
+  type TransportController,
+} from '@/features/instrument';
+import { excerptIdentity as fixturesExcerptIdentity, excerptStatus as fixturesExcerptStatus } from '@/features/fixtures/parts/excerptIdentity';
 import citations from '@/data/citations.json';
 import { Bench } from '@/features/explore/Bench';
 import { clusterSlug } from '@/features/explore/ids';
 import { excerptForSite, recordedSiteIds } from '@/features/explore/recordings';
 import { useExploreStore } from '@/features/explore/store';
 import { useSelection } from '@/features/explore/url-state';
-import { benchAttribution, benchNoClip, playbackStopped } from '@/features/explore/workspace-copy';
+import { useCompareClips } from '@/features/explore/useCompareClips';
+import { benchAttribution, benchNoClip, compareButtonLabel, playbackStopped } from '@/features/explore/workspace-copy';
 import { STATUS_LABELS } from '@/features/ui';
 import { excerptCitationId } from '@/lib/audio-manifest';
 import { installContractFetch, readContractJson, resetContractStore, setContractPin, type ContractFetchHandle } from './support/contract-fetch';
@@ -103,6 +112,69 @@ describe('benchAttribution and the Bench copy', () => {
       title: 'No recording available for x_1.',
       body: 'Its reference label and sources are shown in the Inspector.',
     });
+  });
+});
+
+describe('compareButtonLabel', () => {
+  it('names two or three ids', () => {
+    expect(compareButtonLabel(['ind_H1', 'ind_D1'])).toBe('Compare ind_H1 and ind_D1');
+    expect(compareButtonLabel(['ind_H1', 'ind_D1', 'aus_H1'])).toBe('Compare ind_H1, ind_D1 and aus_H1');
+  });
+});
+
+describe('excerptIdentity (moved to the instrument barrel)', () => {
+  it('is the same function the fixtures path re-exports, and reads every field from the manifest excerpt', () => {
+    expect(fixturesExcerptIdentity).toBe(excerptIdentity);
+    expect(fixturesExcerptStatus).toBe(excerptStatus);
+    const excerpt = excerptForSite(A.site_id)!;
+    expect(excerptIdentity(excerpt)).toMatchObject({
+      clipId: excerpt.excerpt_id,
+      siteId: excerpt.site_id,
+      recordedAt: excerpt.recorded_at_recorder_clock,
+      rmsDbfs: excerpt.rms_dbfs,
+    });
+  });
+});
+
+describe('useCompareClips', () => {
+  beforeEach(() => {
+    stub.clipMode = 'ready';
+    stub.requested = [];
+  });
+
+  it('builds one row per member in slot order, each keyed by its own excerpt id, with the contract dataset name in its caption', () => {
+    const { result } = renderHook(() => useCompareClips([A.site_id, B.site_id], SITES));
+    expect(result.current.rows.map((row) => row.slot)).toEqual(['A', 'B']);
+    expect(result.current.rows.map((row) => row.identity?.clipId)).toEqual([
+      excerptForSite(A.site_id)!.excerpt_id,
+      excerptForSite(B.site_id)!.excerpt_id,
+    ]);
+    expect(result.current.rows.map((row) => row.caption?.dataset)).toEqual([A.dataset_name, B.dataset_name]);
+    expect(result.current.clips.map((clip) => clip.id)).toEqual(result.current.rows.map((row) => row.identity?.clipId));
+    expect(result.current.ready).toBe(true);
+    expect(result.current.failed).toBe(false);
+  });
+
+  it('keeps a row loading until the contract site (and so its dataset name) is known', () => {
+    const { result } = renderHook(() => useCompareClips([A.site_id, B.site_id], []));
+    expect(result.current.rows.map((row) => row.state)).toEqual(['loading', 'loading']);
+    expect(result.current.ready).toBe(false);
+  });
+
+  it('takes at most three members and never asks for a fourth clip', () => {
+    const four = WITH_CLIP.slice(0, 4).map((site) => site.site_id);
+    const { result } = renderHook(() => useCompareClips(four, SITES));
+    expect(result.current.rows).toHaveLength(3);
+    expect(new Set(stub.requested.filter((path) => path !== null))).toEqual(
+      new Set(four.slice(0, 3).map((id) => excerptForSite(id)!.url_path)),
+    );
+  });
+
+  it('gives a member with no recording an error row and asks for no audio for it', () => {
+    const { result } = renderHook(() => useCompareClips([WITHOUT_CLIP.site_id, A.site_id], SITES));
+    expect(result.current.rows[0]).toEqual({ slot: 'A', state: 'error' });
+    expect(result.current.failed).toBe(true);
+    expect(stub.requested.filter((path) => path !== null)).toEqual([excerptForSite(A.site_id)!.url_path]);
   });
 });
 
@@ -327,6 +399,76 @@ describe('Bench', () => {
       fireEvent.click(screen.getByText('pick A'));
       await settle();
       expect(useExploreStore.getState().announcement).toBe('');
+    });
+  });
+
+  describe('the compare set (06-12, UI-SPEC A-12)', () => {
+    const C = WITH_CLIP[2]!;
+    const chipsOf = () => screen.getByRole('list', { name: 'Recordings to compare' });
+    const compareButtons = () => screen.queryAllByRole('button', { name: /^Compare / });
+
+    it('shows no chips and no Compare button for an empty set', () => {
+      renderBench(`?site=${A.site_id}`);
+      expect(screen.queryByRole('list', { name: 'Recordings to compare' })).toBeNull();
+      expect(compareButtons()).toHaveLength(0);
+    });
+
+    it('with one member shows its chip and no Compare button at all, enabled or disabled', () => {
+      renderBench(`?site=${A.site_id}&cmp=${A.site_id}`);
+      expect(within(chipsOf()).getByRole('button', { name: `A · ${A.site_id}` })).toBeInTheDocument();
+      expect(compareButtons()).toHaveLength(0);
+    });
+
+    it('with two members the chips carry the slot letters and the Compare button names both', () => {
+      renderBench(`?site=${A.site_id}&cmp=${A.site_id},${B.site_id}`);
+      const chips = within(chipsOf());
+      expect(chips.getByRole('button', { name: `A · ${A.site_id}` })).toBeInTheDocument();
+      expect(chips.getByRole('button', { name: `B · ${B.site_id}` })).toBeInTheDocument();
+      expect(chips.getByRole('button', { name: `Remove ${A.site_id} from compare` })).toBeInTheDocument();
+      const buttons = compareButtons();
+      expect(buttons).toHaveLength(1);
+      expect(buttons[0]).toHaveAccessibleName(`Compare ${A.site_id} and ${B.site_id}`);
+      expect(buttons[0]).toBeEnabled();
+    });
+
+    it('with three members the Compare button reads "Compare A, B and C"', () => {
+      renderBench(`?site=${A.site_id}&cmp=${A.site_id},${B.site_id},${C.site_id}`);
+      expect(compareButtons()[0]).toHaveAccessibleName(`Compare ${A.site_id}, ${B.site_id} and ${C.site_id}`);
+    });
+
+    it('pressing a chip id selects that site with a pushed history entry', async () => {
+      renderBench(`?site=${A.site_id}&cmp=${A.site_id},${B.site_id}`);
+      fireEvent.click(within(chipsOf()).getByRole('button', { name: `B · ${B.site_id}` }));
+      await settle();
+      expect(updates.at(-1)?.searchParams.get('site')).toBe(B.site_id);
+      expect(updates.at(-1)?.options.history).toBe('push');
+    });
+
+    it('pressing x removes that member from cmp and announces it; one left means no Compare button', async () => {
+      renderBench(`?site=${A.site_id}&cmp=${A.site_id},${B.site_id}`);
+      fireEvent.click(within(chipsOf()).getByRole('button', { name: `Remove ${B.site_id} from compare` }));
+      await settle();
+      expect(updates.at(-1)?.searchParams.get('cmp')).toBe(A.site_id);
+      expect(useExploreStore.getState().announcement).toBe(`Removed ${B.site_id} from compare.`);
+      expect(compareButtons()).toHaveLength(0);
+      expect(within(chipsOf()).queryByRole('button', { name: new RegExp(B.site_id) })).toBeNull();
+    });
+
+    it('the Compare button opens a dialog named "Compare recordings" with one deck row per member', async () => {
+      renderBench(`?site=${A.site_id}&cmp=${A.site_id},${B.site_id}`);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      fireEvent.click(compareButtons()[0]!);
+      const dialog = await screen.findByRole('dialog', { name: 'Compare recordings' });
+      const rows = dialog.querySelectorAll('[data-compare-row]');
+      expect([...rows].map((row) => row.getAttribute('data-slot'))).toEqual(['A', 'B']);
+      // Each row is one member's own recording: its site id is in the row, and the clips asked for are those two excerpts.
+      expect(within(dialog).getAllByText(A.site_id).length).toBeGreaterThan(0);
+      expect(within(dialog).getAllByText(B.site_id).length).toBeGreaterThan(0);
+      const asked = new Set(stub.requested);
+      expect(asked.has(excerptForSite(A.site_id)!.url_path)).toBe(true);
+      expect(asked.has(excerptForSite(B.site_id)!.url_path)).toBe(true);
+      // The dialog's open state is not in the URL.
+      expect(updates).toHaveLength(0);
     });
   });
 
