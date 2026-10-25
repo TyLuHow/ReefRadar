@@ -37,6 +37,8 @@ import { COMPOSITION_INSPECTOR_META, CompositionInspector } from './sections/Com
 import { COMPOSITION_LISTEN_META, CompositionListen } from './sections/CompositionListen';
 import { COMPOSITION_COMPARE_META, CompositionCompare } from './sections/CompositionCompare';
 import { COMPOSITION_EXPLORE_META, CompositionExplore } from './sections/CompositionExplore';
+// 06-15
+import { EXPLORE_WORKSPACE_META, ExploreWorkspaceSection } from './sections/ExploreWorkspaceSection';
 
 /**
  * The /dev/fixtures sections in UI-SPEC "Section order". Every primitive plan appends its section
@@ -92,5 +94,6 @@ export const FIXTURE_SECTIONS: readonly FixtureSectionDef[] = [
   define(COMPOSITION_LISTEN_META, CompositionListen),
   define(COMPOSITION_COMPARE_META, CompositionCompare),
   define(COMPOSITION_EXPLORE_META, CompositionExplore),
+  define(EXPLORE_WORKSPACE_META, ExploreWorkspaceSection), // 06-15
   define(TOKEN_PROBE_META, TokenProbeSection), // 04-20
 ];

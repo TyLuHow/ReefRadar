@@ -125,5 +125,8 @@ export const FIXTURE_STATE_MANIFEST: Record<string, string[]> = {
   'composition-listen': ['default'],
   'composition-compare': ['default'],
   'composition-explore': ['default'],
+  // The real Explore workspace (06-15): a live workspace per cell, in the order of UI-SPEC "How alternatives are reviewed"
+  // (site selected on the place lens, the sound lens, the Table, a place cluster, the filter rail in its Sheet).
+  'explore-workspace': ['place-selected', 'sound', 'table', 'cluster', 'filters'],
   'token-probe': ['default'],
 };

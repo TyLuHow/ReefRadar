@@ -16,6 +16,7 @@ import {
   ALTERNATE_SHOTS,
   ATLAS_SHOTS,
   SHOT_WIDTHS,
+  SHOTS_IN_EXPLORE_PROJECT,
   SNAPSHOT_SUFFIX,
   expectedBaselineFiles,
 } from '../e2e/support/fixture-shots';
@@ -30,10 +31,17 @@ describe('fixtures screenshot baselines', () => {
   const expected = expectedBaselineFiles();
 
   it('expects every atlas section at every width plus the alternate set', () => {
-    expect(ATLAS_SHOTS).toHaveLength(FIXTURE_SLUGS.length * SHOT_WIDTHS.length);
+    expect(ATLAS_SHOTS).toHaveLength((FIXTURE_SLUGS.length - SHOTS_IN_EXPLORE_PROJECT.length) * SHOT_WIDTHS.length);
     expect(expected).toHaveLength(ATLAS_SHOTS.length + ALTERNATE_SHOTS.length);
     expect(new Set(expected).size).toBe(expected.length);
     for (const name of expected) expect(name.endsWith(SNAPSHOT_SUFFIX)).toBe(true);
+  });
+
+  it('expects no capture of a section that the explore-shots project (06-16) owns', () => {
+    for (const slug of SHOTS_IN_EXPLORE_PROJECT) {
+      expect(expected.filter((name) => name.startsWith(slug)), slug).toEqual([]);
+    }
+    expect(expected.filter((name) => name.startsWith('explore-workspace'))).toEqual([]);
   });
 
   it('holds exactly the expected baseline files', () => {

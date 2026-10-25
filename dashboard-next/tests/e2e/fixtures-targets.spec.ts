@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { expectNoUnhandledApiCalls } from './support/mock-api';
 import { DIRECTION_NAMES, SURFACE, openSection, startTabbing, stateCell, tabTo } from './support/fixtures';
 import { FIXTURE_SLUGS } from '../../src/features/fixtures/slugs';
@@ -89,6 +91,17 @@ async function undersizedTargets(page: Page): Promise<{ checked: number; offende
         //    A dense strip (cells under 16 px, long uploads) is narrower by design: height only.
         //  - a StatusBand segment is sized by its count (UI-SPEC "Minimum segment width 4 px"), so its
         //    width is data, not design: height only.
+        // A map mark (E-1) is a 24 px button on the Atlas or the sound plot: its 44 px hit area is a circle, so at the
+        // 24 px minimum spacing no neighbour's hit area reaches its centre. The box cannot be 44 px square without
+        // overlapping its neighbours, so the mark keeps the WCAG 2.5.8 floor (24 px) and the sweep records it.
+        if (el.hasAttribute('data-mark') && el.closest('[data-mark-layer]') !== null) {
+          exempt.push(`mark: ${describe(el)}`);
+          if (r.width < 24 - 0.5 || r.height < 24 - 0.5) {
+            offenders.push({ selector: describe(el), width: Math.round(r.width), height: Math.round(r.height), reason: 'map mark under its 24 px floor' });
+          }
+          continue;
+        }
+
         const strip = el.closest('[role="listbox"][data-dense]');
         if (strip !== null || el.hasAttribute('data-segment')) {
           exempt.push(`${strip !== null ? 'strip-cell' : 'segment'}: ${describe(el)}`);
@@ -102,7 +115,13 @@ async function undersizedTargets(page: Page): Promise<{ checked: number; offende
         // A link inside a sentence of an attribution footer ("Audio: Ben Williams ... doi.org/...") is an inline
         // target, which WCAG 2.5.8 exempts from the size rule. The exemption is scoped to a paragraph inside a
         // footer (or one marked data-inline-links), not to any paragraph, and every link it swallows is recorded.
-        if (el instanceof HTMLAnchorElement && el.parentElement?.tagName === 'P' && el.closest('footer p, [data-inline-links]') !== null) {
+        // The same holds for the map attribution line ("© OpenStreetMap contributors", required by the OSM licence):
+        // MapLibre draws it as text with the link inside, in a div of its own.
+        const inSentence =
+          el.parentElement !== null &&
+          ((el.parentElement.tagName === 'P' && el.closest('footer p, [data-inline-links]') !== null) ||
+            el.parentElement.classList.contains('maplibregl-ctrl-attrib-inner'));
+        if (el instanceof HTMLAnchorElement && el.parentElement !== null && inSentence) {
           const own = Array.from(el.parentElement.childNodes)
             .filter((node) => node.nodeType === Node.TEXT_NODE)
             .map((node) => node.textContent ?? '')
@@ -173,17 +192,33 @@ async function undersizedTargets(page: Page): Promise<{ checked: number; offende
  */
 const COMPOSITION_SLUGS = ['composition-inspector', 'composition-listen', 'composition-compare', 'composition-explore'];
 const INLINE_FOOTER_LINKS = ['CC BY 4.0', 'doi.org/10.5522/04/29958062'];
+/**
+ * The inline links of the Explore workspace section: the OSM attribution link of each cell that draws a basemap at 390 px
+ * (place-selected and cluster; the sound lens hides the basemap and its attribution) and the sound lens's "Methods and
+ * limits". The Bench, which carries the dataset footer, is not drawn below 1024 px.
+ */
+const INLINE_WORKSPACE_LINKS = ['Methods and limits', 'OpenStreetMap', 'OpenStreetMap'];
+// tests/e2e -> tests -> dashboard-next -> repo root
+const CONTRACT_SITE_COUNT = (
+  JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', '..', 'contracts', 'bucket', 'v1', 'sites.json'), 'utf8')) as { sites: unknown[] }
+).sites.length;
+/** The cells of the Explore workspace section that draw map marks: place-selected, sound and cluster. The table and filters cells draw none. */
+const CELLS_THAT_DRAW_MARKS = 3;
+
 const EXEMPT_CAPS: Record<string, Record<string, number>> = {
   'window-strip': { 'strip-cell': 40 },
   'status-band': { segment: 4 },
+  // E-1: at most one mark per contract site in each cell that draws marks. Every other section has none.
+  'explore-workspace': { mark: CONTRACT_SITE_COUNT * CELLS_THAT_DRAW_MARKS },
 };
 
 function expectExemptions(slug: string, exempt: string[]) {
-  for (const kind of ['strip-cell', 'segment', 'inline-link']) {
+  for (const kind of ['strip-cell', 'segment', 'mark', 'inline-link']) {
     const mine = exempt.filter((entry) => entry.startsWith(`${kind}:`));
     if (kind === 'inline-link') {
       const names = mine.map((entry) => /"([^"]*)"$/.exec(entry)?.[1] ?? entry).sort();
-      expect(names, `${slug}: inline-link exemptions`).toEqual(COMPOSITION_SLUGS.includes(slug) ? [...INLINE_FOOTER_LINKS].sort() : []);
+      const expected = COMPOSITION_SLUGS.includes(slug) ? INLINE_FOOTER_LINKS : slug === 'explore-workspace' ? INLINE_WORKSPACE_LINKS : [];
+      expect(names, `${slug}: inline-link exemptions`).toEqual([...expected].sort());
     } else {
       expect(mine.length, `${slug}: ${kind} exemptions: ${mine.join(' | ')}`).toBeLessThanOrEqual(EXEMPT_CAPS[slug]?.[kind] ?? 0);
     }

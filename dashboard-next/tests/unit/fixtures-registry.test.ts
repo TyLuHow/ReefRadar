@@ -39,6 +39,7 @@ const FINAL_ORDER = [
   'composition-listen',
   'composition-compare',
   'composition-explore',
+  'explore-workspace',
   'token-probe',
 ];
 

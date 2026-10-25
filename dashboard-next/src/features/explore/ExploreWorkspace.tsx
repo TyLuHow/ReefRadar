@@ -105,7 +105,20 @@ function SelectionAnnouncer({ sites, filtered }: { sites: readonly ContractSite[
  * (UI-SPEC "Invalid values"). Runs once per loaded site list; the notices go to the Inspector and the
  * live region. Rendered after `SelectionAnnouncer`, so its announcement is the last one made.
  */
-function UrlCleanup({ sites, version }: { sites: readonly ContractSite[]; version: number | undefined }) {
+function UrlCleanup({
+  sites,
+  version,
+  embedded,
+}: {
+  sites: readonly ContractSite[];
+  version: number | undefined;
+  /**
+   * An embedded workspace has an in-memory URL, not the address bar, so it does not compare the query string against
+   * `window.location` (that would be the host page's query). Without that comparison nothing is written for a URL that
+   * is already valid, which matters because nuqs shares every write with every workspace on the page that uses the same key.
+   */
+  embedded: boolean;
+}) {
   const [state] = useExploreState();
   const { applyPatch } = useExploreActions();
   const announce = useExploreStore((store) => store.announce);
@@ -119,7 +132,7 @@ function UrlCleanup({ sites, version }: { sites: readonly ContractSite[]; versio
       sites,
       recorded: recordedSiteIds(),
       version,
-      raw: new URLSearchParams(window.location.search),
+      raw: embedded ? null : new URLSearchParams(window.location.search),
     });
     if (patch !== null) applyPatch(patch);
     if (notices.length > 0) {
@@ -127,7 +140,7 @@ function UrlCleanup({ sites, version }: { sites: readonly ContractSite[]; versio
       setNotice(text);
       announce(text);
     }
-  }, [sites, version, state, applyPatch, announce, setNotice]);
+  }, [sites, version, state, applyPatch, announce, setNotice, embedded]);
   return null;
 }
 
@@ -159,7 +172,16 @@ function AttributionRow({ sites }: { sites: readonly ContractSite[] }) {
   );
 }
 
-export function ExploreWorkspace() {
+export interface ExploreWorkspaceProps {
+  /**
+   * Embedded mode (06-15), for the /dev/fixtures "Explore workspace" section: the page that hosts the workspace owns the
+   * h1 and the skip links, so this mode renders neither (the visually hidden heading is an h2), leaves the attribution row
+   * to the host, and fills its frame (`h-full`) instead of the viewport (`h-dvh`). Everything else is identical.
+   */
+  embedded?: boolean;
+}
+
+export function ExploreWorkspace({ embedded = false }: ExploreWorkspaceProps = {}) {
   const sites = useReferenceSites();
   const { siteId, clusterId, selectSite, selectCluster, clearSelection } = useSelection();
   const view = useView();
@@ -208,8 +230,12 @@ export function ExploreWorkspace() {
 
   return (
     <>
-      <SkipLink targetId={atlasId}>Skip to Atlas</SkipLink>
-      <SkipLink targetId={inspectorId}>Skip to Inspector</SkipLink>
+      {embedded ? null : (
+        <>
+          <SkipLink targetId={atlasId}>Skip to Atlas</SkipLink>
+          <SkipLink targetId={inspectorId}>Skip to Inspector</SkipLink>
+        </>
+      )}
       <div role="status" aria-live="polite" className="sr-only">
         {announcement}
       </div>
@@ -227,12 +253,12 @@ export function ExploreWorkspace() {
       {list !== undefined ? (
         <>
           <SelectionAnnouncer sites={list} filtered={filtered ?? []} />
-          <UrlCleanup sites={list} version={sites.version} />
+          <UrlCleanup sites={list} version={sites.version} embedded={embedded} />
         </>
       ) : null}
-      <div className="relative h-dvh grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]">
+      <div className={`relative ${embedded ? 'h-full' : 'h-dvh'} grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]`}>
         <div className="px-(--gutter) pt-3">
-          <h1 className="sr-only">Explore: reference sites</h1>
+          {embedded ? <h2 className="sr-only">Explore: reference sites</h2> : <h1 className="sr-only">Explore: reference sites</h1>}
           <InstrumentHeader current="Explore" contractVersion={sites.version} siteCount={list?.length} />
         </div>
         <div className="flex min-h-0">
@@ -314,7 +340,7 @@ export function ExploreWorkspace() {
         </div>
         {dockedInspector ? null : <InspectorSheet id={inspectorId} sites={list ?? []} shown={filtered?.length ?? 0} />}
       </div>
-      {list !== undefined ? <AttributionRow sites={list} /> : null}
+      {list !== undefined && !embedded ? <AttributionRow sites={list} /> : null}
     </>
   );
 }
