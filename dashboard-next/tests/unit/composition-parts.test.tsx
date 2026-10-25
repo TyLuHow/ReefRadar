@@ -3,7 +3,8 @@
  * The footer's text is the canonical citations module's own, and the header's contract chip is built
  * from props the caller computed, never from a typed number.
  */
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import {
   AttributionFooter,
@@ -61,6 +62,81 @@ describe('InstrumentHeader', () => {
   it('does not rely on a heading level of its own', () => {
     render(<InstrumentHeader current="Listen" contractVersion={1} siteCount={5} />);
     expect(screen.queryByRole('heading')).toBeNull();
+  });
+});
+
+describe('InstrumentHeader: the mobile Menu (ATLAS-08)', () => {
+  // jsdom has no media queries, so the inline links and the Menu button are both in the DOM here; which
+  // one shows at which width is the e2e spec's to assert. These tests cover the attributes and behaviour.
+  const bare = (href: string | null) => (href ?? '').replace(/\/$/, '');
+
+  function Harness() {
+    return (
+      <>
+        <InstrumentHeader current="Explore" contractVersion={3} siteCount={12} />
+        <div data-testid="after" />
+      </>
+    );
+  }
+
+  it('has a Menu button that is a dialog popup and reports expanded false, then true after a press', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const menu = screen.getByRole('button', { name: 'Menu' });
+    expect(menu.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+    expect(menu.className).toContain('size-11');
+    await user.click(menu);
+    await screen.findByRole('dialog', { name: 'Menu' });
+    expect(menu.getAttribute('aria-expanded')).toBe('true');
+    const controls = menu.getAttribute('aria-controls');
+    expect(controls).toBeTruthy();
+    expect(document.getElementById(controls as string)).not.toBeNull();
+  });
+
+  it('opens a dialog named Menu with the four links, the current one marked, the chip text and a Methods and limits link', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Menu' });
+    const nav = within(dialog).getByRole('navigation', { name: 'Primary' });
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual(['Listen', 'Explore', 'Analyze', 'Methods']);
+    for (const link of links) {
+      expect(bare(link.getAttribute('href'))).toBe(bare(INSTRUMENT_HREFS[link.textContent as InstrumentDestination]));
+      expect(link.className).toContain('min-h-14');
+    }
+    expect(within(nav).getByRole('link', { name: 'Explore' }).getAttribute('aria-current')).toBe('page');
+    expect(within(nav).getByRole('link', { name: 'Listen' }).hasAttribute('aria-current')).toBe(false);
+    expect(within(dialog).getByText('Contract v3 · 12 sites')).toBeTruthy();
+    const limits = within(dialog).getByRole('link', { name: 'Methods and limits' });
+    expect(bare(limits.getAttribute('href'))).toBe('/about');
+  });
+
+  it('closes the sheet when a link is pressed, before navigation', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const menu = screen.getByRole('button', { name: 'Menu' });
+    await user.click(menu);
+    const dialog = await screen.findByRole('dialog', { name: 'Menu' });
+    // Stop jsdom from following the link; the sheet must already be closing when the press ends.
+    dialog.addEventListener('click', (event) => event.preventDefault());
+    await user.click(within(dialog).getByRole('link', { name: 'Methods' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('closes on Escape and returns focus to the Menu button', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const menu = screen.getByRole('button', { name: 'Menu' });
+    await user.click(menu);
+    const dialog = await screen.findByRole('dialog', { name: 'Menu' });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(menu).toHaveFocus());
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
   });
 });
 
