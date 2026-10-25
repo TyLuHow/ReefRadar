@@ -435,7 +435,8 @@ for (const direction of DIRECTIONS) {
       ]) {
         await openSection(page, slug, { direction });
         await settled(page, slug, wells, plot);
-        await expect(frame(page, slug).getByRole('navigation', { name: 'Primary' })).toBeVisible();
+        // Below 640 px the four links live behind the Menu button (ATLAS-08).
+        await expect(frame(page, slug).getByRole('button', { name: 'Menu', exact: true })).toBeVisible();
         await expect(frame(page, slug).getByRole('heading').first()).toBeVisible();
         await expect(page.locator(SURFACE)).toHaveAttribute('data-direction', direction);
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
