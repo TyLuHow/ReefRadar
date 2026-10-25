@@ -2,7 +2,7 @@
 
 import clsx from 'clsx';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { useEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Dialog as RacDialog, DialogTrigger, Modal } from 'react-aria-components';
 import type { ContractSite } from '@/features/contract';
 import { Button, STATUS_LABELS, StatusMark, SurfaceModalOverlay } from '@/features/ui';
@@ -100,30 +100,36 @@ function PeekLine({ site, shown, onOpen }: { site: ContractSite | undefined; sho
 }
 
 /**
- * Moves focus to the Inspector heading when the Full dialog opens and names the dialog by it. The InspectorPanel
- * labels its region by the heading's id, so the id is read from that region instead of being threaded in.
+ * Sets up the Full dialog when it opens: it is as tall as the viewport below the workspace's own header (measured, because
+ * the header is taller than one row where its links wrap), it is named by the Inspector heading, and focus moves to that
+ * heading. The InspectorPanel labels its region by the heading's id, so the id is read from that region instead of being
+ * threaded in.
  */
-function useFocusInspectorHeading(containerRef: RefObject<HTMLElement | null>, dialogRef: RefObject<HTMLElement | null>) {
+function useFullDialogSetup() {
+  const dialogRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    const region = containerRef.current?.querySelector<HTMLElement>('[role="region"][aria-labelledby]');
+    const dialog = dialogRef.current;
+    if (dialog === null) return;
+    const region = dialog.querySelector<HTMLElement>('[role="region"][aria-labelledby]');
     const headingId = region?.getAttribute('aria-labelledby');
     const heading = headingId ? document.getElementById(headingId) : null;
-    const dialog = dialogRef.current;
-    if (headingId && dialog) {
+    if (headingId) {
       dialog.setAttribute('aria-labelledby', headingId);
       dialog.setAttribute('aria-modal', 'true');
     }
+    const header = document.querySelector('[data-inspector-sheet]')?.parentElement?.firstElementChild;
+    const modal = dialog.parentElement;
+    if (header && modal) modal.style.height = `calc(100dvh - ${Math.max(0, Math.round(header.getBoundingClientRect().bottom))}px)`;
     if (heading !== null) {
       heading.tabIndex = -1;
       heading.focus({ preventScroll: true });
     }
-  }, [containerRef, dialogRef]);
+  }, []);
+  return dialogRef;
 }
 
 function FullBody({ sites, snap, onToggle }: { sites: readonly ContractSite[]; snap: SheetSnap; onToggle: () => void }) {
-  const contentRef = useRef<HTMLDivElement>(null);
-  const dialogRef = useRef<HTMLElement | null>(null);
-  useFocusInspectorHeading(contentRef, dialogRef);
+  const dialogRef = useFullDialogSetup();
   return (
     <RacDialog
       aria-label="Inspector"
@@ -133,7 +139,7 @@ function FullBody({ sites, snap, onToggle }: { sites: readonly ContractSite[]; s
       className="flex min-h-0 flex-1 flex-col outline-none"
     >
       <HandleRow snap={snap} onToggle={onToggle} />
-      <div ref={contentRef} className="min-h-0 flex-1">
+      <div className="min-h-0 flex-1">
         <InspectorPanel sites={sites} />
       </div>
     </RacDialog>

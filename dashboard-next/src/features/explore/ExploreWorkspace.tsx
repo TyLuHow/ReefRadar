@@ -4,21 +4,21 @@ import dynamic from 'next/dynamic';
 import { useEffect, useId, useMemo, useRef, ViewTransition, type ReactNode } from 'react';
 import { useReferenceSites, type ContractSite } from '@/features/contract';
 import { AttributionFooter, InstrumentHeader } from '@/features/instrument';
-import { ErrorState, LoadingState, Skeleton } from '@/features/ui';
+import { Button, ErrorState, LoadingState, Sheet, Skeleton } from '@/features/ui';
 import { CITATIONS } from '@/lib/citations';
 import { AtlasHeader, useView } from './AtlasHeader';
 import { Bench } from './Bench';
 import { FilterRail } from './FilterRail';
 import { InspectorPanel } from './InspectorPanel';
-import { InspectorSheet } from './InspectorSheet';
+import { InspectorSheet, PEEK_HEIGHT_PX } from './InspectorSheet';
 import { TableView } from './TableView';
 import { activeFilterCount, filterSites, isHiddenByFilters } from './derive';
 import { clusterSlug } from './ids';
 import { recordedSiteIds } from './recordings';
 import { useExploreStore } from './store';
-import { DOCKED_INSPECTOR_QUERY, useMediaQuery } from './use-media-query';
+import { DOCKED_INSPECTOR_QUERY, DOCKED_RAIL_QUERY, SHEET_RIGHT_QUERY, useMediaQuery } from './use-media-query';
 import { sanitizeExploreState, useExploreActions, useExploreState, useFilters, useSelection } from './url-state';
-import { clusterAnnouncement, selectionAnnouncement } from './workspace-copy';
+import { clusterAnnouncement, selectionAnnouncement, showSitesButton } from './workspace-copy';
 
 /**
  * ExploreWorkspace (06-01, UI-SPEC "Workspace layout"): the header over a two-column area, the Atlas in
@@ -180,6 +180,17 @@ export function ExploreWorkspace() {
   // From 1024 px the Inspector is docked at the right; below it, it is the bottom sheet (D-03). The server renders the
   // docked layout and a tablet switches on the client.
   const dockedInspector = useMediaQuery(DOCKED_INSPECTOR_QUERY, true);
+  // From 1280 px the filter rail is docked; below it the rail is behind the Filters button, in the Phase 4 Sheet (right from
+  // 640 px, bottom below it). The docked copy stays mounted behind `hidden`, so its live-region announcements keep working.
+  const railDocked = useMediaQuery(DOCKED_RAIL_QUERY, true);
+  const sheetFromRight = useMediaQuery(SHEET_RIGHT_QUERY, true);
+  const filtersOpen = useExploreStore((state) => state.filtersOpen);
+  const setFiltersOpen = useExploreStore((state) => state.setFiltersOpen);
+  const sheetSnap = useExploreStore((state) => state.sheetSnap);
+  useEffect(() => {
+    // A window grown past 1280 px while the sheet is open docks the rail; the sheet must not reopen when it shrinks again.
+    if (railDocked && filtersOpen) setFiltersOpen(false);
+  }, [railDocked, filtersOpen, setFiltersOpen]);
   // The first selection of the session opens the sheet at half height; after that it keeps the snap the visitor chose.
   const hasSelection = selectedId !== null || clusterId !== null;
   useEffect(() => {
@@ -202,6 +213,17 @@ export function ExploreWorkspace() {
       <div role="status" aria-live="polite" className="sr-only">
         {announcement}
       </div>
+      {railDocked ? null : (
+        <Sheet side={sheetFromRight ? 'right' : 'bottom'} title="Filters" isOpen={filtersOpen} onOpenChange={setFiltersOpen}>
+          <FilterRail variant="sheet" sites={list} filtered={filtered ?? []} filters={filters} />
+          {/* The Sheet has no action row, so the primary action closes it from a footer that sticks to the end of the scroll. */}
+          <div className="bg-ground border-rule sticky bottom-0 -mx-6 mt-4 -mb-4 border-t px-6 py-3">
+            <Button variant="primary" className="w-full" onPress={() => setFiltersOpen(false)}>
+              {showSitesButton(filtered?.length ?? 0)}
+            </Button>
+          </div>
+        </Sheet>
+      )}
       {list !== undefined ? (
         <>
           <SelectionAnnouncer sites={list} filtered={filtered ?? []} />
@@ -219,12 +241,17 @@ export function ExploreWorkspace() {
               <FilterRail sites={list} filtered={filtered ?? []} filters={filters} />
             </div>
           ) : null}
-          <div className="flex min-w-0 flex-1 flex-col">
+          {/* The sheet overlays the bottom of this column below 1024 px; the table (which scrolls inside itself) keeps clear of it. */}
+          <div
+            className="flex min-w-0 flex-1 flex-col"
+            style={!dockedInspector && view === 'table' ? { paddingBottom: sheetSnap === 'half' ? '50dvh' : PEEK_HEIGHT_PX } : undefined}
+          >
             <AtlasHeader
               shown={filtered?.length}
               total={list?.length}
               filtered={activeFilterCount(filters) > 0}
               sites={filtered}
+              activeFilters={activeFilterCount(filters)}
             />
             {/* The centre slot (D-02): the Atlas or the site table, one at a time. The swap crossfades over --duration-view
                 (200 ms; none under reduced motion, tokens.css). The map unmounts in the Table view; its camera survives

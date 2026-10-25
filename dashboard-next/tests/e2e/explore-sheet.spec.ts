@@ -25,6 +25,7 @@ interface SiteRow {
   region: string;
   latitude: number;
   longitude: number;
+  status: string;
 }
 
 // tests/e2e -> tests -> dashboard-next -> repo root
@@ -40,6 +41,10 @@ async function requireWebGL2(page: Page) {
   } else {
     test.skip(!available, 'No WebGL2 in this browser: the real-render branch cannot run here.');
   }
+}
+
+function sitesWord(n: number): string {
+  return `${n} ${n === 1 ? 'site' : 'sites'}`;
 }
 
 function markOf(page: Page, siteId: string) {
@@ -69,6 +74,31 @@ async function liftMap(page: Page, dy: number): Promise<void> {
 
 test.describe('inspector sheet', () => {
   test.use({ viewport: { width: 768, height: 1024 } });
+
+  test('sheet: a mark the sheet would cover is brought into view above it', async ({ page }) => {
+    const pair = separatedPair(SITES, 9);
+    await openExplore(page, `?${cameraQuery(pair.camera)}`);
+    await requireWebGL2(page);
+
+    // The pair sits at the middle of the map, which a half-height sheet covers. Choosing a mark raises the sheet and
+    // the camera moves so the selected mark ends above it (camera padding equal to the sheet height).
+    const sheet = sheetOf(page);
+    const mark = markOf(page, pair.a.site_id);
+    const before = (await mark.boundingBox())!;
+    expect(before.y + before.height, 'the mark starts where a half sheet (the lower 512 px) will cover it').toBeGreaterThan(512);
+    await mark.click();
+    await expect(sheet).toHaveAttribute('data-snap', 'half');
+    await expect
+      .poll(
+        async () => {
+          const top = (await sheet.boundingBox())!.y;
+          const box = await mark.boundingBox();
+          return box === null ? Infinity : box.y + box.height - top;
+        },
+        { timeout: 10_000 },
+      )
+      .toBeLessThan(0);
+  });
 
   test('sheet: half on first selection, full, Escape steps down', async ({ page }) => {
     const pair = separatedPair(SITES, 9);
@@ -117,5 +147,55 @@ test.describe('inspector sheet', () => {
     await expect(sheet).toHaveAttribute('data-snap', 'peek');
     expect(searchParam(page, 'site')).toBe(pair.b.site_id);
     await expect(sheet.getByTestId('sheet-peek')).toContainText(pair.b.site_id);
+  });
+});
+
+test.describe('filters below 1280', () => {
+  test.use({ viewport: { width: 1100, height: 800 } });
+
+  test('filters behind a button below 1280', async ({ page }) => {
+    await openExplore(page);
+    const total = SITES.length;
+    const healthy = SITES.filter((site) => site.status === 'healthy').length;
+
+    // The rail is not docked: the Filters button is in the Atlas header and the Inspector is the narrow docked panel.
+    await expect(page.getByRole('complementary', { name: 'Filters' })).toHaveCount(0);
+    const button = page.getByRole('button', { name: 'Filters', exact: true });
+    await expect(button).toBeVisible();
+    expect((await page.getByRole('complementary', { name: 'Inspector' }).boundingBox())!.width).toBe(360);
+
+    // The Phase 4 Sheet opens at the right with the same cards, and the count follows a choice at once.
+    await button.click();
+    const sheet = page.getByRole('dialog', { name: 'Filters' });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.locator('[data-showing-line]')).toHaveText(`Showing ${total} of ${sitesWord(total)}`);
+    await sheet.locator('[data-facet-row="status:healthy"]').click();
+    await expect(sheet.locator('[data-showing-line]')).toHaveText(`Showing ${healthy} of ${sitesWord(total)}`);
+    await expect.poll(() => searchParam(page, 'status')).toBe('healthy');
+
+    // The primary button names the number of sites and closes the sheet.
+    await sheet.getByRole('button', { name: `Show ${sitesWord(healthy)}`, exact: true }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.locator('[data-count-line]')).toHaveText(`${healthy} of ${sitesWord(total)}`);
+
+    // The button carries the number of active filters.
+    await expect(page.getByRole('button', { name: 'Filters (1)', exact: true })).toBeVisible();
+  });
+});
+
+test.describe('bench in the Inspector', () => {
+  test.use({ viewport: { width: 768, height: 1024 } });
+
+  test('bench: the Site view holds the Bench section below 1024', async ({ page }) => {
+    await openExplore(page, '?site=ind_H1');
+    // A site in the URL opens the sheet at Half; there is no strip under the Atlas below 1024 px.
+    const sheet = sheetOf(page);
+    await expect(sheet).toHaveAttribute('data-snap', 'half');
+    const bench = sheet.getByTestId('site-bench');
+    await expect(bench.locator('[data-spectrogram][data-ready="true"]')).toBeVisible();
+    await expect(bench.getByRole('group', { name: 'Playback', exact: true })).toHaveAttribute('data-transport-status', 'idle');
+    await expect(bench.getByTestId('bench-attribution')).toContainText('Audio: ');
+    expect((await bench.locator('[data-well]').first().boundingBox())!.height).toBe(160);
+    await expect(page.locator('section[aria-label="Listening bench"]')).toHaveCount(0);
   });
 });

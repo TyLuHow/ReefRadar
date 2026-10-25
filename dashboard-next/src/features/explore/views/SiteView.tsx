@@ -3,7 +3,7 @@
 import clsx from 'clsx';
 import { ArrowLeft, Link2 } from 'lucide-react';
 import { useQueryStates } from 'nuqs';
-import { Fragment, createContext, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useContract, type ContractSite } from '@/features/contract';
 import { ProvenanceChip, RLabel, doiUrl, safeHttpsUrl, whyPanelDataFromSite } from '@/features/instrument';
 import { Button, STATUS_LABELS, StatusMark } from '@/features/ui';
@@ -20,15 +20,17 @@ import { HIDDEN_BY_FILTERS, NOT_RECORDED, coordinateLine, evidenceLine, notAvail
 import { recordedSiteIds } from '../recordings';
 import { useExploreStore } from '../store';
 import { exploreParsers, useExploreActions, useFilters } from '../url-state';
+import { DOCKED_INSPECTOR_QUERY, useMediaQuery } from '../use-media-query';
 import { LINK_COPIED, LINK_COPY_FAILED } from '../workspace-copy';
-import type { PlaybackReporter } from '../Bench';
+import { BenchBody, type PlaybackReporter } from '../Bench';
+import { CompareChips } from '../CompareChips';
 import { NearestSites } from './NearestSites';
 
 /**
  * SiteView (06-01, completed in 06-08; UI-SPEC "Inspector" Site view items 1 to 3 and 5 to 7): the
  * selected site's id, status (shape plus word), the filters note, its reference label with the
  * definition and who assigned it, the evidence line, the nearest sites (06-10), the source block, what this contract version does
- * not hold, and the actions. The narrow-screen Bench section arrives with 06-13; this view's props stay stable.
+ * not hold, the actions and, below 1024 px, the Bench section (06-13); this view's props stay stable.
  *
  * The label is the dataset authors', never the model's: it sits in a solid R-LABEL. A site with no label
  * definition shows its status basis in the label's place. Whatever the contract states is shown in full:
@@ -46,6 +48,31 @@ import { NearestSites } from './NearestSites';
  * Absent on the docked layouts, where the Bench strip owns it.
  */
 export const InspectorPlaybackContext = createContext<PlaybackReporter | undefined>(undefined);
+
+/**
+ * The Listening bench below 1024 px (06-13, UI-SPEC A-19): a bottom strip does not fit under a bottom sheet, so the
+ * Bench is a section at the end of the Site view with the same body (the clip, a compact Transport and a 160 high
+ * well, the caption and the attribution) and the compare chips. From 1024 px the strip under the Atlas carries it.
+ */
+function BenchSection({ site, sites }: { site: ContractSite; sites: readonly ContractSite[] }) {
+  const playback = useContext(InspectorPlaybackContext);
+  const headingId = useId();
+  return (
+    <section
+      aria-labelledby={headingId}
+      data-testid="site-bench"
+      className="flex flex-col gap-3 [&_[data-spectrogram-state]]:h-[160px] [&_[data-well]]:h-[160px]"
+    >
+      <h3 id={headingId} className="type-eyebrow text-muted">
+        LISTENING BENCH
+      </h3>
+      <CompareChips sites={sites} />
+      <div className="-mx-4">
+        <BenchBody site={site} playback={playback} />
+      </div>
+    </section>
+  );
+}
 
 /** Text with a break opportunity after each underscore, so an id wraps where it reads naturally. */
 function BreakAfterUnderscores({ text }: { text: string }) {
@@ -141,6 +168,7 @@ export function SiteView({ site, headingId, sites }: SiteViewProps) {
   const [{ cmp }] = useQueryStates({ cmp: exploreParsers.cmp });
   const filters = useFilters();
   const contract = useContract();
+  const belowDesk = !useMediaQuery(DOCKED_INSPECTOR_QUERY, true);
 
   const hidden = useMemo(() => {
     if (sites === undefined) return false;
@@ -304,6 +332,8 @@ export function SiteView({ site, headingId, sites }: SiteViewProps) {
           Clear selection
         </Button>
       </div>
+
+      {belowDesk ? <BenchSection site={site} sites={sites ?? [site]} /> : null}
     </div>
   );
 }

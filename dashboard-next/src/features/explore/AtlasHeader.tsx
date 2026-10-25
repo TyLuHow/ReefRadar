@@ -1,6 +1,6 @@
 'use client';
 
-import { Link2, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Link2, Maximize2, SlidersHorizontal, ZoomIn, ZoomOut } from 'lucide-react';
 import { useQueryStates } from 'nuqs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ContractSite } from '@/features/contract';
@@ -8,7 +8,7 @@ import { Button, ToggleGroup, ToggleGroupItem, Tooltip } from '@/features/ui';
 import { CLUSTER_FIT_MAX_ZOOM, FIT_PADDING, SITE_FLY_ZOOM } from './geometry';
 import { useExploreStore, type CameraRequest } from './store';
 import { LENSES, VIEWS, exploreParsers, useExploreActions } from './url-state';
-import { LINK_COPIED, LINK_COPY_FAILED, countLine } from './workspace-copy';
+import { LINK_COPIED, LINK_COPY_FAILED, countLine, filtersButton } from './workspace-copy';
 
 export type Lens = (typeof LENSES)[number];
 export type View = (typeof VIEWS)[number];
@@ -53,6 +53,8 @@ export interface AtlasHeaderProps {
   filtered?: boolean;
   /** The sites that pass the filters: what the Show all button fits. */
   sites?: readonly ContractSite[];
+  /** How many filters are active: the number on the Filters button below 1280 px, where the rail is behind it. */
+  activeFilters?: number;
 }
 
 const COPIED_MS = 2000;
@@ -79,9 +81,10 @@ function showAllRequest(sites: readonly ContractSite[]): CameraRequest {
   };
 }
 
-export function AtlasHeader({ shown, total, filtered = false, sites = [] }: AtlasHeaderProps) {
+export function AtlasHeader({ shown, total, filtered = false, sites = [], activeFilters = 0 }: AtlasHeaderProps) {
   const announce = useExploreStore((state) => state.announce);
   const requestCamera = useExploreStore((state) => state.requestCamera);
+  const setFiltersOpen = useExploreStore((state) => state.setFiltersOpen);
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lens = useLens();
@@ -112,12 +115,18 @@ export function AtlasHeader({ shown, total, filtered = false, sites = [] }: Atla
   return (
     // 60 high while everything fits; with the View toggle added the controls need more than the column has at 1280 px
     // (between the rail and the Inspector), so the strip wraps to a second row instead of widening the page (UI-SPEC: the
-    // header wraps to two rows when the column is narrow).
-    <div className="border-rule bg-ground flex min-h-(--size-atlas-header) shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b px-5 py-1">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-        <p aria-live="polite" data-count-line="" className="font-data text-body font-semibold">
-          {shown !== undefined && total !== undefined ? countLine(shown, total, filtered) : ''}
-        </p>
+    // header wraps to two rows when the column is narrow). Below 1024 px it is always two rows (06-13): the count, the
+    // Filters button and the actions on the first, the View and Layout toggles on the second (`order-last`, full width).
+    <div className="border-rule bg-ground flex min-h-(--size-atlas-header) shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-b px-5 py-1">
+      <p aria-live="polite" data-count-line="" className="font-data text-body font-semibold">
+        {shown !== undefined && total !== undefined ? countLine(shown, total, filtered) : ''}
+      </p>
+      {/* Below 1280 px the rail is not docked: the Filters button opens it in a sheet (focus returns here on close). */}
+      <Button variant="secondary" className="xl:hidden" onPress={() => setFiltersOpen(true)} data-filters-button="">
+        <SlidersHorizontal size={16} strokeWidth={1.5} aria-hidden="true" />
+        {filtersButton(activeFilters)}
+      </Button>
+      <div className="order-last flex basis-full flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-5 lg:order-none lg:basis-auto">
         {/* View (D-02): Map or Table in the centre slot, one at a time; the URL's `view` key is a history push. */}
         <ToggleGroup
           aria-label="View"

@@ -102,21 +102,46 @@ function flyMs(map: MapLibreMap): number {
   return parseDurationMs(getComputedStyle(surface).getPropertyValue('--duration-atlas-fly'));
 }
 
+/** Margin (px) kept between a selected mark and the edge of the part of the map that is in view. */
+const VISIBLE_EDGE_PX = 44;
+
+/**
+ * How many pixels, at the bottom of the map, the Inspector sheet covers (06-13). The sheet is a bottom panel below
+ * 1024 px; at its Half snap (50dvh) it covers the lower half of the map, so a camera move that brings a selection into
+ * view aims at the part above it. Zero without a sheet (the docked layout), at Peek (a 56 px strip) and at Full (a
+ * modal over the whole map). It is computed from the snap, not measured: the sheet is still rising when the move starts.
+ * Capped, so a very short map keeps some room above the sheet.
+ */
+function sheetInsetPx(map: MapLibreMap): number {
+  if (document.querySelector('[data-inspector-sheet]') === null) return 0;
+  if (useExploreStore.getState().sheetSnap !== 'half') return 0;
+  return Math.min(Math.round(window.innerHeight * 0.5), Math.round(map.getContainer().clientHeight * 0.6));
+}
+
 /**
  * Apply a camera request from a control (the header, the rail, a hexagon). Each is an animated move over
  * the fly token, or an instant one when the token computes to 0. These moves are not marked as URL-driven:
  * the resulting `moveend` writes the new camera to the URL like any gesture, so a copied link keeps it.
+ *
+ * While the Inspector sheet is at Half, fits and centred moves aim at the part of the map above it (bottom padding for
+ * a fit, a half-sheet offset for a centre). Both are one-time, so nothing persists once the sheet goes down.
  */
 function applyCameraRequest(map: MapLibreMap, request: SequencedCameraRequest): void {
   const duration = flyMs(map);
+  const inset = sheetInsetPx(map);
   if (request.kind === 'fit-bounds') {
+    const pad = request.padding ?? FIT_PADDING;
     // fitBounds with duration 0 is an instant fit.
-    map.fitBounds(request.bounds, { padding: request.padding ?? FIT_PADDING, maxZoom: request.maxZoom ?? MAX_ZOOM, duration });
+    map.fitBounds(request.bounds, {
+      padding: inset === 0 ? pad : { top: pad, left: pad, right: pad, bottom: pad + inset },
+      maxZoom: request.maxZoom ?? MAX_ZOOM,
+      duration,
+    });
     return;
   }
   if (request.kind === 'center') {
-    if (duration === 0) map.jumpTo({ center: request.center, zoom: request.zoom });
-    else map.easeTo({ center: request.center, zoom: request.zoom, duration });
+    if (duration === 0 && inset === 0) map.jumpTo({ center: request.center, zoom: request.zoom });
+    else map.easeTo({ center: request.center, zoom: request.zoom, duration, offset: [0, -inset / 2] });
     return;
   }
   // zoom-by: from the live camera (the URL camera is absent until the first moveend), clamped.
@@ -156,6 +181,7 @@ export function AtlasStage({
   }
   const soundRef = useRef(sound);
   const requestCamera = useExploreStore((state) => state.requestCamera);
+  const sheetSnap = useExploreStore((state) => state.sheetSnap);
   const cameraRequest = useExploreStore((state) => state.cameraRequest);
   // A request already in the store when this component mounts is history, not a command.
   const [startSeq] = useState(() => useExploreStore.getState().cameraRequest?.seq ?? 0);
@@ -320,6 +346,30 @@ export function AtlasStage({
     if (site === undefined || map.getZoom() >= CLUSTER_MAX_ZOOM) return;
     requestCamera({ kind: 'center', center: [site.longitude, site.latitude], zoom: SITE_FLY_ZOOM });
   }, [map, selectedId, lat, lng, zoom, sites, hiddenSelected, requestCamera, sound]);
+
+  // Below 1024 px a Half-height Inspector sheet covers the lower half of the map. When it is up and the selected site's mark
+  // would sit under it (or off the map), the selection is brought into the part above it. Below the sites level the
+  // selection fly above already centres the site in that part. Runs when the selection or the snap changes, not on a
+  // new filtered set, so a visitor's own pan is not undone.
+  const latest = useRef({ sites, hiddenSelected });
+  useEffect(() => {
+    latest.current = { sites, hiddenSelected };
+  });
+  useEffect(() => {
+    if (map === null || selectedId === null || sound || sheetSnap !== 'half') return;
+    if (map.getZoom() < CLUSTER_MAX_ZOOM || sheetInsetPx(map) === 0) return;
+    const { sites: current, hiddenSelected: hidden } = latest.current;
+    const site = [...current, ...(hidden === undefined ? [] : [hidden])].find((candidate) => candidate.site_id === selectedId);
+    if (site === undefined) return;
+    const { clientWidth, clientHeight } = map.getContainer();
+    const point = map.project([site.longitude, site.latitude]);
+    const inView =
+      point.x >= VISIBLE_EDGE_PX &&
+      point.x <= clientWidth - VISIBLE_EDGE_PX &&
+      point.y >= VISIBLE_EDGE_PX &&
+      point.y <= clientHeight - sheetInsetPx(map) - VISIBLE_EDGE_PX;
+    if (!inView) requestCamera({ kind: 'center', center: [site.longitude, site.latitude], zoom: map.getZoom() });
+  }, [map, selectedId, sheetSnap, sound, requestCamera]);
 
   const onError = useCallback((event: MapErrorLike) => {
     reportClientError((event.error as Error | undefined) ?? new Error('Map error'), { source: 'error-boundary' });
