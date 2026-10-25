@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import config from '../../playwright.config';
-import { ALTERNATE_SHOTS, ATLAS_SHOTS, SHOT_WIDTHS, expectedBaselineFiles } from '../e2e/support/fixture-shots';
+import { ALTERNATE_SHOTS, ATLAS_SHOTS, SHOTS_IN_EXPLORE_PROJECT, SHOT_WIDTHS, expectedBaselineFiles } from '../e2e/support/fixture-shots';
 import { FIXTURE_SLUGS } from '../../src/features/fixtures/slugs';
 
 type Project = NonNullable<typeof config.projects>[number];
@@ -97,7 +97,13 @@ describe('the legacy visual project', () => {
 describe('the capture set', () => {
   it('captures every section at the four widths in atlas', () => {
     expect(SHOT_WIDTHS.map((width) => width.label)).toEqual(['1440', '1024', '768', '390']);
-    expect(ATLAS_SHOTS).toHaveLength(FIXTURE_SLUGS.length * 4);
+    expect(ATLAS_SHOTS).toHaveLength((FIXTURE_SLUGS.length - SHOTS_IN_EXPLORE_PROJECT.length) * 4);
+  });
+
+  it('leaves the sections of the explore-shots project (06-16) out of this set', () => {
+    for (const slug of SHOTS_IN_EXPLORE_PROJECT) expect(FIXTURE_SLUGS, slug).toContain(slug);
+    expect(SHOTS_IN_EXPLORE_PROJECT).toContain('explore-workspace');
+    for (const name of expectedBaselineFiles()) expect(name.startsWith('explore-workspace'), name).toBe(false);
   });
 
   it('only captures alternate sections and cells that exist', () => {

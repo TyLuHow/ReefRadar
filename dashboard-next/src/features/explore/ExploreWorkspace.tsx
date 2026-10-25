@@ -159,7 +159,16 @@ function AttributionRow({ sites }: { sites: readonly ContractSite[] }) {
   );
 }
 
-export function ExploreWorkspace() {
+export interface ExploreWorkspaceProps {
+  /**
+   * Embedded mode (06-15), for the /dev/fixtures "Explore workspace" section: the page that hosts the workspace owns the
+   * h1 and the skip links, so this mode renders neither (the visually hidden heading is an h2), leaves the attribution row
+   * to the host, and fills its frame (`h-full`) instead of the viewport (`h-dvh`). Everything else is identical.
+   */
+  embedded?: boolean;
+}
+
+export function ExploreWorkspace({ embedded = false }: ExploreWorkspaceProps = {}) {
   const sites = useReferenceSites();
   const { siteId, clusterId, selectSite, selectCluster, clearSelection } = useSelection();
   const view = useView();
@@ -208,8 +217,12 @@ export function ExploreWorkspace() {
 
   return (
     <>
-      <SkipLink targetId={atlasId}>Skip to Atlas</SkipLink>
-      <SkipLink targetId={inspectorId}>Skip to Inspector</SkipLink>
+      {embedded ? null : (
+        <>
+          <SkipLink targetId={atlasId}>Skip to Atlas</SkipLink>
+          <SkipLink targetId={inspectorId}>Skip to Inspector</SkipLink>
+        </>
+      )}
       <div role="status" aria-live="polite" className="sr-only">
         {announcement}
       </div>
@@ -230,9 +243,9 @@ export function ExploreWorkspace() {
           <UrlCleanup sites={list} version={sites.version} />
         </>
       ) : null}
-      <div className="relative h-dvh grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]">
+      <div className={`relative ${embedded ? 'h-full' : 'h-dvh'} grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]`}>
         <div className="px-(--gutter) pt-3">
-          <h1 className="sr-only">Explore: reference sites</h1>
+          {embedded ? <h2 className="sr-only">Explore: reference sites</h2> : <h1 className="sr-only">Explore: reference sites</h1>}
           <InstrumentHeader current="Explore" contractVersion={sites.version} siteCount={list?.length} />
         </div>
         <div className="flex min-h-0">
@@ -314,7 +327,7 @@ export function ExploreWorkspace() {
         </div>
         {dockedInspector ? null : <InspectorSheet id={inspectorId} sites={list ?? []} shown={filtered?.length ?? 0} />}
       </div>
-      {list !== undefined ? <AttributionRow sites={list} /> : null}
+      {list !== undefined && !embedded ? <AttributionRow sites={list} /> : null}
     </>
   );
 }

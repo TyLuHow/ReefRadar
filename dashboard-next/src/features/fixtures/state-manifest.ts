@@ -125,5 +125,7 @@ export const FIXTURE_STATE_MANIFEST: Record<string, string[]> = {
   'composition-listen': ['default'],
   'composition-compare': ['default'],
   'composition-explore': ['default'],
+  // The real Explore workspace (06-15): one live workspace per cell. Task 2 of 06-15 adds the other four.
+  'explore-workspace': ['place-selected'],
   'token-probe': ['default'],
 };

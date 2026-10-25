@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { FIXTURE_STATE_MANIFEST } from '../../../src/features/fixtures/state-manifest';
+import { stubOsmTiles } from './explore';
 import { mockApi } from './mock-api';
 
 /**
@@ -41,6 +42,8 @@ export async function ensureMocked(page: Page): Promise<void> {
   if (MOCKED.has(page)) return;
   MOCKED.add(page);
   await mockApi(page);
+  // The Explore workspace section (06-15) draws a real basemap; no fixtures spec may reach the OSM tile host (usage policy).
+  await stubOsmTiles(page);
 }
 
 export function sectionUrl(slug: string, opts: OpenSectionOptions = {}): string {
