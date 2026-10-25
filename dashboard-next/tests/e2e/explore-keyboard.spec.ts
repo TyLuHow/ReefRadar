@@ -323,3 +323,56 @@ test.describe('explore mark touch', () => {
     await expect(page.locator('[data-label-chip]')).toBeHidden();
   });
 });
+
+test.describe('sheets: focus return', () => {
+  test.describe('inspector sheet', () => {
+    test.use({ viewport: { width: 768, height: 1024 } });
+
+    test('sheets: focus return (Inspector Full)', async ({ page }) => {
+      await openExplore(page, '?site=ind_H1');
+      const sheet = page.getByRole('complementary', { name: 'Inspector' });
+      await expect(sheet).toHaveAttribute('data-snap', 'half');
+
+      // The handle button opens Full from the keyboard; focus moves to the Inspector heading and Tab stays inside the dialog.
+      const handle = sheet.getByRole('button', { name: 'Expand details', exact: true });
+      await handle.focus();
+      await page.keyboard.press('Enter');
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByTestId('site-id')).toBeFocused();
+      for (let press = 0; press < 40; press += 1) {
+        await page.keyboard.press('Tab');
+        expect(await dialog.evaluate((node) => node.contains(document.activeElement)), `Tab ${press + 1} stays in the dialog`).toBe(true);
+      }
+      for (let press = 0; press < 5; press += 1) {
+        await page.keyboard.press('Shift+Tab');
+        expect(await dialog.evaluate((node) => node.contains(document.activeElement)), `Shift+Tab ${press + 1} stays in the dialog`).toBe(true);
+      }
+
+      // Escape closes Full to Half and focus returns to the handle button that opened it. The selection stays.
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(sheet).toHaveAttribute('data-snap', 'half');
+      await expect(sheet.getByRole('button', { name: 'Expand details', exact: true })).toBeFocused();
+      expect(searchParam(page, 'site')).toBe('ind_H1');
+    });
+  });
+
+  test.describe('filters sheet', () => {
+    test.use({ viewport: { width: 1100, height: 800 } });
+
+    test('sheets: focus return (Filters)', async ({ page }) => {
+      await openExplore(page);
+      const button = page.getByRole('button', { name: 'Filters', exact: true });
+      await button.focus();
+      await page.keyboard.press('Enter');
+      const sheet = page.getByRole('dialog', { name: 'Filters' });
+      await expect(sheet).toBeVisible();
+
+      // Escape closes it and focus returns to the Filters button.
+      await page.keyboard.press('Escape');
+      await expect(sheet).toHaveCount(0);
+      await expect(button).toBeFocused();
+    });
+  });
+});

@@ -31,6 +31,12 @@ export interface FilterRailProps {
   /** The sites that pass the filters. */
   filtered: readonly ContractSite[];
   filters: FilterState;
+  /**
+   * `docked` (default) is the 288 px `aside` at 1280 px and up. `sheet` (06-13) is the same header and cards in a plain
+   * `div` inside the Filters sheet below 1280 px: the sheet names the region, and the docked copy, which stays mounted
+   * behind `hidden`, keeps announcing filter changes.
+   */
+  variant?: 'docked' | 'sheet';
 }
 
 const CARD_TITLES: Record<FacetId, string> = {
@@ -117,7 +123,7 @@ function toggled<T extends string>(current: readonly T[], value: T): T[] {
   return (current.includes(value) ? current.filter((item) => item !== value) : [...current, value]).sort();
 }
 
-export function FilterRail({ sites, filtered, filters }: FilterRailProps) {
+export function FilterRail({ sites, filtered, filters, variant = 'docked' }: FilterRailProps) {
   const { setFacet, setFacetMode, clearFilters } = useExploreActions();
   const requestCamera = useExploreStore((state) => state.requestCamera);
   const lens = useLens();
@@ -244,9 +250,9 @@ export function FilterRail({ sites, filtered, filters }: FilterRailProps) {
   }
 
   const active = activeFilterCount(filters) > 0;
-  return (
-    <aside aria-label="Filters" className="w-(--size-rail) h-full shrink-0 overflow-y-auto bg-panel p-5">
-      {sites !== undefined ? <FilterAnnouncer filters={filters} shown={filtered.length} total={sites.length} /> : null}
+  const content = (
+    <>
+      {sites !== undefined && variant === 'docked' ? <FilterAnnouncer filters={filters} shown={filtered.length} total={sites.length} /> : null}
       <div className="flex flex-col gap-4">
         {sites !== undefined ? (
           <div className="flex flex-col items-start gap-2">
@@ -262,6 +268,12 @@ export function FilterRail({ sites, filtered, filters }: FilterRailProps) {
         ) : null}
         {body}
       </div>
+    </>
+  );
+  if (variant === 'sheet') return <div data-filter-rail="sheet">{content}</div>;
+  return (
+    <aside aria-label="Filters" className="w-(--size-rail) h-full shrink-0 overflow-y-auto bg-panel p-5">
+      {content}
     </aside>
   );
 }

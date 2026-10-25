@@ -70,5 +70,25 @@ export function playbackStopped(id: string): string {
   return `Playback stopped. Clip changed to ${id}.`;
 }
 
+/** The Peek line of the tablet and phone Inspector sheet with nothing selected (UI-SPEC "Tablet and phone"). */
+export function peekLine(k: number): string {
+  return `${pluralSites(k)} · Select a site or a cluster`;
+}
+
+/** The Peek line with a site selected: "{id} · {status mark} {Status}"; the mark is drawn beside this text, so the text carries the word. */
+export function peekSelected(id: string, statusWord: string): string {
+  return `${id} · ${statusWord}`;
+}
+
+/** The primary button that closes the Filters sheet: "Show {k} sites", "Show 1 site". */
+export function showSitesButton(k: number): string {
+  return `Show ${pluralSites(k)}`;
+}
+
+/** The Atlas header's button that opens the Filters sheet below 1280 px: "Filters", or "Filters (n)" while n filters are active. */
+export function filtersButton(n: number): string {
+  return n > 0 ? `Filters (${n})` : 'Filters';
+}
+
 export const LINK_COPIED = 'Link copied.';
 export const LINK_COPY_FAILED = 'Link could not be copied. Copy it from the address bar.';
