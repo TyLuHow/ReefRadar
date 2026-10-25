@@ -21,13 +21,13 @@ import { recordedSiteIds } from '../recordings';
 import { useExploreStore } from '../store';
 import { exploreParsers, useExploreActions, useFilters } from '../url-state';
 import { LINK_COPIED, LINK_COPY_FAILED } from '../workspace-copy';
+import { NearestSites } from './NearestSites';
 
 /**
  * SiteView (06-01, completed in 06-08; UI-SPEC "Inspector" Site view items 1 to 3 and 5 to 7): the
  * selected site's id, status (shape plus word), the filters note, its reference label with the
- * definition and who assigned it, the evidence line, the source block, what this contract version does
- * not hold, and the actions. Nearest sites arrive with plan 06-10 and the narrow-screen Bench section
- * with 06-13; this view's props stay stable.
+ * definition and who assigned it, the evidence line, the nearest sites (06-10), the source block, what this contract version does
+ * not hold, and the actions. The narrow-screen Bench section arrives with 06-13; this view's props stay stable.
  *
  * The label is the dataset authors', never the model's: it sits in a solid R-LABEL. A site with no label
  * definition shows its status basis in the label's place. Whatever the contract states is shown in full:
@@ -213,6 +213,8 @@ export function SiteView({ site, headingId, sites }: SiteViewProps) {
         ) : null}
         <span>{evidenceLine(site)}</span>
       </p>
+
+      <NearestSites site={site} />
 
       <section aria-labelledby="site-source-heading" data-testid="site-source">
         <div className="flex flex-wrap items-center gap-3">

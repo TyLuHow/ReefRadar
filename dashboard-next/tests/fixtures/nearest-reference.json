@@ -1,0 +1,345 @@
+{
+  "count": 48,
+  "dim": 1280,
+  "embeddings_sha256": "f73ab3a45422d43227ba0006d229fd801a541b3c36138012b42ccb40517816ec",
+  "generated_by": "dashboard-next/tests/fixtures/nearest-reference.py",
+  "manifest": "contracts/bucket/contract/v1.json",
+  "top5": {
+    "aus_D1": [
+      "aus_H3",
+      "aus_H1",
+      "ind_D4",
+      "ind_R2",
+      "aus_R1"
+    ],
+    "aus_D2": [
+      "aus_D3",
+      "ind_N1",
+      "aus_H1",
+      "aus_R1",
+      "aus_H3"
+    ],
+    "aus_D3": [
+      "aus_D2",
+      "ind_N1",
+      "aus_H1",
+      "aus_R1",
+      "aus_H3"
+    ],
+    "aus_H1": [
+      "aus_H3",
+      "ind_D4",
+      "ind_R2",
+      "aus_H2",
+      "aus_D3"
+    ],
+    "aus_H2": [
+      "ind_R2",
+      "ind_R4",
+      "ind_H1",
+      "ind_D4",
+      "ind_R1"
+    ],
+    "aus_H3": [
+      "aus_H1",
+      "ind_D4",
+      "aus_D1",
+      "aus_H2",
+      "aus_D3"
+    ],
+    "aus_R1": [
+      "aus_D3",
+      "aus_D2",
+      "aus_H3",
+      "aus_H1",
+      "ind_N1"
+    ],
+    "borabora_boat_traffic": [
+      "borabora_tourist",
+      "borabora_undisturbed",
+      "ind_H3",
+      "ind_R5",
+      "irma_western_dry_rocks"
+    ],
+    "borabora_tourist": [
+      "borabora_undisturbed",
+      "borabora_boat_traffic",
+      "ind_R5",
+      "mex_H3",
+      "ind_R6"
+    ],
+    "borabora_undisturbed": [
+      "borabora_tourist",
+      "borabora_boat_traffic",
+      "mex_H3",
+      "ind_R6",
+      "ind_R5"
+    ],
+    "ind_D1": [
+      "ind_D2",
+      "ind_R5",
+      "ind_H1",
+      "ind_R3",
+      "ind_R1"
+    ],
+    "ind_D2": [
+      "ind_D1",
+      "ind_R5",
+      "ken_H2",
+      "ind_H1",
+      "ind_R3"
+    ],
+    "ind_D3": [
+      "ind_R2",
+      "ind_D5",
+      "ind_R6",
+      "ind_D4",
+      "ken_N1"
+    ],
+    "ind_D4": [
+      "ind_R4",
+      "ind_R2",
+      "aus_H1",
+      "aus_H3",
+      "ind_H1"
+    ],
+    "ind_D5": [
+      "ind_D3",
+      "ind_R2",
+      "ind_R6",
+      "ken_N1",
+      "ind_N3"
+    ],
+    "ind_D6": [
+      "ind_H1",
+      "ind_H4",
+      "ind_H6",
+      "ind_R1",
+      "ind_R5"
+    ],
+    "ind_H1": [
+      "ind_R1",
+      "ind_H2",
+      "ind_R3",
+      "ind_R4",
+      "ken_H2"
+    ],
+    "ind_H2": [
+      "ind_H1",
+      "ind_R1",
+      "ind_R3",
+      "ken_H2",
+      "ind_R5"
+    ],
+    "ind_H3": [
+      "ind_R3",
+      "ind_R4",
+      "ken_N1",
+      "ind_D1",
+      "aus_H1"
+    ],
+    "ind_H4": [
+      "ind_D6",
+      "ind_H1",
+      "ind_H6",
+      "ind_R1",
+      "ken_H1"
+    ],
+    "ind_H5": [
+      "ind_H6",
+      "ind_R5",
+      "ind_H4",
+      "ind_H1",
+      "ind_R1"
+    ],
+    "ind_H6": [
+      "ken_H2",
+      "ind_R5",
+      "ind_H1",
+      "ind_R3",
+      "ind_R1"
+    ],
+    "ind_N1": [
+      "ken_N1",
+      "ind_R3",
+      "aus_D3",
+      "ind_R4",
+      "ind_R1"
+    ],
+    "ind_N2": [
+      "ind_N1",
+      "mex_H3",
+      "ind_D2",
+      "aus_H1",
+      "mex_N1"
+    ],
+    "ind_N3": [
+      "ind_D5",
+      "ind_R6",
+      "ind_D3",
+      "mex_N1",
+      "ind_R2"
+    ],
+    "ind_R1": [
+      "ind_H1",
+      "ind_R3",
+      "ind_H2",
+      "ken_H2",
+      "ind_R4"
+    ],
+    "ind_R2": [
+      "ind_D3",
+      "ind_D4",
+      "ind_D5",
+      "aus_H2",
+      "aus_H1"
+    ],
+    "ind_R3": [
+      "ind_R4",
+      "ind_H1",
+      "ind_R1",
+      "ind_H2",
+      "ind_R5"
+    ],
+    "ind_R4": [
+      "ind_R3",
+      "ind_H1",
+      "ken_N1",
+      "ind_R1",
+      "ind_R5"
+    ],
+    "ind_R5": [
+      "ind_H6",
+      "ken_H2",
+      "ind_R3",
+      "ind_H1",
+      "ind_H2"
+    ],
+    "ind_R6": [
+      "ind_D3",
+      "ind_R2",
+      "ind_D5",
+      "ind_D4",
+      "aus_H1"
+    ],
+    "irma_western_dry_rocks": [
+      "borabora_boat_traffic",
+      "borabora_undisturbed",
+      "borabora_tourist",
+      "ind_H3",
+      "ind_R6"
+    ],
+    "ken_D1": [
+      "ken_H1",
+      "ken_H2",
+      "ind_R3",
+      "ind_H6",
+      "ind_H1"
+    ],
+    "ken_H1": [
+      "ken_D1",
+      "ken_H2",
+      "ind_R1",
+      "ind_H1",
+      "ind_H6"
+    ],
+    "ken_H2": [
+      "ind_H6",
+      "ind_H1",
+      "ken_H1",
+      "ind_R5",
+      "ind_H2"
+    ],
+    "ken_N1": [
+      "ind_R4",
+      "ind_R3",
+      "ind_H1",
+      "ind_R5",
+      "ind_D5"
+    ],
+    "mal_D1": [
+      "mal_N1",
+      "mal_D2",
+      "mal_H1",
+      "mal_H2",
+      "ind_H4"
+    ],
+    "mal_D2": [
+      "mal_N1",
+      "mal_H1",
+      "mal_H2",
+      "ind_H4",
+      "mal_D1"
+    ],
+    "mal_H1": [
+      "mal_D2",
+      "mal_N1",
+      "mal_D1",
+      "mal_H2",
+      "ind_H4"
+    ],
+    "mal_H2": [
+      "mal_N1",
+      "mal_D2",
+      "mal_H1",
+      "mex_H3",
+      "mal_D1"
+    ],
+    "mal_N1": [
+      "mal_D2",
+      "mal_H2",
+      "ind_H4",
+      "ind_D6",
+      "ken_H1"
+    ],
+    "mex_D1": [
+      "mex_N1",
+      "mex_H3",
+      "ind_N1",
+      "mex_H1",
+      "ind_N3"
+    ],
+    "mex_D2": [
+      "mex_H1",
+      "mex_D1",
+      "aus_D2",
+      "ind_N1",
+      "mex_H2"
+    ],
+    "mex_H1": [
+      "mex_H3",
+      "mex_D2",
+      "mex_D1",
+      "aus_D2",
+      "ind_N3"
+    ],
+    "mex_H2": [
+      "mex_D1",
+      "ind_N1",
+      "ind_N3",
+      "aus_D2",
+      "mex_H1"
+    ],
+    "mex_H3": [
+      "mex_N1",
+      "ind_N2",
+      "mex_H1",
+      "aus_H1",
+      "mex_D1"
+    ],
+    "mex_N1": [
+      "ind_H2",
+      "mex_H3",
+      "ind_N3",
+      "mex_R1",
+      "ind_N1"
+    ],
+    "mex_R1": [
+      "ind_D6",
+      "ind_H1",
+      "ind_H4",
+      "ind_H5",
+      "mex_N1"
+    ]
+  }
+}

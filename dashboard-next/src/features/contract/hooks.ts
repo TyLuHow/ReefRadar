@@ -2,7 +2,15 @@
 
 import { useCallback, useMemo } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { expectedManifestSha256, loadArtifact, loadContractSites, loadLatestPointer, loadManifest } from './client';
+import {
+  expectedManifestSha256,
+  loadArtifact,
+  loadContractSites,
+  loadEmbeddings,
+  loadLatestPointer,
+  loadManifest,
+  type EmbeddingMatrix,
+} from './client';
 import { ContractFetchError, ContractVersionParamError } from './errors';
 import { echoParam, useContractVersionStore } from './version';
 import { ModelVersion, Projection, type ContractManifest, type ContractSite, type Coverage } from './schema';
@@ -254,6 +262,45 @@ export function useProjection(version?: number): ContractQueryResult<Projection>
     following: contract.following,
     verified: contract.verified,
     isLoading: projection.data === undefined && error === null,
+    error,
+    refreshError: split.refreshError ?? contract.refreshError,
+    refetch,
+  };
+}
+
+/**
+ * The verified reference embeddings (float32 matrix, one row per embedded site) of the pinned or latest
+ * contract version. The query policy is useProjection's: immutable per version, kept while a flip loads.
+ */
+export function useEmbeddings(version?: number): ContractQueryResult<EmbeddingMatrix> {
+  const contract = useContract(version);
+  const manifest = contract.data;
+
+  const embeddings = useQuery({
+    queryKey: versionedKey(contract.version, 'embeddings', contract.verified),
+    queryFn: () => loadEmbeddings(manifest as ContractManifest),
+    enabled: manifest !== undefined,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: retryTransient,
+    placeholderData: contract.following ? keepPreviousData : undefined,
+  });
+
+  const refetchContract = contract.refetch;
+  const refetchEmbeddings = embeddings.refetch;
+  const refetch = useCallback(async () => {
+    await refetchContract();
+    await refetchEmbeddings();
+  }, [refetchContract, refetchEmbeddings]);
+
+  const split = splitErrors([{ ...embeddings, error: embeddings.error as Error | null }]);
+  const error = (split.error ?? contract.error ?? null) as Error | null;
+  return {
+    data: embeddings.data,
+    version: contract.version,
+    following: contract.following,
+    verified: contract.verified,
+    isLoading: embeddings.data === undefined && error === null,
     error,
     refreshError: split.refreshError ?? contract.refreshError,
     refetch,

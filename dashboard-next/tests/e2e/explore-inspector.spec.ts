@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { expectNoUnhandledApiCalls } from './support/mock-api';
-import { openExplore, searchParam } from './support/explore';
+import { exploreMapState, openExplore, searchParam } from './support/explore';
 
 /**
  * The Inspector's Overview and Dataset views (06-06). With nothing selected the Inspector shows counts
@@ -206,5 +206,80 @@ test.describe('cluster view and hierarchy', () => {
     await view.getByRole('button', { name: 'Clear filters' }).click();
     await expect.poll(() => searchParam(page, 'status')).toBeNull();
     await expect(view.getByTestId('cluster-footer')).toHaveText(`Showing ${members.length} of ${members.length} sites in this cluster`);
+  });
+});
+
+// ---- 06-10: the nearest-sites section ---------------------------------------
+
+const NEAREST = (
+  JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'nearest-reference.json'), 'utf8')) as { top5: Record<string, string[]> }
+).top5;
+const EMBEDDINGS = (
+  JSON.parse(fs.readFileSync(path.join(ROOT, 'contracts', 'bucket', 'contract', 'v1.json'), 'utf8')) as {
+    artifacts: { embeddings: { count: number; dim: number } };
+  }
+).artifacts.embeddings;
+const SITE_BY_ID = new Map(SITES.map((site) => [site.site_id, site]));
+
+test.describe('nearest sites', () => {
+  test('nearest sites', async ({ page }) => {
+    await openExplore(page, '?site=ind_H1');
+    const inspector = page.getByRole('complementary', { name: 'Inspector' });
+    const section = inspector.getByTestId('site-nearest');
+    await expect(section.getByText('NEAREST SITES', { exact: true })).toBeVisible();
+
+    // Five rows, in the numpy float64 order, never the site itself.
+    const rows = section.getByRole('button');
+    await expect(rows).toHaveCount(5);
+    const ids = await rows.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-site-id')));
+    expect(ids).toEqual(NEAREST['ind_H1']);
+    expect(ids).not.toContain('ind_H1');
+
+    // Each row prints the rank, the id, and the dataset and place; there is no score anywhere.
+    for (const [index, id] of ids.entries()) {
+      const neighbour = SITE_BY_ID.get(id!)!;
+      await expect(rows.nth(index)).toContainText(String(index + 1));
+      await expect(rows.nth(index)).toContainText(id!);
+      await expect(rows.nth(index)).toContainText(`${neighbour.dataset_name} · ${neighbour.location_label}`);
+      const box = await rows.nth(index).boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(section).toContainText(
+      `By SurfPerch embedding, all ${EMBEDDINGS.dim} dimensions, cosine similarity. Rank among ${EMBEDDINGS.count - 1} other reference sites.`,
+    );
+    await expect(section).toContainText(
+      'Close in the embedding does not mean the reefs are in similar condition; datasets, places and recording dates differ.',
+    );
+    expect(await section.innerText()).not.toMatch(/%|score|match/i);
+
+    // Pressing the first row selects that site (a site= push) and focus stays on the row position.
+    await rows.first().click();
+    await expect.poll(() => searchParam(page, 'site')).toBe(ids[0]);
+    await expect(inspector.getByTestId('site-id')).toHaveText(ids[0]!);
+    await expect(inspector.getByTestId('site-nearest').getByRole('button').first()).toBeFocused();
+    const next = await inspector
+      .getByTestId('site-nearest')
+      .getByRole('button')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-site-id')));
+    expect(next).toEqual(NEAREST[ids[0]!]);
+  });
+
+  test('nearest: location-only site', async ({ page }) => {
+    // A location-only site has no embedding and no list.
+    const locationOnly = SITES.find((site) => site.reference_role === 'location_only')!;
+    await openExplore(page, `?site=${locationOnly.site_id}`);
+    const inspector = page.getByRole('complementary', { name: 'Inspector' });
+    await expect(inspector.getByTestId('site-nearest')).toContainText('Nearest sites are not available: this site has no embedding.');
+    await expect(inspector.getByTestId('nearest-list')).toHaveCount(0);
+  });
+
+  test('nearest: low-zoom fly-in', async ({ page }) => {
+    // Below zoom 6, selecting from the list flies the map to zoom 7.
+    await openExplore(page, '?site=ind_H1&lat=0&lng=0&z=2');
+    const first = page.getByRole('complementary', { name: 'Inspector' }).getByTestId('site-nearest').getByRole('button').first();
+    await expect(first).toBeVisible();
+    expect((await exploreMapState(page)).zoom).toBeLessThan(6);
+    await first.click();
+    await expect.poll(async () => Math.abs((await exploreMapState(page)).zoom - 7), { timeout: 10_000 }).toBeLessThan(0.1);
   });
 });
