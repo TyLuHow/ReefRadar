@@ -7,12 +7,14 @@ import type { ContractSite } from '@/features/contract';
 import { Button, ToggleGroup, ToggleGroupItem, Tooltip } from '@/features/ui';
 import { CLUSTER_FIT_MAX_ZOOM, FIT_PADDING, SITE_FLY_ZOOM } from './geometry';
 import { useExploreStore, type CameraRequest } from './store';
-import { LENSES, exploreParsers, useExploreActions } from './url-state';
+import { LENSES, VIEWS, exploreParsers, useExploreActions } from './url-state';
 import { LINK_COPIED, LINK_COPY_FAILED, countLine } from './workspace-copy';
 
 export type Lens = (typeof LENSES)[number];
+export type View = (typeof VIEWS)[number];
 
 const lensParsers = { lens: exploreParsers.lens };
+const viewParsers = { view: exploreParsers.view };
 
 /**
  * The Atlas lens (`place` or `sound`) on its own URL subscription, so a pan or a selection does not re-render
@@ -23,12 +25,19 @@ export function useLens(): Lens {
   return state.lens;
 }
 
+/** The centre view (`map` or `table`) on its own URL subscription, for the header and the workspace. */
+export function useView(): View {
+  const [state] = useQueryStates(viewParsers);
+  return state.view;
+}
+
 /**
  * AtlasHeader (06-03, UI-SPEC "Atlas header"): the strip over the Atlas, 60 high, `ground` with a 1 px
  * `rule` below. It is a plain group of labelled controls, not a toolbar, so each control keeps its own
  * tab stop. It holds the result count, the camera controls of the place lens (06-05: Show all,
- * Zoom in, Zoom out, each a 44 by 44 icon button with a tooltip) and Copy link. Plan 06-11 adds the view
- * and lens toggles; the camera controls are for the place lens only.
+ * Zoom in, Zoom out, each a 44 by 44 icon button with a tooltip) and Copy link. The View toggle (06-11,
+ * Map or Table) comes after the count; the Layout (lens) toggle renders in the Map view only, and the camera
+ * controls in the place lens of the Map view only.
  *
  * The count is computed from the contract's sites, never typed, and sits in a polite live region.
  * Copy link copies `location.href` (the URL is the whole view state), swaps its label to "Link copied"
@@ -76,7 +85,8 @@ export function AtlasHeader({ shown, total, filtered = false, sites = [] }: Atla
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lens = useLens();
-  const { setLens } = useExploreActions();
+  const view = useView();
+  const { setLens, setView } = useExploreActions();
 
   useEffect(
     () => () => {
@@ -105,24 +115,41 @@ export function AtlasHeader({ shown, total, filtered = false, sites = [] }: Atla
         <p aria-live="polite" data-count-line="" className="font-data text-body font-semibold">
           {shown !== undefined && total !== undefined ? countLine(shown, total, filtered) : ''}
         </p>
-        {/* Lens (D-05): the URL's `lens` key changes first (a history push); the Atlas morphs when it has. */}
+        {/* View (D-02): Map or Table in the centre slot, one at a time; the URL's `view` key is a history push. */}
         <ToggleGroup
-          aria-label="Layout"
+          aria-label="View"
           selectionMode="single"
           disallowEmptySelection
-          selectedKeys={[lens]}
+          selectedKeys={[view]}
           onSelectionChange={(keys) => {
-            const next = LENSES.find((candidate) => keys.has(candidate));
-            if (next !== undefined && next !== lens) setLens(next);
+            const next = VIEWS.find((candidate) => keys.has(candidate));
+            if (next !== undefined && next !== view) setView(next);
           }}
         >
-          <ToggleGroupItem id="place">By place</ToggleGroupItem>
-          <ToggleGroupItem id="sound">By sound</ToggleGroupItem>
+          <ToggleGroupItem id="map">Map</ToggleGroupItem>
+          <ToggleGroupItem id="table">Table</ToggleGroupItem>
         </ToggleGroup>
+        {/* Lens (D-05): the URL's `lens` key changes first (a history push); the Atlas morphs when it has. Map view only. */}
+        {view === 'map' ? (
+          <ToggleGroup
+            aria-label="Layout"
+            selectionMode="single"
+            disallowEmptySelection
+            selectedKeys={[lens]}
+            onSelectionChange={(keys) => {
+              const next = LENSES.find((candidate) => keys.has(candidate));
+              if (next !== undefined && next !== lens) setLens(next);
+            }}
+          >
+            <ToggleGroupItem id="place">By place</ToggleGroupItem>
+            <ToggleGroupItem id="sound">By sound</ToggleGroupItem>
+          </ToggleGroup>
+        ) : null}
       </div>
       <div className="flex items-center gap-2">
-        {lens === 'place' ? (
-          // The camera controls are for the place lens only: absent (not disabled) in the sound lens, whose frame is fixed.
+        {view === 'map' && lens === 'place' ? (
+          // The camera controls are for the place lens of the Map view only: absent (not disabled) in the sound lens
+          // (whose frame is fixed) and in the Table view (there is no map to move).
           <>
             <Tooltip content={SHOW_ALL_LABEL}>
               <Button

@@ -1,14 +1,15 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, ViewTransition, type ReactNode } from 'react';
 import { useReferenceSites, type ContractSite } from '@/features/contract';
 import { AttributionFooter, InstrumentHeader } from '@/features/instrument';
 import { ErrorState, LoadingState, Skeleton } from '@/features/ui';
 import { CITATIONS } from '@/lib/citations';
-import { AtlasHeader } from './AtlasHeader';
+import { AtlasHeader, useView } from './AtlasHeader';
 import { FilterRail } from './FilterRail';
 import { InspectorPanel } from './InspectorPanel';
+import { TableView } from './TableView';
 import { activeFilterCount, filterSites, isHiddenByFilters } from './derive';
 import { clusterSlug } from './ids';
 import { recordedSiteIds } from './recordings';
@@ -155,6 +156,7 @@ function AttributionRow({ sites }: { sites: readonly ContractSite[] }) {
 export function ExploreWorkspace() {
   const sites = useReferenceSites();
   const { siteId, clusterId, selectSite, selectCluster, clearSelection } = useSelection();
+  const view = useView();
   const announcement = useExploreStore((state) => state.announcement);
   const atlasId = useId();
   const inspectorId = useId();
@@ -206,14 +208,21 @@ export function ExploreWorkspace() {
               filtered={activeFilterCount(filters) > 0}
               sites={filtered}
             />
+            {/* The centre slot (D-02): the Atlas or the site table, one at a time. The swap crossfades over --duration-view
+                (200 ms; none under reduced motion, tokens.css). The map unmounts in the Table view; its camera survives
+                in the URL. */}
+            <ViewTransition key={view} enter="motion-view" exit="motion-view" update="none" default="none">
+            {view === 'table' && filtered !== undefined && list !== undefined ? (
+              <TableView id={atlasId} sites={filtered} total={list.length} selectedId={selectedId} />
+            ) : (
             <section
               id={atlasId}
               tabIndex={-1}
-              aria-label="Atlas"
+              aria-label={view === 'map' ? 'Atlas' : 'Site table'}
               className="bg-ground focus-visible:focus-ring-inset relative min-h-0 flex-1"
             >
               <div className="absolute inset-0">
-                {filtered !== undefined ? (
+                {filtered !== undefined && view === 'map' ? (
                   <AtlasStage
                     sites={filtered}
                     selectedId={selectedId}
@@ -242,6 +251,8 @@ export function ExploreWorkspace() {
                 )}
               </div>
             </section>
+            )}
+            </ViewTransition>
           </div>
           <aside
             id={inspectorId}

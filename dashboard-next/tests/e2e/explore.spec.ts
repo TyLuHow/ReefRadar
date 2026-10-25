@@ -745,6 +745,62 @@ test.describe('explore sound-space lens', () => {
   });
 });
 
+// ---- the Table view (06-11) ------------------------------------------------
+
+const RECORDED_IDS = new Set(
+  (
+    JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'data', 'audio-manifest.json'), 'utf8')) as {
+      excerpts: { site_id: string }[];
+    }
+  ).excerpts.map((excerpt) => excerpt.site_id),
+);
+
+function tableRow(page: Page, siteId: string) {
+  return page.locator(`[data-site-row="${siteId}"]`);
+}
+
+test.describe('explore table view', () => {
+  test('table: rows select the same site as the map', async ({ page }) => {
+    // Healthy sites only, at the sites level: the table must show exactly the sites the map would.
+    await openExplore(page, `?status=healthy&${SITES_LEVEL}`);
+    await requireWebGL2(page);
+
+    const healthy = SITES.filter((site) => site.status === 'healthy');
+    const target = healthy.find((site) => RECORDED_IDS.has(site.site_id)) ?? healthy[0]!;
+    expect(healthy.length).toBeGreaterThan(1);
+
+    const before = await historyLength(page);
+    await page.getByRole('radio', { name: 'Table', exact: true }).click();
+    await expect.poll(() => searchParam(page, 'view')).toBe('table');
+    expect(await historyLength(page)).toBe(before + 1);
+
+    // The Layout lens toggle is removed in the Table view; the View toggle stays.
+    await expect(page.getByRole('radio', { name: 'By place', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: 'Map', exact: true })).toBeVisible();
+
+    const table = page.getByRole('region', { name: 'Site table' });
+    await expect(table).toBeVisible();
+    await expect(table.locator('[data-site-row]')).toHaveCount(healthy.length);
+    await expect(table).toContainText(`Showing ${healthy.length} of ${SITES.length} sites`);
+
+    const row = tableRow(page, target.site_id);
+    await row.focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => siteParam(page)).toBe(target.site_id);
+    // Selecting from the table navigates nowhere.
+    expect(searchParam(page, 'view')).toBe('table');
+    const inspector = page.getByRole('complementary', { name: 'Inspector' });
+    await expect(inspector).toContainText(target.site_id);
+
+    // Back on the Map the same site's mark is the selected one.
+    await page.getByRole('radio', { name: 'Map', exact: true }).click();
+    await expect.poll(() => searchParam(page, 'view')).toBeNull();
+    const mark = page.getByRole('button', { name: new RegExp(`^${target.site_id},`) });
+    await expect(mark).toHaveAttribute('aria-pressed', 'true');
+    await expect(mark.locator('[data-selected-ring]')).toHaveCount(1);
+  });
+});
+
 /** `--duration-atlas-morph` as computed on the surface root, in ms (the production CSS minifier writes 700ms as .7s). */
 async function morphTokenMs(page: Page): Promise<number> {
   const text = await page.evaluate(() => {
