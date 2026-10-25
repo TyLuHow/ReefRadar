@@ -189,6 +189,8 @@ export function ExploreWorkspace({ embedded = false }: ExploreWorkspaceProps = {
   const atlasId = useId();
   const inspectorId = useId();
   const list = sites.data;
+  // A failed load with nothing to show (a failed background refresh never lands here while sites are on screen).
+  const contractFailed = sites.error !== null && list === undefined;
   // A `site` that is not a contract site id is no selection (UrlCleanup removes it from the URL).
   const selectedId = list?.some((site) => site.site_id === siteId) ? siteId : null;
   // The filtered set is computed once per render pass and feeds the map, the count line and (later) the
@@ -241,7 +243,7 @@ export function ExploreWorkspace({ embedded = false }: ExploreWorkspaceProps = {
       </div>
       {railDocked ? null : (
         <Sheet side={sheetFromRight ? 'right' : 'bottom'} title="Filters" isOpen={filtersOpen} onOpenChange={setFiltersOpen}>
-          <FilterRail variant="sheet" sites={list} filtered={filtered ?? []} filters={filters} />
+          <FilterRail variant="sheet" sites={list} filtered={filtered ?? []} filters={filters} failed={contractFailed} />
           {/* The Sheet has no action row, so the primary action closes it from a footer that sticks to the end of the scroll. */}
           <div className="bg-ground border-rule sticky bottom-0 -mx-6 mt-4 -mb-4 border-t px-6 py-3">
             <Button variant="primary" className="w-full" onPress={() => setFiltersOpen(false)}>
@@ -262,11 +264,10 @@ export function ExploreWorkspace({ embedded = false }: ExploreWorkspaceProps = {
           <InstrumentHeader current="Explore" contractVersion={sites.version} siteCount={list?.length} />
         </div>
         <div className="flex min-h-0">
-          {sites.error === null || list !== undefined ? (
-            <div className="border-rule hidden shrink-0 xl:block xl:border-e">
-              <FilterRail sites={list} filtered={filtered ?? []} filters={filters} />
-            </div>
-          ) : null}
+          {/* The rail stays when the contract fails (UI-SPEC "Error"): it says there is nothing to filter. */}
+          <div className="border-rule hidden shrink-0 xl:block xl:border-e">
+            <FilterRail sites={list} filtered={filtered ?? []} filters={filters} failed={contractFailed} />
+          </div>
           {/* The sheet overlays the bottom of this column below 1024 px; the table (which scrolls inside itself) keeps clear of it. */}
           <div
             className="flex min-w-0 flex-1 flex-col"
