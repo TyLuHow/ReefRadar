@@ -181,11 +181,24 @@ jobs:
           name: fixtures-snapshots
           path: dashboard-next/tests/e2e/fixtures.spec.ts-snapshots
           if-no-files-found: error
-      # One build serves both projects. fixtures-shots skips with an annotation until its baselines
-      # are committed (04-24), so a normal push stays green.
+      # The Explore workspace (06-16) has its own project, spec and snapshot directory too. Dispatch
+      # only, and no workflow input is interpolated into the command (T-06-16-01).
+      - if: ${{ github.event_name == 'workflow_dispatch' && inputs.update_snapshots }}
+        name: Update explore snapshots
+        env:
+          PW_UPDATE: "1"
+        run: npx playwright test --project=explore-shots --update-snapshots
+      - if: ${{ github.event_name == 'workflow_dispatch' && inputs.update_snapshots }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: explore-snapshots
+          path: dashboard-next/tests/e2e/explore-shots.spec.ts-snapshots
+          if-no-files-found: error
+      # One build serves all three projects. fixtures-shots and explore-shots skip with an annotation
+      # until their baselines are committed (04-24, 06-18), so a normal push stays green.
       - if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.update_snapshots) }}
         name: Run visual regression
-        run: npx playwright test --project=visual --project=fixtures-shots
+        run: npx playwright test --project=visual --project=fixtures-shots --project=explore-shots
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

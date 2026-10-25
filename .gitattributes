@@ -2,6 +2,8 @@ contracts/**/*.json text eol=lf
 contracts/**/*.f32 binary
 # Fixtures screenshot baselines (04-24) live in Git LFS; legacy visual baselines stay in plain git.
 dashboard-next/tests/e2e/fixtures.spec.ts-snapshots/*.png filter=lfs diff=lfs merge=lfs -text
+# Explore workspace screenshot baselines (06-16, committed by 06-18) are in Git LFS too.
+dashboard-next/tests/e2e/explore-shots.spec.ts-snapshots/*.png filter=lfs diff=lfs merge=lfs -text
 # Phase 5: binary float32 payloads and pinned JSON must not be touched by eol conversion.
 models/**/*.f32 binary
 models/**/*.npz binary
