@@ -23,6 +23,13 @@ const CONTRACT_SITES = (
     sites: { country: string; site_id: string }[];
   }
 ).sites;
+const INDEX_PATH = '/dev/fixtures/';
+/**
+ * A light page with the same toolbar, for the tests that press it. The index mounts every section, WebGL maps included,
+ * and under software GL (CI has no GPU) their start-up can block the main thread for longer than the 5 s expect timeout
+ * after the press, so the URL changes too late. Waiting for the contract pin first does not avoid it.
+ */
+const TOOLBAR_PATH = '/dev/fixtures/tokens/';
 const NEW_FONT_FAMILY = /newsreader|hanken|spline|archivo/i;
 
 test.beforeEach(async ({ page }) => {
@@ -34,8 +41,8 @@ test.afterEach(({ page }) => {
   expectNoUnhandledApiCalls(page);
 });
 
-async function openFixtures(page: Page, query = '') {
-  const response = await page.goto(`/dev/fixtures/${query}`, { waitUntil: 'load' });
+async function openFixtures(page: Page, query = '', base = INDEX_PATH) {
+  const response = await page.goto(`${base}${query}`, { waitUntil: 'load' });
   await expect(page.locator(SURFACE)).toBeVisible();
   // [data-surface="instrument"] also exists in the Suspense fallback (an atlas-only, pre-hydration prerender with no
   // inline tokens), so every assertion about the surface would be vacuous against it. The Direction radiogroup exists
@@ -130,7 +137,7 @@ const DIRECTION_GROUP = { name: 'Direction' } as const;
 
 test.describe('/dev/fixtures chrome (04-07)', () => {
   test('the Direction switcher updates the URL and data-direction, and a reload restores it', async ({ page }) => {
-    await openFixtures(page);
+    await openFixtures(page, '', TOOLBAR_PATH);
     const group = page.getByRole('radiogroup', DIRECTION_GROUP);
     await expect(group.getByRole('radio', { name: 'Atlas' })).toBeChecked();
 
@@ -148,7 +155,7 @@ test.describe('/dev/fixtures chrome (04-07)', () => {
   });
 
   test('the Reduced motion toggle sets data-reduced-motion and ?reduced=1, and a reload restores it', async ({ page }) => {
-    await openFixtures(page);
+    await openFixtures(page, '', TOOLBAR_PATH);
     const toggle = page.getByRole('button', { name: 'Reduced motion' });
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 
@@ -167,7 +174,7 @@ test.describe('/dev/fixtures chrome (04-07)', () => {
   });
 
   test('switching keeps the other query parameters', async ({ page }) => {
-    await openFixtures(page, '?reduced=1&tok=--dir-hab-healthy:%23B00020');
+    await openFixtures(page, '?reduced=1&tok=--dir-hab-healthy:%23B00020', TOOLBAR_PATH);
     await page.getByRole('radiogroup', DIRECTION_GROUP).getByRole('radio', { name: 'Poster' }).click();
     await expect(page).toHaveURL(/direction=poster/);
     await expect(page).toHaveURL(/reduced=1/);
@@ -176,13 +183,15 @@ test.describe('/dev/fixtures chrome (04-07)', () => {
   });
 
   test('switching keeps the URL hash, so the current section stays highlighted', async ({ page }) => {
+    // Only the index links its sections by hash, so this one cannot use TOOLBAR_PATH: give the URL time instead.
+    test.slow();
     await openFixtures(page, '#status-palette');
     // The contract pin only fills in once the client has hydrated; a click before that is not handled.
     await expect(page.getByTestId('contract-pin')).toHaveText(/^Contract v1/);
     const nav = page.getByRole('navigation', { name: 'Fixture sections' });
     await expect(nav.getByRole('link', { name: 'Status palette' })).toHaveAttribute('aria-current', 'location');
     await page.getByRole('radiogroup', DIRECTION_GROUP).getByRole('radio', { name: 'Poster' }).click();
-    await expect(page).toHaveURL(/direction=poster.*#status-palette$/);
+    await expect(page).toHaveURL(/direction=poster.*#status-palette$/, { timeout: 30_000 });
     await expect(nav.getByRole('link', { name: 'Status palette' })).toHaveAttribute('aria-current', 'location');
   });
 
@@ -237,7 +246,7 @@ test.describe('/dev/fixtures chrome (04-07)', () => {
 
 test.describe('/dev/fixtures foundation sections (04-07)', () => {
   test('surface swatch labels are the live --dir-* values and follow the direction', async ({ page }) => {
-    await openFixtures(page, '?direction=atlas');
+    await openFixtures(page, '?direction=atlas', TOOLBAR_PATH);
     const label = page.locator('section#tokens [data-fixture-state="surfaces"] p', { hasText: /^#/ }).first();
     const ground = () => page.locator(SURFACE).evaluate((el) => getComputedStyle(el).getPropertyValue('--dir-ground').trim().toLowerCase());
     const shown = async () => ((await label.textContent()) ?? '').trim().toLowerCase();
