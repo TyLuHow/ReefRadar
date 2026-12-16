@@ -1,0 +1,110 @@
+{
+  "dataset": "10.5281/zenodo.18631770",
+  "model_version": "interim-real-only-2026.10.1",
+  "preprocessing_spec_version": "preproc-2026.10.1-reef-audio",
+  "recordings": 576,
+  "windows": 6912,
+  "primary": {
+    "recordings": 384,
+    "balanced_accuracy": 0.44270833333333337,
+    "ci_low": 0.22395833333333334,
+    "ci_high": 0.6953125,
+    "verdict": "no evidence it transfers",
+    "recall": {
+      "healthy": 0.2552083333333333,
+      "degraded": 0.6302083333333334
+    }
+  },
+  "predictions": {
+    "healthy": {
+      "degraded": 140,
+      "healthy": 49,
+      "restored_early": 3
+    },
+    "degraded": {
+      "degraded": 121,
+      "healthy": 71
+    },
+    "outplant": {
+      "healthy": 147,
+      "degraded": 45
+    }
+  },
+  "mean_probabilities": {
+    "healthy": {
+      "degraded": 0.5352043510118517,
+      "healthy": 0.2941657129366741,
+      "restored_early": 0.17062993605147425
+    },
+    "degraded": {
+      "degraded": 0.5384441288311085,
+      "healthy": 0.42437897719506995,
+      "restored_early": 0.03717689397382156
+    },
+    "outplant": {
+      "degraded": 0.3913677265334985,
+      "healthy": 0.578150380647505,
+      "restored_early": 0.030481892818996565
+    }
+  },
+  "auc_healthy_vs_degraded": 0.3362358940972222,
+  "by_hour": {
+    "06": 0.46875,
+    "12": 0.36458333333333337,
+    "18": 0.44791666666666663,
+    "24": 0.4895833333333333
+  },
+  "by_recorder": {
+    "one": 0.234375,
+    "two": 0.6510416666666667
+  },
+  "outside_training_share": {
+    "healthy": 0.3723958333333333,
+    "degraded": 0.46875,
+    "outplant": 0.3919270833333333
+  },
+  "nearest_site": {
+    "healthy": {
+      "ind_H5": 120,
+      "aus_D1": 67,
+      "mal_H2": 3,
+      "borabora_boat_traffic": 2
+    },
+    "degraded": {
+      "ind_H5": 181,
+      "ind_R5": 4,
+      "ind_D1": 2,
+      "ind_D3": 1,
+      "borabora_boat_traffic": 1
+    },
+    "outplant": {
+      "ind_H5": 135,
+      "borabora_boat_traffic": 29,
+      "ind_R5": 8,
+      "aus_D1": 7,
+      "ind_D1": 6
+    }
+  },
+  "embeddings_within_dataset": {
+    "method": "nearest centroid, one moon phase held out",
+    "folds": [
+      {
+        "held_out_phase": "new_moon",
+        "balanced_accuracy": 0.9895833333333333
+      },
+      {
+        "held_out_phase": "first_quarter",
+        "balanced_accuracy": 1.0
+      },
+      {
+        "held_out_phase": "full_moon",
+        "balanced_accuracy": 0.5104166666666666
+      },
+      {
+        "held_out_phase": "last_quarter",
+        "balanced_accuracy": 0.8333333333333333
+      }
+    ],
+    "mean_balanced_accuracy": 0.8333333333333333
+  }
+}

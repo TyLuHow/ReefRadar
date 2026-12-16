@@ -89,7 +89,7 @@ No open reef audio was found for the Philippines, Belize or the Red Sea, or for 
 
 ## Suggested order
 
-1. **Pilot on Seychelles. Done 2026-12-16** (quick task 261216-0x5): the current model scored 0.495 balanced accuracy, no better than one constant answer, and called 572 of 576 recordings healthy. Keep this set for testing.
+1. **Pilot on Seychelles. Done 2026-12-16** (quick task 261216-0x5): no evidence that the current model transfers (balanced accuracy 0.495, and 0.443 once the clips were limited to the 8 kHz range that MARRS audio has). Keep this set for testing. **Reduce every non-MARRS recording to 16 kHz first**, or the sound range itself changes the result.
 2. **Sample Moorea.** For example, 200 clips from each of ten reefs, spread across day and night: about 7.5 GB of transfer. Write the coral-cover rule **before** looking at model results.
 3. **Sample SanctSound** for playable clips and time of day at the four Keys sites.
 4. **Ask** for the Virgin Islands and 2015 Moorea recordings.

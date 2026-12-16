@@ -4,11 +4,11 @@ milestone: v2
 current_phase: 6
 current_phase_name: Instrument Shell & Atlas
 status: executing
-stopped_at: Phase 6 plans complete, phase verification pending
-last_updated: "2026-12-16T10:06:01.102Z"
+stopped_at: "Paused in quick task 261216-a7o: 11 of 45 sites fetched, 3 embedded, nothing fitted; rerun fetch and embed"
+last_updated: "2026-12-16T14:23:43.990Z"
 last_activity: 2026-12-16
 last_activity_desc: 06-18 complete, owner chose keep-atlas
-state_head: 0efb3cd0894091cc4b6a1fa8494ed32e150b5c89
+state_head: 3d77eec6664a36edc0b2f6a6e65336b6104aafe8
 progress:
   total_phases: 17
   completed_phases: 4
@@ -268,6 +268,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-10-18T20:53:59.004Z
-Stopped at: Phase 6 UI-SPEC approved
+Last session: 2026-12-16T14:23:43.815Z
+Stopped at: Paused in quick task 261216-a7o: 11 of 45 sites fetched, 3 embedded, nothing fitted; rerun fetch and embed
 Resume file: .planning/phases/06-instrument-shell-atlas/06-UI-SPEC.md

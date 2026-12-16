@@ -1,0 +1,96 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-16T14:23:43.703Z",
+  "session_id": "a1ba9bc5-455d-432f-a0df-5336fdbe0e9d",
+  "role": null,
+  "role_id": null,
+  "phase": "6",
+  "phase_name": "Instrument Shell & Atlas",
+  "phase_dir": ".planning/phases/06-instrument-shell-atlas",
+  "plan": 18,
+  "task": 3,
+  "total_tasks": 6,
+  "status": "paused",
+  "completed_tasks": [
+    {
+      "id": 1,
+      "name": "Trial plan, pass rule and script",
+      "status": "done",
+      "commit": "3d77eec"
+    },
+    {
+      "id": 2,
+      "name": "Recheck the Seychelles pilot in the matched sound range",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "name": "Fetch and embed clips from 45 sites",
+      "status": "in_progress",
+      "progress": "11 sites fetched plus 55 clips of ind_D5; 3 sites embedded"
+    }
+  ],
+  "remaining_tasks": [
+    {
+      "id": 4,
+      "name": "Evaluate leave-one-country-out",
+      "status": "not_started"
+    },
+    {
+      "id": 5,
+      "name": "Final Seychelles check, only after a pass",
+      "status": "not_started"
+    },
+    {
+      "id": 6,
+      "name": "Summary, commit and report",
+      "status": "not_started"
+    }
+  ],
+  "blockers": [
+    {
+      "description": "Contract v3 is built but unpublished",
+      "type": "human_action",
+      "workaround": "None needed for the trial"
+    }
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {
+      "action": "Create the AWS profile and approve publishing contract v3",
+      "context": "Live site positions stay wrong until then",
+      "blocking": false
+    },
+    {
+      "action": "Decide on the sound tray and axe test fix",
+      "context": "CI can fail at random",
+      "blocking": false
+    },
+    {
+      "action": "Five Phase 6 device checks",
+      "context": "docs/deploy/PHASE-6-VISUAL-REVIEW.md",
+      "blocking": false
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "keep-atlas",
+      "rationale": "Owner choice, 2026-12-15",
+      "phase": "6"
+    },
+    {
+      "decision": "Reduce non-MARRS audio to 16 kHz",
+      "rationale": "MARRS holds nothing above 8 kHz; mixed ranges changed the pilot's results",
+      "phase": "6"
+    }
+  ],
+  "uncommitted_files": [
+    " M .planning/STATE.md",
+    "A  .planning/phases/06-instrument-shell-atlas/.continue-here.md",
+    "M  .planning/quick/261216-0x5-seychelles-held-out-pilot-of-the-current/261216-0x5-SUMMARY.md",
+    "A  .planning/quick/261216-0x5-seychelles-held-out-pilot-of-the-current/261216-0x5-results-matched-range.json",
+    "M  .planning/research/NEW-DATA-2026-12.md"
+  ],
+  "next_action": "Rerun fetch and embed with --work data/marrs/retrain-trial/work, then evaluate",
+  "context_notes": "uncommitted_files was measured just before the pause commit, which commits them. See .planning/phases/06-instrument-shell-atlas/.continue-here.md"
+}
