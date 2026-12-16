@@ -21,9 +21,9 @@ import {
  * deterministic only in that pinned image. The 33 legacy baselines (visual.spec.ts) and the fixtures baselines
  * (fixtures.spec.ts) are not touched here.
  *
- * Until 06-18 commits the baselines the spec skips with an annotation, in CI too, so a push stays green; 06-18
- * turns the missing-baseline skip into a failure once the set is complete (the same step 04-24 took for fixtures).
- * The dispatch update path (PW_UPDATE=1) is how baselines are written.
+ * The baselines are committed (06-18). In CI the gate fails closed: a missing PW_VISUAL or a baseline set that is not
+ * complete fails every test instead of skipping it, so the gate can never silently turn into a no-op; the dispatch
+ * update path (PW_UPDATE=1) is how baselines are written. Locally it still skips.
  *
  * Two sets:
  *  - Atlas: /explore at 1440, 1024, 768 and 390 in five states (place lens with a site selected, sound lens, Table
@@ -59,17 +59,29 @@ function missingBaselines(): string[] {
   return expectedExploreBaselineFiles().filter((file) => !present.has(file));
 }
 
-/** Skip unless this is the pinned visual run, and skip (in CI too) until the baselines exist, unless they are being written. */
+// In CI the gate must never silently turn into a no-op: a deleted or incomplete baseline directory would otherwise
+// skip every test and leave CI green with zero visual verification. Locally it still skips.
+const FAIL_WITHOUT_BASELINES = process.env.CI === 'true' || process.env.CI === '1';
+
+/** Skip unless this is the pinned visual run; in CI fail instead of skipping (except on the dispatch update path). */
 function gate(): void {
+  const updating = process.env.PW_UPDATE === '1';
   if (process.env.PW_VISUAL !== '1') {
+    if (FAIL_WITHOUT_BASELINES && !updating) {
+      throw new Error('The explore-shots project needs PW_VISUAL=1 in CI: skipping would leave CI green with zero visual verification.');
+    }
     test.skip(true, 'Visual regression only runs with PW_VISUAL=1 (Docker-pinned Linux CI).');
   }
-  if (process.env.PW_UPDATE === '1') return;
+  if (updating) return;
   const missing = missingBaselines();
   if (missing.length > 0) {
-    const description = 'No explore baselines yet; 06-18 generates them with the update_snapshots dispatch.';
-    test.info().annotations.push({ type: 'explore-baselines', description });
-    test.skip(true, description);
+    if (FAIL_WITHOUT_BASELINES) {
+      throw new Error(
+        `PW_VISUAL=1 in CI but ${missing.length} of ${expectedExploreBaselineFiles().length} explore baselines are missing from ` +
+          `tests/e2e/explore-shots.spec.ts-snapshots (first: ${missing[0]}). Regenerate them with the update_snapshots workflow input.`,
+      );
+    }
+    test.skip(true, 'No complete set of explore baselines yet; generate them with the update_snapshots dispatch.');
   }
 }
 
