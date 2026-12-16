@@ -1,7 +1,7 @@
 # Commit hash map: 2026-10-03 author-email rewrite
 #
 # Branch redesign/v2-discovery was rewritten (git filter-branch --env-filter) to replace the author/committer
-# address tylerlubyhoward@apptronik.com with TyLuHow <tylerlubyhoward@gmail.com> on the 285 affected commits.
+# address (a retired address) with TyLuHow <tylerlubyhoward@gmail.com> on the 285 affected commits.
 # File trees are byte-identical (tip tree 0152d488d5a449c172051059622ad1b1de7c5ab8 before and after).
 # Old tip f534dcb -> new tip b486b5e. Hashes cited in SUMMARY/DEPLOY-LOG/VERIFICATION files written before
 # 2026-10-03 are OLD hashes; look them up here. Format: <old> <new>
