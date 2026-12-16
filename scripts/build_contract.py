@@ -51,6 +51,8 @@ Usage:
     py -3.12 scripts/build_contract.py --version 1 --check    # exit 1 if any committed file differs
     py -3.12 scripts/build_contract.py --version 2 --frozen-at 2026-10-14T18:00:00Z   # Phase 5 bundle
     py -3.12 scripts/build_contract.py --version 2 --check
+    py -3.12 scripts/build_contract.py --version 3 --frozen-at 2026-12-16T07:00:00Z   # corrected site positions
+    py -3.12 scripts/build_contract.py --version 3 --check
     py -3.12 scripts/build_contract.py --freeze-legacy-coordinates   # one-time
 
 Contract v2 (Phase 5, 05-14) is built by a separate recipe (build_bundle_v2). It reuses v1's
@@ -58,6 +60,10 @@ sites.json, embeddings.f32 and projection.json by uri (same dataset_version, sam
 the preprocessing spec read from lambdas/shared/reef_audio.py, the successor model, the grouped
 evaluation report, the OOD reference and its rows. It never parses handler source and never
 writes a v1 file.
+
+Contract v3 (build_bundle_v3) corrects the positions listed in data/site-location-corrections.json.
+It writes a new sites.json, stamp and schema copies, and reuses every other artifact by uri: the
+embeddings and projection from v1, the model, spec, evaluation report and OOD reference from v2.
     py -3.12 scripts/build_contract.py --format-schemas              # canonicalise contracts/schema/*
 """
 
@@ -84,6 +90,7 @@ from contract_lib import ContractError  # noqa: E402
 
 SNAPSHOT_PATH = REPO_ROOT / "data" / "snapshots" / "api-sites.json"
 PROVENANCE_PATH = REPO_ROOT / "data" / "site-label-provenance.json"
+LOCATION_CORRECTIONS_PATH = REPO_ROOT / "data" / "site-location-corrections.json"
 CITATIONS_PATH = REPO_ROOT / "dashboard-next" / "src" / "data" / "citations.json"
 LEGACY_TYPES_PATH = REPO_ROOT / "dashboard-next" / "src" / "types" / "index.ts"
 MODEL_DIR = REPO_ROOT / "models" / "interim-real-only"
@@ -1244,6 +1251,98 @@ def build_bundle_v2(frozen_at: str, contracts_dir: pathlib.Path) -> dict[str, by
 
 
 # ---------------------------------------------------------------------------
+# Contract v3: corrected site positions
+# ---------------------------------------------------------------------------
+
+V3_VERSION = 3
+V3_DATASET_VERSION = "reefradar-reference-2026.12.0"
+V3_REUSED_VERSION = 2  # its manifest already points at the v1 embeddings and projection
+
+
+def apply_location_corrections(sites: list[dict], corrections: dict) -> list[dict]:
+    """Copies of `sites` with the corrected positions; nothing else in a record changes.
+
+    Every correction must name a known site whose current position equals the recorded
+    `previous` one, so a stale or mistyped correction fails instead of moving a site twice.
+    """
+    corrected = copy.deepcopy(sites)
+    by_id = {site["site_id"]: site for site in corrected}
+    for site_id, fix in corrections["corrections"].items():
+        site = by_id.get(site_id)
+        if site is None:
+            raise ContractError(f"location correction for unknown site {site_id!r}")
+        previous = fix["previous"]
+        if (site["latitude"], site["longitude"]) != (previous["latitude"], previous["longitude"]):
+            raise ContractError(f"{site_id}: the current position is not the correction's `previous` position")
+        site["latitude"] = fix["latitude"]
+        site["longitude"] = fix["longitude"]
+    return corrected
+
+
+def build_bundle_v3(frozen_at: str, contracts_dir: pathlib.Path) -> dict[str, bytes]:
+    """{path relative to contracts/: bytes} for contract v3: new sites, stamp and schemas only."""
+    prefix = f"v{V3_VERSION}"
+    schema_dir = contracts_dir / "schema"
+    bucket = contracts_dir / "bucket"
+    base_manifest_path = bucket / "contract" / f"v{V3_REUSED_VERSION}.json"
+    if not base_manifest_path.is_file():
+        raise ContractError(f"{base_manifest_path} is missing; v3 reuses the v2 artifacts")
+    base = json.loads(base_manifest_path.read_bytes().decode("utf-8"))
+
+    base_sites_bytes = (bucket / base["artifacts"]["sites"]["uri"]).read_bytes()
+    if contract_lib.sha256_hex(base_sites_bytes) != base["artifacts"]["sites"]["sha256"]:
+        raise ContractError("the reused sites.json does not hash to its manifest entry")
+    corrections, corrections_sha = _load_text_json(LOCATION_CORRECTIONS_PATH)
+    sites = apply_location_corrections(json.loads(base_sites_bytes.decode("utf-8"))["sites"], corrections)
+    sites_bytes = contract_lib.canonical_json_bytes({"schema_version": 1, "sites": sites})
+
+    stamp = {
+        "contract_version": V3_VERSION,
+        "dataset_version": V3_DATASET_VERSION,
+        "model_version": base["model_version"],
+        "preprocessing_spec_version": base["preprocessing_spec_version"],
+    }
+    contract_lib.validate(stamp, "analysis-result", schema_dir)
+    stamp_bytes = contract_lib.canonical_json_bytes(stamp)
+    files: dict[str, bytes] = {
+        f"bucket/{prefix}/sites.json": sites_bytes,
+        f"bucket/{prefix}/stamp.json": stamp_bytes,
+    }
+    schema_entries = {}
+    for stem, data in _schema_sources(schema_dir).items():
+        uri = f"{prefix}/schema/{stem}{contract_lib.SCHEMA_SUFFIX}"
+        files[f"bucket/{uri}"] = data
+        schema_entries[SCHEMA_STEM_TO_KEY.get(stem, stem.replace("-", "_"))] = artifact_entry(uri, data)
+
+    artifacts = copy.deepcopy(base["artifacts"])
+    artifacts["sites"] = artifact_entry(f"{prefix}/sites.json", sites_bytes, count=len(sites))
+    artifacts["stamp"] = artifact_entry(f"{prefix}/stamp.json", stamp_bytes)
+    artifacts["schemas"] = schema_entries
+    sources = copy.deepcopy(base["sources"])
+    sources["location_corrections"] = {
+        "path": _repo_rel(LOCATION_CORRECTIONS_PATH),
+        "schema_version": corrections["schema_version"],
+        "sha256": corrections_sha,
+        "verified_at": corrections["source"]["verified_at"],
+    }
+    manifest = {
+        "schema_version": 1,
+        "contract_version": V3_VERSION,
+        "frozen_at": frozen_at,
+        "coverage": copy.deepcopy(base["coverage"]),
+        "artifacts": artifacts,
+        "datasets": copy.deepcopy(base["datasets"]),
+        "sources": sources,
+        "dataset_version": stamp["dataset_version"],
+        "model_version": stamp["model_version"],
+        "preprocessing_spec_version": stamp["preprocessing_spec_version"],
+    }
+    contract_lib.validate(manifest, "contract-manifest", schema_dir)
+    files[f"bucket/contract/v{V3_VERSION}.json"] = contract_lib.canonical_json_bytes(manifest)
+    return files
+
+
+# ---------------------------------------------------------------------------
 # One-time legacy coordinate freeze
 # ---------------------------------------------------------------------------
 
@@ -1406,6 +1505,10 @@ def main(argv=None) -> int:
                 if bundle_run:
                     raise ContractError("v2 reuses the v1 embeddings and projection; --reference-metadata and --recompute-projection apply to v1 only")
                 files = build_bundle_v2(frozen_at, contracts_dir)
+            elif version == V3_VERSION:
+                if bundle_run:
+                    raise ContractError("v3 reuses the published embeddings and projection; --reference-metadata and --recompute-projection apply to v1 only")
+                files = build_bundle_v3(frozen_at, contracts_dir)
             else:
                 files = build_bundle(
                     version,

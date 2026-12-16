@@ -93,7 +93,7 @@ def test_fixture_manifest_reuses_v1_artifact_uris_that_exist_in_the_bucket():
 
 
 def test_fixtures_live_only_under_contracts_fixtures():
-    assert sorted(p.name for p in (BUCKET / "contract").iterdir()) == ["v1.json", "v2.json"]
+    assert sorted(p.name for p in (BUCKET / "contract").iterdir()) == ["v1.json", "v2.json", "v3.json"]
     for path in (BUCKET / "contract").glob("v*.json"):
         assert _load(path).get("fixture") is not True
 

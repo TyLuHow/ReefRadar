@@ -62,3 +62,16 @@ and rebuilt byte for byte by `--version 2 --check`. The published v1 bundle is u
 - Checker: `check_contract.py` validates the report and the OOD reference against their schemas and
   cross-checks their links to the model, the spec and the OOD rows.
 - The test fixture stays at the sentinel version 99, so a real v2 can sit beside it.
+
+## Contract v3 (2026-12-16; built on disk, unpublished)
+
+Schema version 1 (no schema change). Built by `scripts/build_contract.py --version 3` and rebuilt byte for
+byte by `--version 3 --check`. The published v1 and v2 bundles are untouched.
+
+- `sites.json`: the positions of the four NOAA SanctSound sites now match NOAA's deployment metadata.
+  FK01 moves 55.0 km, FK02 16.1 km, FK03 69.6 km and FK04 71.0 km; FK03 and FK04 had been swapped. These sites
+  are location-only, so no embedding, label, similarity or model figure depends on them.
+- The corrections, the earlier values and the source are in `data/site-location-corrections.json`, which the
+  manifest lists under `sources.location_corrections`.
+- `stamp.json`: contract 3, dataset `reefradar-reference-2026.12.0`, the unchanged model and spec.
+- Everything else is reused by uri from v1 and v2.

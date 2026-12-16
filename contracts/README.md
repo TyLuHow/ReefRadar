@@ -27,6 +27,10 @@ contracts/
     v2/ood_reference.json       the OOD sidecar (k=1 cosine distance, leave-one-site-out p95 threshold)
     v2/ood_reference.f32        the 100 x 1280 training-window rows the OOD distance is measured against
     v2/schema/*.schema.json     copies of contracts/schema/* when v2 was built
+    contract/v3.json            manifest of version 3 (corrected site positions; unpublished)
+    v3/sites.json               v1's records with the four SanctSound positions corrected
+    v3/stamp.json               the v3 version stamp
+    v3/schema/*.schema.json     copies of contracts/schema/* when v3 was built
   fixtures/                     test-only; never published
     bucket/contract/v99.json    v1 manifest with fixture true and exactly one flipped flag (has_diel)
     latest-v1.json, latest-v99.json  pointers the UI tests flip between
@@ -44,6 +48,12 @@ sha256 and bytes, `dataset_version` unchanged). It adds the successor model, the
 (manifest keys `evaluation_report`, `ood_reference`, `ood_embeddings`). Its spec says "serving and
 offline share one pipeline" where it closes F8a, F8b and F8c; it does not claim the model generalises, and
 F8d (reference vectors built by earlier methods) stays open.
+
+Contract v3 corrects the four NOAA SanctSound positions, which were 16 to 71 km from NOAA's own records.
+The corrected values and their source are in `data/site-location-corrections.json`. Only `sites`, `stamp` and
+the schema copies are new; `embeddings` and `projection` are still the v1 entries and the model, spec,
+evaluation report and OOD reference the v2 entries. `dataset_version` becomes `reefradar-reference-2026.12.0`.
+Until the classifier is redeployed with the v3 stamp, its results keep naming the v2 dataset.
 
 A fixture manifest reuses the v1 artifact uris, so a fixture is one small file, not a copy
 of the data. The fixture manifest is the test-only version 99 (`FIXTURE_CONTRACT_VERSION` in
@@ -88,6 +98,9 @@ py -3.12 scripts/build_contract.py --version 1 --check
 # then compare the committed files with a fresh build. Neither command calls AWS.
 py -3.12 scripts/build_contract.py --version 2 --frozen-at 2026-10-14T16:07:00Z
 py -3.12 scripts/build_contract.py --version 2 --check
+
+# Contract v3 (corrected site positions) is built and compared the same way
+py -3.12 scripts/build_contract.py --version 3 --check
 
 # Verify every bundle, fixture, pointer, the corpus, the immutability guard and additivity
 py -3.12 scripts/check_contract.py --check --additive

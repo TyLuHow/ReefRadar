@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "description": "Corrected positions for sites whose coordinates in data/snapshots/api-sites.json do not match the data provider's own record. Applied when contract v3 is built. Contracts v1 and v2 are published and keep the earlier positions.",
+  "corrections": {
+    "sanctsound_fk01": {
+      "provider_site": "FK01 Western Dry Rocks",
+      "latitude": 24.43313,
+      "longitude": -81.93068,
+      "previous": { "latitude": 24.5575, "longitude": -81.4044 },
+      "deployments_checked": ["01", "04", "06", "07", "08", "09", "10", "11"]
+    },
+    "sanctsound_fk02": {
+      "provider_site": "FK02 Eastern Sambo",
+      "latitude": 24.48896,
+      "longitude": -81.6664,
+      "previous": { "latitude": 24.5433, "longitude": -81.5192 },
+      "deployments_checked": ["01", "03", "04", "05", "06"]
+    },
+    "sanctsound_fk03": {
+      "provider_site": "FK03 9 Foot Stake (Eyeglass Bar)",
+      "latitude": 24.45895,
+      "longitude": -81.77413,
+      "previous": { "latitude": 24.6128, "longitude": -81.1067 },
+      "deployments_checked": ["01", "03", "04", "05", "08"]
+    },
+    "sanctsound_fk04": {
+      "provider_site": "FK04 Sombrero Reef",
+      "latitude": 24.62375,
+      "longitude": -81.10854,
+      "previous": { "latitude": 24.4561, "longitude": -81.7858 },
+      "deployments_checked": ["08", "10"]
+    }
+  },
+  "source": {
+    "name": "NOAA SanctSound deployment metadata (one JSON per deployment)",
+    "doi": "10.25921/saca-sp25",
+    "location": "gs://noaa-passive-bioacoustic/sanctsound/audio/<site>/<deployment>/metadata/",
+    "verified_at": "2026-12-16",
+    "note": "Every deployment of a site gives the same position to within 20 m. Where the digits differ (FK02), the most recent deployment is used."
+  }
+}
