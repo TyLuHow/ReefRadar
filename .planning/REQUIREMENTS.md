@@ -114,14 +114,14 @@
 
 ### Atlas & Navigation (ATLAS)
 
-- [x] **ATLAS-01**: One instrument workspace combines the Atlas, a persistent Inspector, and the Listening Bench; selecting an entity anywhere updates all three
+- [ ] **ATLAS-01**: One instrument workspace combines the Atlas, a persistent Inspector, and the Listening Bench; selecting an entity anywhere updates all three
 - [ ] **ATLAS-02**: The Atlas map shows all sites on one MapLibre engine with semantic zoom (world → project clusters with counts → individual sites with overlap offsets), region fly-to and reduced-motion support [CAP-53, CAP-54, CAP-59, CAP-62]
 - [ ] **ATLAS-03**: The Atlas can switch between geographic and sound-space layouts of the same sites, animating between them
 - [ ] **ATLAS-04**: Every map and list distinguishes acoustic-reference sites from location-only sites [CAP-57]
 - [ ] **ATLAS-05**: User can filter sites by status, restoration stage, country/cluster, dataset and evidence availability, with live counts, shared between map and list, synced to the URL [CAP-55, CAP-60, CAP-63]
 - [ ] **ATLAS-06**: A sortable, keyboard-navigable site table is a first-class view of the same data as the map [CAP-61, CAP-64, CAP-66 replacement]
 - [ ] **ATLAS-07**: The Inspector shows the selected cluster, site, clip, analysis or dataset with provenance, replacing popups [CAP-58]
-- [x] **ATLAS-08**: Navigation is reduced to Listen · Explore · Analyze · Methods with an accessible mobile menu (Escape, focus management, aria state) [CAP-01, CAP-02, CAP-03]
+- [ ] **ATLAS-08**: Navigation is reduced to Listen · Explore · Analyze · Methods with an accessible mobile menu (Escape, focus management, aria state) [CAP-01, CAP-02, CAP-03]
 - [ ] **ATLAS-09**: A command palette jumps to sites, clusters, clips, questions and methods topics
 
 ### Evidence & Provenance (EVID)
@@ -291,14 +291,14 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ANLZ-10 | Phase 10 | Pending |
 | ANLZ-11 | Phase 10 | Pending |
 | ANLZ-12 | Phase 9 | Pending |
-| ATLAS-01 | Phase 6 | Complete |
+| ATLAS-01 | Phase 6 | Gaps Found |
 | ATLAS-02 | Phase 6 | Pending |
 | ATLAS-03 | Phase 6 | Pending |
 | ATLAS-04 | Phase 6 | Pending |
 | ATLAS-05 | Phase 6 | Pending |
 | ATLAS-06 | Phase 6 | Pending |
 | ATLAS-07 | Phase 6 | Pending |
-| ATLAS-08 | Phase 6 | Complete |
+| ATLAS-08 | Phase 6 | Gaps Found |
 | ATLAS-09 | Phase 15 | Pending |
 | EVID-01 | Phase 13 | Pending |
 | EVID-02 | Phase 13 | Pending |

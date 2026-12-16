@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 
 Phase: 6 (Instrument Shell & Atlas) — EXECUTING
 Plan: 18 of 18 (all executed)
-Status: Phase verification pending
+Status: Phase verification found gaps (06-VERIFICATION.md): one blocking, the Cluster view list does not mark location-only sites; 15 review findings open (06-REVIEW.md)
 Last activity: 2026-12-16 — Completed quick task 261216-0x5: Seychelles pilot, the current model does not transfer
 
 Progress: [████████████████████] 20/20 plans ([██░░░░░░░░] 18%)
