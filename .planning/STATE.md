@@ -5,10 +5,10 @@ current_phase: 6
 current_phase_name: Instrument Shell & Atlas
 status: executing
 stopped_at: Phase 6 plans complete, phase verification pending
-last_updated: "2026-12-16T05:59:44.743Z"
+last_updated: "2026-12-16T06:38:21.132Z"
 last_activity: 2026-12-16
 last_activity_desc: 06-18 complete, owner chose keep-atlas
-state_head: 562598ece6cea7a0d9fbdec498173c0c83411b20
+state_head: 378b6f656d3b9652482431464c264a01d310a7ef
 progress:
   total_phases: 17
   completed_phases: 4
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 Phase: 6 (Instrument Shell & Atlas) — EXECUTING
 Plan: 18 of 18 (all executed)
 Status: Phase verification pending
-Last activity: 2026-12-16 — 06-18 complete: baselines enforced, owner chose keep-atlas
+Last activity: 2026-12-16 — Completed quick tasks 261216-0jw (SanctSound positions, contract v3) and 261216-00y (new data research)
 
 Progress: [████████████████████] 20/20 plans ([██░░░░░░░░] 18%)
 
@@ -243,6 +243,13 @@ None yet.
 - [Phase 11/12]: GPU vs CPU embedding throughput, Spot pricing and the Perch 2.0 Kaggle handle need re-verification before committing budget; calibration method at 5–10 real sites per class unresolved.
 - [Phase 14/16/17]: If the Data & ML track stalls (budget, credentials), Phase 14 cannot complete, which holds Phases 16 and 17.
 - [Ops]: AWS Lambda account concurrency limit is 10; Service Quotas request 4b8d23edbdcf43d9a9eee46fddc7b589IQUhYJr5 (to 1000) pending. Warm the inference container and run analyses serially until granted (see docs/deploy/DEPLOY-LOG.md).
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261216-0jw | Correct the four SanctSound site positions (contract v3, unpublished) | 2026-12-16 | 378b6f6 | [261216-0jw-correct-the-four-sanctsound-site-positio](./quick/261216-0jw-correct-the-four-sanctsound-site-positio/) |
+| 261216-00y | Research new reef acoustic and ecological datasets | 2026-12-16 | 378b6f6 | [261216-00y-research-new-reef-acoustic-and-ecologica](./quick/261216-00y-research-new-reef-acoustic-and-ecologica/) |
 
 ## Deferred Verification
 
