@@ -1,6 +1,6 @@
 # Phase 6 visual review
 
-Review of the `/explore` workspace (plan 06-18, ATLAS-01 and ATLAS-08). The workspace and its alternate-direction renderings are under screenshot regression; this page records what is being reviewed, where to look, how the baselines were produced, the checks that need a person, the open questions, and the owner's decision (left empty until the owner gives it).
+Review of the `/explore` workspace (plan 06-18, ATLAS-01 and ATLAS-08). The workspace and its alternate-direction renderings are under screenshot regression; this page records what is being reviewed, where to look, how the baselines were produced, the checks that need a person, the open questions, and the owner's decision (last section).
 
 ## What you are reviewing
 
@@ -8,7 +8,7 @@ Review of the `/explore` workspace (plan 06-18, ATLAS-01 and ATLAS-08). The work
 2. The same workspace in the Nocturne and Poster directions, at 1440 and 390 px.
 3. The design gate board (decision D-04): the Atlas default beside four structural alternatives, Sound-space First, Specimen Drawer, The Score and Investigation Docket. Atlas is the build target unless you pick an alternative.
 
-The decision asked of you is in the last section: keep Atlas, switch the structure to one of the four alternatives, or request changes. Whatever you choose, later UI gates keep showing two or three bold alternatives beside the default.
+The decision asked of you was to keep Atlas, switch the structure to one of the four alternatives, or request changes. The answer is in the last section. Whatever you choose, later UI gates keep showing two or three bold alternatives beside the default.
 
 ## Where to look
 
@@ -27,7 +27,7 @@ The map canvas is hidden in the screenshots, because MapLibre output is determin
 - Commit `7a229cc` holds those 56 files and nothing else. The 33 legacy Linux baselines in `visual.spec.ts-snapshots` are untouched; `legacy-baselines.test.ts` passes. No PNG recompression was done.
 - Storage: Git LFS, tracked by `.gitattributes` for both snapshot directories.
 - Push CI run 49722178393, on `2ecc2fa` before the dispatch: `web`, `e2e`, `python` and `citations` green; `visual` failed only on the 16 expected `composition-*` shots.
-- CI on the commits that add the fail-closed spec and the baseline-set guard: pending. It is recorded here only after the orchestrator pushes and the run completes.
+- Push CI run 49728496152, on `562598e` (the fail-closed spec, the baseline-set guard and this page): every job green. The `visual` job passed all three screenshot projects against the committed baselines.
 - The explore gate now fails closed: in CI, `explore-shots.spec.ts` throws when `PW_VISUAL` is not 1 (outside the update dispatch) or when any expected baseline is missing, instead of skipping. Locally it still skips.
 
 ## Manual checks
@@ -49,3 +49,18 @@ These cannot be asserted by a headless browser. Every result is pending until th
 - The `nuqs` URL-state library is pinned at 2.10.1 (the version approved at the package check in plan 06-01). The research also named 2.10.2; the plan is to upgrade only if the URL flush test starts to flake. Confirm that staying on 2.10.1 is fine.
 
 ## Owner decision
+
+**2026-12-15: `keep-atlas`.** The built Atlas workspace stays the Phase 6 layout, and Atlas stays the default direction. Nocturne and Poster remain available as token sets and are shown beside the default at later UI gates.
+
+- Before choosing, the owner was also given the workspace and the four alternatives with the live OpenStreetMap basemap drawn in, which the committed captures hide.
+- Manual checks: none reported. All rows in the table above remain pending.
+- Open questions: no answer given. All three stay open.
+
+### Follow-ups
+
+None of these changes the decision. They were found during the review and are not scheduled yet.
+
+- **Sheet over the map below 1024 px.** With a place open, the sheet covers much of the map, so on a phone only the top few sites of the South Sulawesi place are in view until the sheet is lowered.
+- **Basemap in Nocturne.** The raster basemap is the same light one in every direction, so in Nocturne it is a bright panel inside a dark page. `.planning/research/STACK.md` already suggests self-hosted tiles with bathymetry and a reef overlay; a dark style would belong with that work.
+- **Sound tray while the map loads.** Until the map has loaded, the tray scrolls but holds only a placeholder, so axe reports `scrollable-region-focusable`. The same commit passed and failed this check in different CI runs, depending on timing.
+- **`target-size` is skipped on the loaded fixtures page.** Once the marks are drawn, axe's `target-size` rule throws and is reported as incomplete, which the gate does not read. The separate target specs still measure control sizes. The "Place" facet heading in the filters cell is partly under the sticky footer and is only reported when the rule does run.

@@ -1,21 +1,20 @@
 ---
-gsd_state_version: 1.0
+gsd_state_version: "1.0"
 milestone: v2
-milestone_name: Reef Soundscape Research Instrument
 current_phase: 6
 current_phase_name: Instrument Shell & Atlas
 status: executing
-stopped_at: Phase 6 UI-SPEC approved
-last_updated: "2026-10-24T17:55:32.686Z"
-last_activity: 2026-10-24
-last_activity_desc: Phase 6 execution resumed (wave continue)
-state_head: 46c43b19c2733700bdbfe1962c5ccaf3a9ffc764
+stopped_at: Phase 6 plans complete, phase verification pending
+last_updated: "2026-12-16T05:59:44.743Z"
+last_activity: 2026-12-16
+last_activity_desc: 06-18 complete, owner chose keep-atlas
+state_head: 562598ece6cea7a0d9fbdec498173c0c83411b20
 progress:
   total_phases: 17
   completed_phases: 4
   total_plans: 107
-  completed_plans: 91
-  percent: 24
+  completed_plans: 107
+milestone_name: Reef Soundscape Research Instrument
 ---
 
 # Project State
@@ -30,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 ## Current Position
 
 Phase: 6 (Instrument Shell & Atlas) — EXECUTING
-Plan: 1 of 18
-Status: Executing Phase 6
-Last activity: 2026-10-24 — Phase 6 execution resumed (wave continue)
+Plan: 18 of 18 (all executed)
+Status: Phase verification pending
+Last activity: 2026-12-16 — 06-18 complete: baselines enforced, owner chose keep-atlas
 
 Progress: [████████████████████] 20/20 plans ([██░░░░░░░░] 18%)
 

@@ -1,0 +1,98 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": "v2",
+  "phases": [
+    {
+      "number": "1",
+      "name": "Truth & Reproducibility",
+      "status": "complete"
+    },
+    {
+      "number": "2",
+      "name": "Data Contract v1",
+      "status": "complete"
+    },
+    {
+      "number": "3",
+      "name": "Platform Upgrade & Stack Consolidation",
+      "status": "complete"
+    },
+    {
+      "number": "4",
+      "name": "Design System & Instrument Primitives",
+      "status": "in_progress"
+    },
+    {
+      "number": "5",
+      "name": "Preprocessing Parity & Grouped Evaluation",
+      "status": "complete"
+    },
+    {
+      "number": "6",
+      "name": "Instrument Shell & Atlas",
+      "status": "in_progress"
+    },
+    {
+      "number": "7",
+      "name": "Listening Bench",
+      "status": "pending"
+    },
+    {
+      "number": "8",
+      "name": "Guarded Upstream Ingestion",
+      "status": "pending"
+    },
+    {
+      "number": "9",
+      "name": "Analysis Results as Search",
+      "status": "pending"
+    },
+    {
+      "number": "10",
+      "name": "Guarded Public Upload",
+      "status": "pending"
+    },
+    {
+      "number": "11",
+      "name": "Batch Embedding & Contract Aggregates",
+      "status": "pending"
+    },
+    {
+      "number": "12",
+      "name": "Model Selection & Real-Data Retrain",
+      "status": "pending"
+    },
+    {
+      "number": "13",
+      "name": "Evidence Pages & Exports",
+      "status": "pending"
+    },
+    {
+      "number": "14",
+      "name": "Time as a First-Class Dimension",
+      "status": "pending"
+    },
+    {
+      "number": "15",
+      "name": "Front Door, Investigations & Command Palette",
+      "status": "pending"
+    },
+    {
+      "number": "16",
+      "name": "Responsive, Accessibility & Performance Hardening",
+      "status": "pending"
+    },
+    {
+      "number": "17",
+      "name": "Legacy Retirement & Final Verification",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 6 of 17 · executing"
+  },
+  "updated_at": "2026-12-16T05:59:44.766Z"
+}
