@@ -5,10 +5,10 @@ current_phase: 6
 current_phase_name: Instrument Shell & Atlas
 status: executing
 stopped_at: Phase 6 plans complete, phase verification pending
-last_updated: "2026-12-16T06:38:21.132Z"
+last_updated: "2026-12-16T10:06:01.102Z"
 last_activity: 2026-12-16
 last_activity_desc: 06-18 complete, owner chose keep-atlas
-state_head: 378b6f656d3b9652482431464c264a01d310a7ef
+state_head: 0efb3cd0894091cc4b6a1fa8494ed32e150b5c89
 progress:
   total_phases: 17
   completed_phases: 4
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 Phase: 6 (Instrument Shell & Atlas) — EXECUTING
 Plan: 18 of 18 (all executed)
 Status: Phase verification pending
-Last activity: 2026-12-16 — Completed quick tasks 261216-0jw (SanctSound positions, contract v3) and 261216-00y (new data research)
+Last activity: 2026-12-16 — Completed quick task 261216-0x5: Seychelles pilot, the current model does not transfer
 
 Progress: [████████████████████] 20/20 plans ([██░░░░░░░░] 18%)
 
@@ -250,6 +250,7 @@ None yet.
 |---|-------------|------|--------|-----------|
 | 261216-0jw | Correct the four SanctSound site positions (contract v3, unpublished) | 2026-12-16 | 378b6f6 | [261216-0jw-correct-the-four-sanctsound-site-positio](./quick/261216-0jw-correct-the-four-sanctsound-site-positio/) |
 | 261216-00y | Research new reef acoustic and ecological datasets | 2026-12-16 | 378b6f6 | [261216-00y-research-new-reef-acoustic-and-ecologica](./quick/261216-00y-research-new-reef-acoustic-and-ecologica/) |
+| 261216-0x5 | Seychelles held-out pilot of the current model (no evidence it transfers) | 2026-12-16 | 0efb3cd | [261216-0x5-seychelles-held-out-pilot-of-the-current](./quick/261216-0x5-seychelles-held-out-pilot-of-the-current/) |
 
 ## Deferred Verification
 

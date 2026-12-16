@@ -1,0 +1,105 @@
+{
+  "dataset": "10.5281/zenodo.18631770",
+  "model_version": "interim-real-only-2026.10.1",
+  "preprocessing_spec_version": "preproc-2026.10.1-reef-audio",
+  "recordings": 576,
+  "windows": 6912,
+  "primary": {
+    "recordings": 384,
+    "balanced_accuracy": 0.4947916666666667,
+    "ci_low": 0.4895833333333333,
+    "ci_high": 0.5026041666666666,
+    "verdict": "no evidence it transfers",
+    "recall": {
+      "healthy": 0.984375,
+      "degraded": 0.005208333333333333
+    }
+  },
+  "predictions": {
+    "healthy": {
+      "healthy": 189,
+      "degraded": 3
+    },
+    "degraded": {
+      "healthy": 191,
+      "degraded": 1
+    },
+    "outplant": {
+      "healthy": 192
+    }
+  },
+  "mean_probabilities": {
+    "healthy": {
+      "degraded": 0.30571211264001535,
+      "healthy": 0.5502427184083999,
+      "restored_early": 0.1440451689515849
+    },
+    "degraded": {
+      "degraded": 0.3056187224076185,
+      "healthy": 0.6377650053469138,
+      "restored_early": 0.056616272245467725
+    },
+    "outplant": {
+      "degraded": 0.2790626896444867,
+      "healthy": 0.6688897468263116,
+      "restored_early": 0.05204756352920168
+    }
+  },
+  "auc_healthy_vs_degraded": 0.2874891493055556,
+  "by_hour": {
+    "06": 0.4895833333333333,
+    "12": 0.5104166666666666,
+    "18": 0.4791666666666667,
+    "24": 0.5
+  },
+  "by_recorder": {
+    "one": 0.49479166666666663,
+    "two": 0.4947916666666667
+  },
+  "outside_training_share": {
+    "healthy": 1.0,
+    "degraded": 1.0,
+    "outplant": 1.0
+  },
+  "nearest_site": {
+    "healthy": {
+      "irma_western_dry_rocks": 139,
+      "mex_H2": 37,
+      "ind_H3": 11,
+      "borabora_tourist": 3,
+      "ind_N1": 2
+    },
+    "degraded": {
+      "irma_western_dry_rocks": 167,
+      "mex_H2": 24,
+      "ind_H3": 1
+    },
+    "outplant": {
+      "irma_western_dry_rocks": 138,
+      "mex_H2": 45,
+      "ind_H3": 9
+    }
+  },
+  "embeddings_within_dataset": {
+    "method": "nearest centroid, one moon phase held out",
+    "folds": [
+      {
+        "held_out_phase": "new_moon",
+        "balanced_accuracy": 0.9895833333333333
+      },
+      {
+        "held_out_phase": "first_quarter",
+        "balanced_accuracy": 1.0
+      },
+      {
+        "held_out_phase": "full_moon",
+        "balanced_accuracy": 0.5
+      },
+      {
+        "held_out_phase": "last_quarter",
+        "balanced_accuracy": 0.9791666666666667
+      }
+    ],
+    "mean_balanced_accuracy": 0.8671875
+  }
+}

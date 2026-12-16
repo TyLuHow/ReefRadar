@@ -7,7 +7,7 @@
 ## The short version
 
 1. **Use three open audio sources first:** Moorea (10 reefs), Cousin Island in Seychelles (3 reefs) and NOAA SanctSound (the four Florida Keys sites the app shows without sound).
-2. **The label problem gets better, not solved.** Only Seychelles comes with the same kind of label the classifier uses, and it is one location. Moorea can be labelled from published coral cover, but only with a written rule.
+2. **The label problem gets better, not solved.** Only Seychelles comes with healthy and degraded labels like the classifier's, and it is one location. Its restored reef matches no model class. Moorea can be labelled from published coral cover, but only with a written rule.
 3. **MARRS has no newer data.** Its paper has been accepted by the Journal of Applied Ecology, according to the authors' code deposit of 2026-12-06 (10.5281/zenodo.24897795).
 4. **Large archives can be sampled.** The contents of a 40 GB Moorea zip (10,782 one-minute clips) were listed by reading 1.8 MB, and single clips can be read the same way. One clip is about 3.7 MB compressed.
 
@@ -26,11 +26,12 @@
 ### 2. Cousin Island, Seychelles: healthy, degraded and restored. Confirmed
 
 - **What:** 10.5281/zenodo.18631770 (2026-02-13), 3.1 GB. 576 one-minute clips, 48 kHz, 16-bit, HydroMoth, 13 November to 11 December 2023. Four times of day across four moon phases, balanced across the three reefs.
-- **Labels:** assigned by the authors, from data before the 1998 and 2016 bleaching events and monitoring since.
+- **Labels:** assigned by the authors, from data before the 1998 and 2016 bleaching events and monitoring since. Coral cover in 2023: healthy 33%, outplant 12%, degraded 3%.
+- **The restored reef does not match the model's `restored_early` class.** That class means under 3 months since installation. This reef has been replanted continuously since 2012.
 - **Paper:** 10.1371/journal.pone.0347307 (2026-05-27). Manual fish-sound counts grouped the restored reef with the healthy one. Machine-learning features grouped it with the degraded one. That disagreement is worth showing.
 - **Licence:** CC BY 4.0.
 - **Catch:** the paper puts the reefs about 50 m apart and calls itself a single-site study. Count it as **one** independent location. Two authors also work on MARRS.
-- **Adds:** a held-out test from another ocean region with nearly the app's own classes.
+- **Adds:** a held-out test of healthy against degraded from another ocean region.
 
 ### 3. NOAA SanctSound, Florida Keys: sound for four silent sites. Confirmed
 
@@ -88,7 +89,7 @@ No open reef audio was found for the Philippines, Belize or the Red Sea, or for 
 
 ## Suggested order
 
-1. **Pilot on Seychelles.** Small, clearly licensed and labelled. Run it through the existing preprocessing and test the current model on it as a held-out location.
+1. **Pilot on Seychelles. Done 2026-12-16** (quick task 261216-0x5): the current model scored 0.495 balanced accuracy, no better than one constant answer, and called 572 of 576 recordings healthy. Keep this set for testing.
 2. **Sample Moorea.** For example, 200 clips from each of ten reefs, spread across day and night: about 7.5 GB of transfer. Write the coral-cover rule **before** looking at model results.
 3. **Sample SanctSound** for playable clips and time of day at the four Keys sites.
 4. **Ask** for the Virgin Islands and 2015 Moorea recordings.
