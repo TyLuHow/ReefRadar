@@ -6,7 +6,8 @@ import { useEffect, useRef } from 'react';
 import type { ContractSite } from '@/features/contract';
 import { Button } from '@/features/ui';
 import { CompareDialog } from './CompareDialog';
-import { compareRemovedAnnouncement, compareSlot } from './compare';
+import { MAX_COMPARE, compareRemovedAnnouncement, compareSlot } from './compare';
+import { recordedSiteIds } from './recordings';
 import { useExploreStore } from './store';
 import { exploreParsers, useExploreActions } from './url-state';
 
@@ -48,8 +49,10 @@ export function CompareChips({ sites }: CompareChipsProps) {
     next?.focus();
   }, [cmp.length]);
 
-  if (cmp.length === 0) return null;
-  const members = cmp.slice(0, 3);
+  // The URL is cleaned once the contract has loaded. Until then, or if it never loads, show only ids with a recording.
+  const recorded = recordedSiteIds();
+  const members = [...new Set(cmp)].filter((id) => recorded.has(id)).slice(0, MAX_COMPARE);
+  if (members.length === 0) return null;
 
   return (
     <>

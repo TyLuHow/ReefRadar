@@ -462,14 +462,20 @@ export function sanitizeExploreState(state: ExploreState, ctx: SanitizeContext):
   // Compare: only sites with a recording, no duplicates, at most MAX_COMPARE, insertion order kept.
   const seen = new Set<string>();
   const cmp: string[] = [];
+  const unrecorded: string[] = [];
   for (const id of state.cmp) {
     if (seen.has(id)) continue;
     seen.add(id);
     if (!siteIds.has(id) || !ctx.recorded.has(id)) {
-      notices.push(`Removed ${echoValue(id)} from compare: no recording.`);
+      unrecorded.push(id);
       continue;
     }
     if (cmp.length < MAX_COMPARE) cmp.push(id);
+  }
+  // One notice however many ids a link carries: each notice is drawn and announced.
+  if (unrecorded.length > 0) {
+    const more = unrecorded.length > 1 ? ` and ${unrecorded.length - 1} more` : '';
+    notices.push(`Removed ${echoValue(unrecorded[0]!)}${more} from compare: no recording.`);
   }
   next.cmp = cmp;
 

@@ -20,6 +20,13 @@ export const SITE_FLY_ZOOM = 7;
 export const CLUSTER_FIT_MAX_ZOOM = 15;
 /** Padding (px) of every fit. */
 export const FIT_PADDING = 48;
+/** Extra room (px) at the bottom of a fit: on a narrow map the offset note is two lines (50 px) and must not cover a mark. */
+export const OFFSET_NOTE_ROOM = 24;
+
+/** The padding of a fit. `inset` is what else covers the bottom of the map (the Inspector sheet). */
+export function fitPadding(pad: number = FIT_PADDING, inset = 0): { top: number; left: number; right: number; bottom: number } {
+  return { top: pad, left: pad, right: pad, bottom: pad + OFFSET_NOTE_ROOM + inset };
+}
 
 /** Minimum centre spacing (px) of marks after offsets: site marks on fine and coarse pointers, and hexagons. */
 export const MARK_SPACING = { fine: 24, coarse: 32, hexagon: 48 } as const;

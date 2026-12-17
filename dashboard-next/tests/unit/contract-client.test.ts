@@ -22,7 +22,7 @@ import {
 } from '@/features/contract/errors';
 import { useLegacySitesResponse } from '@/features/contract/legacy';
 import { useContract, useReferenceSites } from '@/features/contract/hooks';
-import type { ContractManifest } from '@/features/contract/schema';
+import { ContractManifest as ManifestSchema, type ContractManifest } from '@/features/contract/schema';
 import { REPO_ROOT, installContractFetch, resetContractStore, setContractPin, type ContractFetchHandle } from './support/contract-fetch';
 import { FIXTURE_CONTRACT_VERSION, FIXTURE_MANIFEST_PATH } from '../shared/contract-fixture-version';
 
@@ -222,6 +222,13 @@ describe('loadEmbeddings (06-10)', () => {
     const error = await loadEmbeddings(await manifestWith({ dim: manifest.artifacts.embeddings.dim - 1 })).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(ContractIntegrityError);
     expect((error as Error).message).toBe('The embeddings size does not match the manifest.');
+  });
+
+  it('a manifest that declares another number format is refused by the schema', async () => {
+    const manifest = await loadV1();
+    const changed = { ...manifest, artifacts: { ...manifest.artifacts, embeddings: { ...manifest.artifacts.embeddings, dtype: 'float64-le' } } };
+    expect(ManifestSchema.safeParse(manifest).success).toBe(true);
+    expect(ManifestSchema.safeParse(changed).success).toBe(false);
   });
 
   it('an absent embeddings entry is a not-found error and requests nothing', async () => {

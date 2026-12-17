@@ -4,11 +4,12 @@ import { useEffect } from 'react';
 import type { ContractSite } from '@/features/contract';
 import { CompareDeck, type CompareSlot } from '@/features/instrument';
 import { Button, Dialog } from '@/features/ui';
+import { excerptCitationId } from '@/lib/audio-manifest';
 import { compareRemovedAnnouncement } from './compare';
 import { useExploreStore } from './store';
 import { useCompareClips } from './useCompareClips';
 import { useExploreActions } from './url-state';
-import { compareButtonLabel } from './workspace-copy';
+import { benchAttribution, compareButtonLabel } from './workspace-copy';
 
 /**
  * The compare dialog (06-12, UI-SPEC "Bench", Compare set): the Phase 4 CompareDeck over the compare set's
@@ -35,17 +36,23 @@ function CompareBody({ ids, sites }: { ids: readonly string[]; sites: readonly C
   const announce = useExploreStore((state) => state.announce);
 
   return (
-    <CompareDeck
-      rows={rows}
-      clips={clips}
-      onRetry={() => window.location.reload()}
-      onRemove={(slot) => {
-        const id = ids[SLOT_INDEX[slot]];
-        if (id === undefined) return;
-        toggleCompare(id);
-        announce(compareRemovedAnnouncement(id));
-      }}
-    />
+    <div className="flex flex-col gap-4">
+      <CompareDeck
+        rows={rows}
+        clips={clips}
+        onRetry={() => window.location.reload()}
+        onRemove={(slot) => {
+          const id = ids[SLOT_INDEX[slot]];
+          if (id === undefined) return;
+          toggleCompare(id);
+          announce(compareRemovedAnnouncement(id));
+        }}
+      />
+      {/* The Bench's own line is behind this modal (and absent while the Bench is collapsed): say it here too. */}
+      <p data-testid="compare-attribution" className="text-small text-muted wrap-anywhere">
+        {benchAttribution(excerptCitationId())}
+      </p>
+    </div>
   );
 }
 

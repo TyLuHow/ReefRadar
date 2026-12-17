@@ -7,6 +7,9 @@ import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContractSite } from '@/features/contract';
 import { deriveClusters } from '@/features/explore/derive';
+import { CompareChips } from '@/features/explore/CompareChips';
+import { MAX_COMPARE } from '@/features/explore/compare';
+import { recordedSiteIds } from '@/features/explore/recordings';
 import { InspectorPanel } from '@/features/explore/InspectorPanel';
 import { InspectorSheet } from '@/features/explore/InspectorSheet';
 import { useExploreStore } from '@/features/explore/store';
@@ -149,5 +152,22 @@ describe('no false counts, and repeated announcements', () => {
     const first = useExploreStore.getState().announceSeq;
     announce('Link copied.');
     expect(useExploreStore.getState()).toMatchObject({ announcement: 'Link copied.', announceSeq: first + 1 });
+  });
+});
+
+describe('CompareChips: the URL before the contract has loaded', () => {
+  it('shows only ids that have a recording, once each, up to the maximum', () => {
+    const recorded = [...recordedSiteIds()].sort();
+    const wanted = recorded.slice(0, MAX_COMPARE);
+    const cmp = ['free text from a link', wanted[0]!, ...wanted, recorded[MAX_COMPARE]!];
+    show(createElement(CompareChips, { sites: [] }), `?cmp=${cmp.map(encodeURIComponent).join(',')}`);
+    const chips = within(screen.getByRole('list', { name: 'Recordings to compare' })).getAllByRole('listitem');
+    expect(chips.map((chip) => chip.textContent)).toEqual(wanted.map((id, index) => `${'ABC'[index]} · ${id}`));
+    expect(screen.queryByText(/free text/)).toBeNull();
+  });
+
+  it('shows nothing when no id has a recording', () => {
+    show(createElement(CompareChips, { sites: [] }), '?cmp=nope,neither');
+    expect(screen.queryByRole('list')).toBeNull();
   });
 });

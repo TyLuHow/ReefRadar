@@ -301,6 +301,8 @@ interface SoundGeometry {
   /** The plot area's width (px): a selected mark near its right edge puts its id label on the left. */
   width: number;
   tray: Map<string, { x: number; y: number }>;
+  /** The top and bottom of the tray's visible part, so a mark whose row is scrolled out of it is not drawn over the page. */
+  trayView: { top: number; bottom: number } | null;
 }
 
 /** Classes that give a mark its glide, only while the layer carries `data-morphing`; the layer ignores pointer input then. */
@@ -377,7 +379,7 @@ export function MarkLayer({
   // The lens the marks are positioned for. It changes in the morph effect below, after the new lens has rendered,
   // so marks that mount for a morph start at the old lens's positions and glide.
   const positionLens = useRef<Lens>(lens);
-  const soundGeometry = useRef<SoundGeometry>({ fit: null, origin: { x: 0, y: 0 }, width: 0, tray: new Map() });
+  const soundGeometry = useRef<SoundGeometry>({ fit: null, origin: { x: 0, y: 0 }, width: 0, tray: new Map(), trayView: null });
   // True from the render that sees a new lens until the glide has run: hexagons and the marks of both lenses stay mounted.
   const [morphing, setMorphing] = useState(false);
   const [seenLens, setSeenLens] = useState<Lens>(lens);
@@ -548,7 +550,7 @@ export function MarkLayer({
     const stage = layer?.closest('[data-atlas-stage]');
     const plot = stage?.querySelector<HTMLElement>('[data-plot-area]');
     if (layer == null || stage == null || plot == null) {
-      soundGeometry.current = { fit: null, origin: { x: 0, y: 0 }, width: 0, tray: new Map() };
+      soundGeometry.current = { fit: null, origin: { x: 0, y: 0 }, width: 0, tray: new Map(), trayView: null };
       return;
     }
     const layerRect = layer.getBoundingClientRect();
@@ -558,11 +560,13 @@ export function MarkLayer({
       const rect = cell.getBoundingClientRect();
       tray.set(cell.dataset.trayMark ?? '', { x: rect.left + rect.width / 2 - layerRect.left, y: rect.top + rect.height / 2 - layerRect.top });
     }
+    const trayRect = stage.querySelector('[data-tray]')?.getBoundingClientRect();
     soundGeometry.current = {
       fit: fitProjection(domainSites, { width: plotRect.width, height: plotRect.height }),
       origin: { x: plotRect.left - layerRect.left, y: plotRect.top - layerRect.top },
       width: plotRect.width,
       tray,
+      trayView: trayRect === undefined ? null : { top: trayRect.top - layerRect.top, bottom: trayRect.bottom - layerRect.top },
     };
   }, [domainSites]);
 
@@ -574,6 +578,12 @@ export function MarkLayer({
       const { anchorX, anchorY, x, y, displaced } = positionOf(entry);
       // The button's centre is the mark's drawn position.
       element.style.transform = `translate3d(${x - entry.half}px, ${y - entry.half}px, 0)`;
+      // A tray mark floats over the tray, so the tray's own overflow does not cut it: cut it here, once it has landed.
+      const view = entry.floating && entry.kind === 'site' && positionLens.current === 'sound' ? soundGeometry.current.trayView : null;
+      const gliding = layerRef.current?.hasAttribute('data-morphing') === true;
+      const above = view === null || gliding ? 0 : Math.max(0, view.top - (y - entry.half));
+      const below = view === null || gliding ? 0 : Math.max(0, y + entry.half - view.bottom);
+      element.style.clipPath = above > 0 || below > 0 ? `inset(${above}px 0 ${below}px 0)` : '';
       if (entry.kind === 'site' && positionLens.current === 'sound') {
         const { origin, width } = soundGeometry.current;
         element.dataset.labelSide = x > origin.x + width - LABEL_ROOM_PX ? 'left' : 'right';
@@ -651,6 +661,7 @@ export function MarkLayer({
     const settle = () => {
       layer.removeAttribute('data-morphing');
       setMorphing(false);
+      recomputeRef.current();
     };
     const fadeHexagons = () => setHexShown(lens === 'place');
     if (duration === 0) {

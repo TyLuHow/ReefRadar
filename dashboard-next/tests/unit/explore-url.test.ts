@@ -424,6 +424,13 @@ describe('sanitizeExploreState', () => {
     expect(result.notices).toEqual([`Removed ${UNRECORDED_ID} from compare: no recording.`]);
   });
 
+  it('gives one notice however many cmp ids a link carries without a recording', () => {
+    const bad = Array.from({ length: 50 }, (_, index) => `nope-${index}`);
+    const result = sanitizeExploreState({ ...stateOf(''), cmp: [...bad, RECORDED_IDS[0]!] }, context());
+    expect(result.patch?.cmp).toEqual([RECORDED_IDS[0]!]);
+    expect(result.notices).toEqual(['Removed nope-0 and 49 more from compare: no recording.']);
+  });
+
   it('keeps cmp in insertion order (the order assigns the slots A, B and C)', () => {
     const ids = RECORDED_IDS.slice(0, 2).reverse();
     const result = sanitizeExploreState({ ...stateOf(''), cmp: ids }, context());

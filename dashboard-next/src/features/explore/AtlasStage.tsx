@@ -11,7 +11,7 @@ import { EmptyState, findSurfaceRoot } from '@/features/ui';
 import { useLens } from './AtlasHeader';
 import { OFFSET_CAPTION, PLACE_ANNOUNCEMENT, TILES_FAILED, projectionFacts, soundAnnouncement } from './atlas-copy';
 import { deriveClusters } from './derive';
-import { CLUSTER_FIT_MAX_ZOOM, CLUSTER_MAX_ZOOM, FIT_PADDING, SITE_FLY_ZOOM, parseDurationMs } from './geometry';
+import { CLUSTER_FIT_MAX_ZOOM, CLUSTER_MAX_ZOOM, FIT_PADDING, SITE_FLY_ZOOM, fitPadding, parseDurationMs } from './geometry';
 import { MarkLayer, morphMs, type MarkHost } from './MarkLayer';
 import { SoundPlot, SoundPlotBoundary } from './SoundPlot';
 import { useExploreStore, type SequencedCameraRequest } from './store';
@@ -55,7 +55,7 @@ export interface AtlasStageProps {
 
 type InitialView =
   | { longitude: number; latitude: number; zoom: number }
-  | { bounds: [[number, number], [number, number]]; fitBoundsOptions: { padding: number; maxZoom: number } };
+  | { bounds: [[number, number], [number, number]]; fitBoundsOptions: { padding: ReturnType<typeof fitPadding>; maxZoom: number } };
 
 function boundsOf(sites: readonly ContractSite[]): [[number, number], [number, number]] {
   const lngs = sites.map((site) => site.longitude);
@@ -73,7 +73,7 @@ function initialViewOf(sites: readonly ContractSite[], camera: Camera | null, se
   // One site has no extent to fit: without this the map would open at its maximum zoom (UI-SPEC "One site matches").
   const [only] = sites;
   if (sites.length === 1 && only !== undefined) return { longitude: only.longitude, latitude: only.latitude, zoom: SITE_FLY_ZOOM };
-  return { bounds: boundsOf(sites), fitBoundsOptions: { padding: FIT_PADDING, maxZoom: CLUSTER_FIT_MAX_ZOOM } };
+  return { bounds: boundsOf(sites), fitBoundsOptions: { padding: fitPadding(), maxZoom: CLUSTER_FIT_MAX_ZOOM } };
 }
 
 /**
@@ -151,10 +151,9 @@ function applyCameraRequest(map: MapLibreMap, request: SequencedCameraRequest): 
   const duration = flyMs(map);
   const inset = sheetInsetPx(map);
   if (request.kind === 'fit-bounds') {
-    const pad = request.padding ?? FIT_PADDING;
     // fitBounds with duration 0 is an instant fit.
     map.fitBounds(request.bounds, {
-      padding: inset === 0 ? pad : { top: pad, left: pad, right: pad, bottom: pad + inset },
+      padding: fitPadding(request.padding, inset),
       maxZoom: request.maxZoom ?? MAX_ZOOM,
       duration,
     });
@@ -299,7 +298,7 @@ export function AtlasStage({
       try {
         const [only] = sites;
         if (sites.length === 1 && only !== undefined) map.jumpTo({ center: [only.longitude, only.latitude], zoom: SITE_FLY_ZOOM });
-        else map.fitBounds(boundsOf(sites), { padding: FIT_PADDING, maxZoom: CLUSTER_FIT_MAX_ZOOM, duration: 0 });
+        else map.fitBounds(boundsOf(sites), { padding: fitPadding(), maxZoom: CLUSTER_FIT_MAX_ZOOM, duration: 0 });
       } finally {
         applyingUrl.current = false;
       }

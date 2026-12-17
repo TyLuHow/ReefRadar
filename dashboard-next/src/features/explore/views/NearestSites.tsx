@@ -136,7 +136,7 @@ export function NearestSites({ site }: NearestSitesProps) {
                 pendingFocusRank = rank;
                 selectSite(siteId);
               }}
-              className="focus-ring-inset flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-control px-2 py-1 text-start hover:bg-panel-hover"
+              className="focus-visible:focus-ring-inset flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-control px-2 py-1 text-start hover:bg-panel-hover"
             >
               <span className="font-data w-4 shrink-0 text-body">{rank}</span>
               <StatusMark status={neighbour!.status} size={16} />
