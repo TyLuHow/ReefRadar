@@ -5,10 +5,10 @@ current_phase: 6
 current_phase_name: Instrument Shell & Atlas
 status: executing
 stopped_at: "Paused in quick task 261216-a7o: 11 of 45 sites fetched, 3 embedded, nothing fitted; rerun fetch and embed"
-last_updated: "2026-12-17T06:25:32.571Z"
+last_updated: "2026-12-17T07:45:38.443Z"
 last_activity: 2026-12-16
 last_activity_desc: 06-18 complete, owner chose keep-atlas
-state_head: 43b0defd70be4679a3d606fbace97a9ba910b64d
+state_head: d0c9c828e58dc9a75c677004b14dac4db406d895
 progress:
   total_phases: 17
   completed_phases: 4
@@ -253,6 +253,7 @@ None yet.
 | 261216-0x5 | Seychelles held-out pilot of the current model (no evidence it transfers) | 2026-12-16 | 0efb3cd | [261216-0x5-seychelles-held-out-pilot-of-the-current](./quick/261216-0x5-seychelles-held-out-pilot-of-the-current/) |
 | 261216-r61 | Close the Phase 6 gap and the review findings | 2026-12-16 | 5ee1f42 | [261216-r61-close-phase-6-verification-gap-and-revie](./quick/261216-r61-close-phase-6-verification-gap-and-revie/) |
 | 5 | Sound tray no longer scrolls while loading; the axe check waits for the maps | 2026-12-17 | 43b0def | — |
+| 6 | Phase 6 security, coverage and design reviews; fixes for what they found | 2026-12-17 | d0c9c82 | — |
 
 ## Deferred Verification
 

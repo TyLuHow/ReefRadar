@@ -2,9 +2,9 @@
 phase: 6
 slug: instrument-shell-atlas
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-10-18
 ---
 
@@ -41,22 +41,22 @@ Task IDs are filled by the planner; the requirement → test map below is the co
 
 | Requirement | Behavior | Test Type | Automated Command | File Exists | Status |
 |-------------|----------|-----------|-------------------|-------------|--------|
-| ATLAS-01 | Select from map/table/nearest list updates ring, Inspector, Bench together; focus never moves; live region text | e2e | `npx playwright test --project=e2e tests/e2e/explore.spec.ts -g "selection sync"`; `explore-keyboard.spec.ts` | ❌ W0 | ⬜ pending |
-| ATLAS-02 | Hexagons below zoom 6, sites above; fly-to; deterministic offsets incl. hexagon collisions, leader lines | unit + e2e | `npx vitest run tests/unit/explore-offsets.test.ts`; `explore.spec.ts -g "semantic zoom"` | ❌ W0 | ⬜ pending |
-| ATLAS-02 | Reduced motion: tokens 0 ms, `jumpTo` instead of `easeTo` | e2e | `reduced-motion.spec.ts` (extended) | extend | ⬜ pending |
-| ATLAS-03 | Lens morph; ring persists; tray count = sites with `projection === null`; method line = contract values | e2e + unit | `explore.spec.ts -g "lens"`; `explore-copy.test.ts` | ❌ W0 | ⬜ pending |
-| ATLAS-04 | Dashed encoding + "Location only" word in map, table, legend, tray; computed counts | unit + e2e | `explore-filters.test.ts`; `explore.spec.ts` | ❌ W0 | ⬜ pending |
-| ATLAS-05 | Facet counts ignore own facet; Include/Exclude; zero rows disabled; equals brute force; shared by map and table | unit + e2e | `npx vitest run tests/unit/explore-filters.test.ts`; `explore.spec.ts -g "filters"` | ❌ W0 | ⬜ pending |
-| ATLAS-06 | Table sort in URL; one tab stop; arrows/Home/End/Enter | e2e + unit | `explore-keyboard.spec.ts`; `data-table.test.tsx` (extended) | extend + W0 | ⬜ pending |
-| ATLAS-07 | Inspector provenance (label, assigner, DOI, licence); nearest list rank-only = numpy reference for 48 sites, excludes self, no `%` | unit | `npx vitest run tests/unit/explore-nearest.test.ts` | ❌ W0 | ⬜ pending |
-| ATLAS-07 | Embeddings loader rejects wrong sha256 / size / dtype | unit | `npx vitest run tests/unit/contract-client.test.ts` (extend) | extend | ⬜ pending |
-| ATLAS-08 | Four destinations; 390 px Menu `aria-expanded`, focus trapped, Escape closes + restores focus | e2e + unit | `explore-nav.spec.ts`; `conditional-shell.test.tsx` (extend) | ❌ W0 / extend | ⬜ pending |
-| PERSIST-01 | Parsers round-trip; defaults omitted; push vs replace per key; invalid dropped; camera rounding | unit | `npx vitest run tests/unit/explore-url.test.ts` | ❌ W0 | ⬜ pending |
-| PERSIST-01 | Copied URL in fresh context restores view/lens/filters/selection/cmp/zoom; Back undoes selection not pan | e2e | `explore-url.spec.ts` | ❌ W0 | ⬜ pending |
-| Integrity / tokens / fence | No typed counts or banned claims; no raw hex/font/radius in explore; no `@/components` imports | unit/CI | `copy-claims.test.ts`, `explore-copy.test.ts`, `semantic-tokens.test.ts` (+dirs), fence scripts | extend + W0 | ⬜ pending |
-| A11y / targets | axe zero serious/critical across 7 states at 1440 and 390; ≥44 px except E-1 marks | e2e | `explore-a11y.spec.ts`; `explore-targets.spec.ts` | ❌ W0 | ⬜ pending |
-| Legacy | `/sites`, `/dashboard/map` load; 33 legacy baselines unchanged | unit + e2e | `legacy-baselines.test.ts`; `legacy-isolation.spec.ts` (+`/explore`) | extend | ⬜ pending |
-| Visual (SC 5) | 1440/1024/768/390: place+selected, sound, table, cluster, empty | visual | `PW_VISUAL=1 npx playwright test --project=explore-shots` (Docker/CI) | ❌ W0 + dispatch | ⬜ pending |
+| ATLAS-01 | Select from map/table/nearest list updates ring, Inspector, Bench together; focus never moves; live region text | e2e | `npx playwright test --project=e2e tests/e2e/explore.spec.ts -g "selection sync"`; `explore-keyboard.spec.ts` | yes | ✅ green |
+| ATLAS-02 | Hexagons below zoom 6, sites above; fly-to; deterministic offsets incl. hexagon collisions, leader lines | unit + e2e | `npx vitest run tests/unit/explore-offsets.test.ts`; `explore.spec.ts -g "semantic zoom"` | yes | ✅ green |
+| ATLAS-02 | Reduced motion: tokens 0 ms, `jumpTo` instead of `easeTo` | e2e | `reduced-motion.spec.ts` (extended) | yes | ✅ green |
+| ATLAS-03 | Lens morph; ring persists; tray count = sites with `projection === null`; method line = contract values | e2e + unit | `explore.spec.ts -g "lens"`; `explore-copy.test.ts` | yes | ✅ green |
+| ATLAS-04 | Dashed encoding + "Location only" word in map, table, legend, tray; computed counts | unit + e2e | `explore-filters.test.ts`; `explore.spec.ts` | yes | ✅ green |
+| ATLAS-05 | Facet counts ignore own facet; Include/Exclude; zero rows disabled; equals brute force; shared by map and table | unit + e2e | `npx vitest run tests/unit/explore-filters.test.ts`; `explore.spec.ts -g "filters"` | yes | ✅ green |
+| ATLAS-06 | Table sort in URL; one tab stop; arrows/Home/End/Enter | e2e + unit | `explore-keyboard.spec.ts`; `data-table.test.tsx` (extended) | yes | ✅ green |
+| ATLAS-07 | Inspector provenance (label, assigner, DOI, licence); nearest list rank-only = numpy reference for 48 sites, excludes self, no `%` | unit | `npx vitest run tests/unit/explore-nearest.test.ts` | yes | ✅ green |
+| ATLAS-07 | Embeddings loader rejects wrong sha256 / size / dtype | unit | `npx vitest run tests/unit/contract-client.test.ts` (extend) | yes | ✅ green |
+| ATLAS-08 | Four destinations; 390 px Menu `aria-expanded`, focus trapped, Escape closes + restores focus | e2e + unit | `explore-nav.spec.ts`; `conditional-shell.test.tsx` (extend) | yes | ✅ green |
+| PERSIST-01 | Parsers round-trip; defaults omitted; push vs replace per key; invalid dropped; camera rounding | unit | `npx vitest run tests/unit/explore-url.test.ts` | yes | ✅ green |
+| PERSIST-01 | Copied URL in fresh context restores view/lens/filters/selection/cmp/zoom; Back undoes selection not pan | e2e | `explore-url.spec.ts` | yes | ✅ green |
+| Integrity / tokens / fence | No typed counts or banned claims; no raw hex/font/radius in explore; no `@/components` imports | unit/CI | `copy-claims.test.ts`, `explore-copy.test.ts`, `semantic-tokens.test.ts` (+dirs), fence scripts | yes | ✅ green |
+| A11y / targets | axe zero serious/critical across 7 states at 1440 and 390; ≥44 px except E-1 marks | e2e | `explore-a11y.spec.ts`; `explore-targets.spec.ts` | yes | ✅ green |
+| Legacy | `/sites`, `/dashboard/map` load; 33 legacy baselines unchanged | unit + e2e | `legacy-baselines.test.ts`; `legacy-isolation.spec.ts` (+`/explore`) | yes | ✅ green |
+| Visual (SC 5) | 1440/1024/768/390: place+selected, sound, table, cluster, empty | visual | `PW_VISUAL=1 npx playwright test --project=explore-shots` (Docker/CI) | yes | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -89,14 +89,14 @@ Note: `tests/unit/explore-baselines.test.ts` lands in 06-18 after the dispatch, 
 
 ## Wave 0 Requirements
 
-- [ ] Unit gates: `tests/unit/explore-url.test.ts`, `explore-filters.test.ts`, `explore-nearest.test.ts`, `explore-offsets.test.ts`, `explore-copy.test.ts`, `explore-cone-nav.test.ts`, `explore-geometry.test.ts`
-- [ ] `tests/fixtures/nearest-reference.json` — numpy-generated top-5 for all 48 sites, generating snippet committed beside it
-- [ ] e2e specs: `explore.spec.ts`, `explore-url.spec.ts`, `explore-keyboard.spec.ts`, `explore-a11y.spec.ts`, `explore-nav.spec.ts`, `explore-targets.spec.ts`; extend `reduced-motion.spec.ts`, `legacy-isolation.spec.ts`
-- [ ] `tests/e2e/support/` OSM tile stub + `openExplore(page, query)` helper
-- [ ] Spike: overlay portal wheel/drag/click behaviour (A1) and `ViewTransition` over canvas (A3) before the mark layer
-- [ ] `playwright.config.ts` `explore-shots` project + `tests/unit/explore-baselines.test.ts`
-- [ ] `SCAN_DIRS` gains `src/features/explore`, `src/app/explore`; token tests gain the new duration and layout tokens
-- [ ] `npm install --save-exact nuqs@2.10.1` after `checkpoint:human-verify`
+- [x] Unit gates: `tests/unit/explore-url.test.ts`, `explore-filters.test.ts`, `explore-nearest.test.ts`, `explore-offsets.test.ts`, `explore-copy.test.ts`, `explore-cone-nav.test.ts`, `explore-geometry.test.ts`
+- [x] `tests/fixtures/nearest-reference.json` — numpy-generated top-5 for all 48 sites, generating snippet committed beside it
+- [x] e2e specs: `explore.spec.ts`, `explore-url.spec.ts`, `explore-keyboard.spec.ts`, `explore-a11y.spec.ts`, `explore-nav.spec.ts`, `explore-targets.spec.ts`; extend `reduced-motion.spec.ts`, `legacy-isolation.spec.ts`
+- [x] `tests/e2e/support/` OSM tile stub + `openExplore(page, query)` helper
+- [x] Spike: overlay portal wheel/drag/click behaviour (A1) and `ViewTransition` over canvas (A3) before the mark layer
+- [x] `playwright.config.ts` `explore-shots` project + `tests/unit/explore-baselines.test.ts`
+- [x] `SCAN_DIRS` gains `src/features/explore`, `src/app/explore`; token tests gain the new duration and layout tokens
+- [x] `npm install --save-exact nuqs@2.10.1` after `checkpoint:human-verify`
 
 ---
 
@@ -110,13 +110,25 @@ Note: `tests/unit/explore-baselines.test.ts` lands in 06-18 after the dispatch, 
 
 ---
 
+## Coverage audit, 2026-12-17
+
+gsd-nyquist-auditor read the map above against the tests (read only, a sample, no mutation testing; it did not open the bench, Inspector, sheet, states or screenshot specs). Claude then checked its gaps.
+
+| Gap reported | Result |
+|---|---|
+| Back to an opening view without a camera refits the map | Real. Two tests added. The one-site test returns to an entry that does carry a camera, so the one-site refit without a camera is still untested |
+| The offset note can cover a fitted mark | Real, and a defect at 1024 px. Fixed and tested at 1440 and 1024 px |
+| Embeddings with another number format | The schema already refused it; a test now says so |
+| "Location only" in the table and legend | Not a gap: `explore.spec.ts:915`, `legend.test.tsx:94` |
+| The reduced-motion jump is checked loosely (500 ms against a 600 ms flight) | Left as is: it still fails if the flight plays |
+
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 30s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 30s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** automated coverage checked 2026-12-17. The manual checks above and in `06-UAT.md` are still pending.
