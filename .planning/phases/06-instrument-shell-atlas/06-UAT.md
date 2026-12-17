@@ -53,6 +53,7 @@ notes: Owner chose (a) on 2026-12-17. The older pages get no link to /explore fo
 ### 9. Owner answers on the two other open questions in PHASE-6-VISUAL-REVIEW.md
 expected: Keep or drop camera lat/lng/z in the URL (UI-SPEC line 454 says no site coordinates are written, but a selected site's zoom writes its coordinates as the map centre); confirm nuqs stays at 2.10.1
 result: [pending]
+notes: First half decided 2026-12-17: the owner keeps the map position in the URL, and UI-SPEC line 454 is reworded to match. Still open: nuqs at 2.10.1.
 
 ## Summary
 

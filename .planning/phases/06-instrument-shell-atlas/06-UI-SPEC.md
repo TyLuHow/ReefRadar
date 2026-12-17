@@ -451,7 +451,7 @@ Rules:
 - **Restore on load.** Opening a copied URL in a fresh browser (no stored state) reproduces layout (`view`, `lens`, `bench`), filters (with modes), sort, selection, compare set and camera exactly. If `lat/lng/z` are absent and `site` is present, the camera starts centred on the site at zoom 7; if both are absent the camera fits all sites. First paint uses the URL values, so there is no flash of the defaults.
 - **Invalid values** are dropped and the URL is cleaned with one `replace`: an unknown site or cluster id gives the Overview plus a polite notice (copy under Inspector states); an unknown filter value is ignored; a `cmp` id with no recording is dropped with "Removed {id} from compare: no recording." The `cv` pin behaviour is unchanged (a bad pin still shows the Phase 2 alert and never falls back).
 - The Inspector's sheet height state, hover, open Sheets and open dialogs are **not** in the URL (transient; PERSIST-01 lists layout, lens, filters, selection, compare set, zoom).
-- Keys use the workspace's own names; no site coordinates or free text are ever written to the URL (`features/monitoring` scrubs URLs in error reports as it already does).
+- Keys use the workspace's own names; no site data fields or free text are ever written to the URL. The camera keys `lat`, `lng` and `z` hold the map centre and zoom, so they come close to a site's public coordinates when the map is centred on it; the owner chose to keep this on 2026-12-17 (`features/monitoring` scrubs URLs in error reports as it already does).
 
 ---
 
