@@ -47,7 +47,8 @@ result: [pending]
 
 ### 8. Owner decision: site-wide navigation and reachability of /explore
 expected: A recorded choice between (a) accepting that only the instrument header shows Listen, Explore, Analyze, Methods until Phase 15 or 17, and (b) approving override O-1 (change the legacy Navbar, regenerate the 33 legacy baselines) so a visitor can reach /explore now
-result: [pending]
+result: pass
+notes: Owner chose (a) on 2026-12-17. The older pages get no link to /explore for now; it comes with Phase 15 or 17. Override O-1 is not approved, so the 33 legacy baselines stay as they are.
 
 ### 9. Owner answers on the two other open questions in PHASE-6-VISUAL-REVIEW.md
 expected: Keep or drop camera lat/lng/z in the URL (UI-SPEC line 454 says no site coordinates are written, but a selected site's zoom writes its coordinates as the map centre); confirm nuqs stays at 2.10.1
@@ -56,9 +57,9 @@ result: [pending]
 ## Summary
 
 total: 9
-passed: 1
+passed: 2
 issues: 0
-pending: 8
+pending: 7
 skipped: 0
 blocked: 0
 
