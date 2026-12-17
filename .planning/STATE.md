@@ -273,5 +273,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-16T14:23:43.815Z
-Stopped at: Retraining trial 261216-a7o finished (fail). Owner keeps the health label for now (2026-12-17). Waiting for the owner: push and screenshots, 06-UAT.md
+Stopped at: Retraining trial 261216-a7o finished (fail). Owner keeps the health label for now (2026-12-17). Pushed through 9e9533d, CI green. Waiting for the owner: 06-UAT.md
 Resume file: .planning/phases/06-instrument-shell-atlas/06-UI-SPEC.md
