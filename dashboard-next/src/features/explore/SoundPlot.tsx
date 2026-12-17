@@ -301,7 +301,9 @@ export function SoundPlot({
         <section
           data-tray=""
           className={clsx(
-            'bg-panel border-rule min-h-0 overflow-y-auto',
+            'bg-panel border-rule min-h-0',
+            // A placeholder is nothing to scroll to, and a scroll region without a tab stop is out of keyboard reach.
+            loading ? 'overflow-hidden' : 'overflow-y-auto',
             placement === 'beside' ? 'w-72 shrink-0 border-s' : 'max-h-[40%] shrink-0 border-t',
           )}
         >

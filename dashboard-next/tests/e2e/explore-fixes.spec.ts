@@ -1,8 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { expectNoUnhandledApiCalls } from './support/mock-api';
-import { exploreMapState, hasWebGL2, openExplore, searchParam, stubOsmTiles } from './support/explore';
+import { expectNoUnhandledApiCalls, mockApi } from './support/mock-api';
+import { TRANSPARENT_PNG, exploreMapState, hasWebGL2, openExplore, searchParam, stubOsmTiles } from './support/explore';
 import { CLUSTER_MAX_ZOOM, SITE_FLY_ZOOM } from '../../src/features/explore/geometry';
 import { clusterSlug } from '../../src/features/explore/ids';
 
@@ -159,5 +160,37 @@ test.describe('audio', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(transport).toHaveAttribute('data-transport-status', 'idle');
+  });
+});
+
+test.describe('sound tray', () => {
+  // Short enough that the tray (at most 40 percent of the plot) is lower than its placeholder.
+  test.use({ viewport: { width: 1024, height: 480 } });
+
+  test('it does not scroll while it holds only the loading placeholder, and scrolls once the sites are in', async ({ page }) => {
+    await mockApi(page);
+    // Hold every tile, so the map cannot finish loading until the test lets it.
+    let release: () => void = () => undefined;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(/tile\.openstreetmap\.org/, async (route) => {
+      await released;
+      await route.fulfill({ status: 200, contentType: 'image/png', body: TRANSPARENT_PNG });
+    });
+    await page.goto('/explore/?lens=sound', { waitUntil: 'load' });
+    await requireWebGL2(page);
+
+    const tray = page.locator('[data-tray]');
+    await expect(tray).toContainText('Loading plot…');
+    // The case is real: the placeholder is taller than the tray.
+    expect(await tray.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(20);
+    const loading = await new AxeBuilder({ page }).withRules(['scrollable-region-focusable']).analyze();
+    expect(loading.violations.flatMap((violation) => violation.nodes.map((node) => node.target.join(' ')))).toEqual([]);
+
+    release();
+    await expect(tray.locator('[data-tray-heading]')).toBeVisible();
+    await expect(tray).toHaveCSS('overflow-y', 'auto');
+    expect(await tray.locator('button[tabindex="0"]').count(), 'a scrolling tray has a tab stop').toBe(1);
   });
 });

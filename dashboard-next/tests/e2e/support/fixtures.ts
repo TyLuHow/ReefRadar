@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { FIXTURE_STATE_MANIFEST } from '../../../src/features/fixtures/state-manifest';
-import { stubOsmTiles } from './explore';
+import { hasWebGL2, stubOsmTiles } from './explore';
 import { mockApi } from './mock-api';
 
 /**
@@ -46,6 +46,23 @@ export async function ensureMocked(page: Page): Promise<void> {
   await stubOsmTiles(page);
 }
 
+/** The cells of the Explore workspace section that draw a map and its marks (the other two are the table and the filters). */
+const MAP_CELLS = ['place-selected', 'sound', 'cluster'] as const;
+
+/**
+ * Wait until every map of the Explore workspace section has loaded. The maps load after the network is idle, on a slow
+ * runner by seconds, and nothing else on the page says so; a page read before that shows placeholders in place of the
+ * marks, so a check passes or fails on timing. The mark layer is mounted by the map's load event.
+ */
+async function waitForWorkspaceMaps(page: Page, section: Locator): Promise<void> {
+  if (!(await hasWebGL2(page))) return;
+  for (const state of MAP_CELLS) {
+    await expect(section.locator(`[data-fixture-state="${state}"] [data-mark-layer]`), `${state}: the map has loaded`).toBeAttached({
+      timeout: 30_000,
+    });
+  }
+}
+
 export function sectionUrl(slug: string, opts: OpenSectionOptions = {}): string {
   const params = new URLSearchParams();
   if (opts.direction !== undefined && opts.direction !== 'atlas') params.set('direction', opts.direction);
@@ -84,6 +101,7 @@ export async function openSection(page: Page, slug: string, opts: OpenSectionOpt
   ).toHaveCount(0);
   // Every spectrogram and waveform well in the section has drawn.
   await expect(section.locator('[data-ready="false"]')).toHaveCount(0);
+  if (slug === 'explore-workspace') await waitForWorkspaceMaps(page, section);
 }
 
 /**
