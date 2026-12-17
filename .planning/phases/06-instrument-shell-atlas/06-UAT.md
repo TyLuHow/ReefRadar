@@ -1,0 +1,64 @@
+---
+status: testing
+phase: 06-instrument-shell-atlas
+source: [06-VERIFICATION.md]
+started: 2026-12-17T01:56:43Z
+updated: 2026-12-17T01:56:43Z
+---
+
+## Current Test
+
+number: 1
+name: Regenerate the screenshot baselines for the fix commit (update_snapshots dispatch) and look at every changed image before committing them
+expected: |
+  Only the shots the fixes legitimately change differ: the Explore table (all seven columns fit, no word cut), the Cluster view (location-only rows with the dashed mark and 'Location only'), and the offset caption beside the attribution; nothing else moves. The visual job then passes on the new baselines, and the e2e job passes on 5ee1f42 or its successor
+awaiting: user response
+
+## Tests
+
+### 1. Regenerate the screenshot baselines for the fix commit (update_snapshots dispatch) and look at every changed image before committing them
+expected: Only the shots the fixes legitimately change differ: the Explore table (all seven columns fit, no word cut), the Cluster view (location-only rows with the dashed mark and 'Location only'), and the offset caption beside the attribution; nothing else moves. The visual job then passes on the new baselines, and the e2e job passes on 5ee1f42 or its successor
+result: [pending]
+
+### 2. Drag the Inspector bottom sheet on a real tablet (touch), at 768 and 1024 px
+expected: Peek, Half and Full snap by drag direction with the 25 percent threshold; the map stays interactive at Half; the selection is untouched
+result: [pending]
+
+### 3. Play the Bench clip and the Compare recordings dialog on a real device; change the selection while it plays; open the compare dialog while the Bench is playing
+expected: Real attributed audio is audible; a selection change silences it, resets the playhead and announces 'Playback stopped. Clip changed to <built-in function id>.'; opening the compare dialog pauses the Bench, so two recordings never sound at once
+result: [pending]
+
+### 4. On the live /explore route at real cluster sizes, zoom through world, named hexagons and sites, with the 21-site South Sulawesi cluster as the stress case
+expected: Thresholds 4 and 6 (geometry.ts) feel right; hexagon counts, leader lines and the 21-site ring are legible and nothing is hidden, including by the offset caption
+result: [pending]
+
+### 5. Decide whether the sound-space projection needs pan or zoom, using overlapping marks in the live By sound view
+expected: An owner decision recorded: keep the fixed frame (the table and nearest list are the exact path) or add pan/zoom in a later phase
+result: [pending]
+
+### 6. Judge morph smoothness between By place and By sound on a mid-range laptop and a tablet
+expected: No visible stutter, marks never jump, the ring can be followed, and marks do not take a press mid-glide
+result: [pending]
+
+### 7. Tab through the Inspector, the Inspector sheet, the compare chips and the mark layer in Firefox and Safari: clear a selection, press Open details, remove the last compare chip, press Enter on a hexagon
+expected: After each action focus sits on the place named by the fix (the new view's heading, the handle button, the Bench toggle, the place's first site mark), never on the page
+result: [pending]
+
+### 8. Owner decision: site-wide navigation and reachability of /explore
+expected: A recorded choice between (a) accepting that only the instrument header shows Listen, Explore, Analyze, Methods until Phase 15 or 17, and (b) approving override O-1 (change the legacy Navbar, regenerate the 33 legacy baselines) so a visitor can reach /explore now
+result: [pending]
+
+### 9. Owner answers on the two other open questions in PHASE-6-VISUAL-REVIEW.md
+expected: Keep or drop camera lat/lng/z in the URL (UI-SPEC line 454 says no site coordinates are written, but a selected site's zoom writes its coordinates as the map centre); confirm nuqs stays at 2.10.1
+result: [pending]
+
+## Summary
+
+total: 9
+passed: 0
+issues: 0
+pending: 9
+skipped: 0
+blocked: 0
+
+## Gaps

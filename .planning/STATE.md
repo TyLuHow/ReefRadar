@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 
 Phase: 6 (Instrument Shell & Atlas) — EXECUTING
 Plan: 18 of 18 (all executed)
-Status: Phase verification found gaps (06-VERIFICATION.md): one blocking, the Cluster view list does not mark location-only sites; 15 review findings open (06-REVIEW.md)
+Status: Phase gap closed and all 15 review findings fixed (5ee1f42); phase waits for a CI run with new screenshot baselines and 9 human checks (06-UAT.md)
 Last activity: 2026-12-16 — Completed quick task 261216-0x5: Seychelles pilot, the current model does not transfer
 
 Progress: [████████████████████] 20/20 plans ([██░░░░░░░░] 18%)
@@ -251,6 +251,7 @@ None yet.
 | 261216-0jw | Correct the four SanctSound site positions (contract v3, unpublished) | 2026-12-16 | 378b6f6 | [261216-0jw-correct-the-four-sanctsound-site-positio](./quick/261216-0jw-correct-the-four-sanctsound-site-positio/) |
 | 261216-00y | Research new reef acoustic and ecological datasets | 2026-12-16 | 378b6f6 | [261216-00y-research-new-reef-acoustic-and-ecologica](./quick/261216-00y-research-new-reef-acoustic-and-ecologica/) |
 | 261216-0x5 | Seychelles held-out pilot of the current model (no evidence it transfers) | 2026-12-16 | 0efb3cd | [261216-0x5-seychelles-held-out-pilot-of-the-current](./quick/261216-0x5-seychelles-held-out-pilot-of-the-current/) |
+| 261216-r61 | Close the Phase 6 gap and the review findings | 2026-12-16 | 5ee1f42 | [261216-r61-close-phase-6-verification-gap-and-revie](./quick/261216-r61-close-phase-6-verification-gap-and-revie/) |
 
 ## Deferred Verification
 
