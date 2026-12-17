@@ -223,14 +223,15 @@ export function SiteView({ site, headingId, sites }: SiteViewProps) {
       </div>
 
       <RLabel kind="reference">
-        {unknown ? (
-          <p className="text-body wrap-anywhere">{site.status_basis ?? NOT_RECORDED}</p>
-        ) : (
+        {/* The dataset's own label shows whenever the contract has one. A dataset can label a site without saying anything
+            about its health (CoralSoundExplorer's "tourist"): the status is then unknown, and the basis says why. */}
+        {site.label_original !== null || !unknown ? (
           <>
             <p className="text-body font-semibold wrap-anywhere">{site.label_original ?? NOT_RECORDED}</p>
             {site.label_definition ? <p className="text-small text-muted wrap-anywhere">{`“${site.label_definition}”`}</p> : null}
           </>
-        )}
+        ) : null}
+        {unknown ? <p className="text-body wrap-anywhere">{site.status_basis ?? NOT_RECORDED}</p> : null}
         <p className="text-small text-muted">{`Assigned by ${site.label_assigned_by}`}</p>
         {site.label_note ? <p className="text-small text-muted wrap-anywhere">{site.label_note}</p> : null}
         {site.period ? <p className="text-small text-muted wrap-anywhere">{site.period}</p> : null}

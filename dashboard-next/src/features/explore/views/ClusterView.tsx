@@ -16,6 +16,7 @@ import {
 import type { Cluster } from '../derive';
 import { CLUSTER_FIT_MAX_ZOOM, FIT_PADDING } from '../geometry';
 import { clusterFooter, clusterLines, datasetSource, filtersHide } from '../inspector-copy';
+import { LocationOnlyMark } from '../LocationOnlyMark';
 import { recordedSiteIds } from '../recordings';
 import { useExploreStore } from '../store';
 import { exploreParsers, useExploreActions } from '../url-state';
@@ -23,7 +24,7 @@ import { exploreParsers, useExploreActions } from '../url-state';
 /**
  * ClusterView (06-08, UI-SPEC "Inspector" Cluster view): a place cluster as an Inspector subject.
  * "Back to overview" (clears the selection); the eyebrow CLUSTER and the place name; "Fly to {Place}"
- * in the place lens; two computed lines and the habitat-status legend of the sites that pass the
+ * in the place lens of the Map view (nowhere else is there a map to move); two computed lines and the habitat-status legend of the sites that pass the
  * filters; a compact mini-table of those sites by site id (Enter or a click selects the site, whose
  * "Back to {Place}" returns here) with an add-to-compare button on every row; the footer that says how
  * many of the cluster's sites are shown and how many the filters hide; one provenance chip per dataset
@@ -82,7 +83,7 @@ function CompareCell({ site, cmp }: { site: ContractSite; cmp: readonly string[]
 export function ClusterView({ cluster, filtered, headingId }: ClusterViewProps) {
   const { selectSite, clearSelection, clearFilters } = useExploreActions();
   const requestCamera = useExploreStore((state) => state.requestCamera);
-  const [{ cmp, lens }] = useQueryStates({ cmp: exploreParsers.cmp, lens: exploreParsers.lens });
+  const [{ cmp, lens, view }] = useQueryStates({ cmp: exploreParsers.cmp, lens: exploreParsers.lens, view: exploreParsers.view });
 
   // cluster.sites is in code-point order of site_id, which is the order the mini-table keeps.
   const rows = useMemo(() => {
@@ -121,7 +122,7 @@ export function ClusterView({ cluster, filtered, headingId }: ClusterViewProps) 
             {cluster.label}
           </h2>
         </div>
-        {lens === 'place' ? (
+        {view === 'map' && lens === 'place' ? (
           <Button
             variant="secondary"
             onPress={() =>
@@ -162,8 +163,12 @@ export function ClusterView({ cluster, filtered, headingId }: ClusterViewProps) 
                 <Cell className="font-data">{site.site_id}</Cell>
                 <Cell>
                   <span className="inline-flex items-center gap-2">
-                    <StatusMark status={site.status} size={16} />
-                    <span>{STATUS_LABELS[site.status]}</span>
+                    {/* ATLAS-04: every list tells a location-only site from an acoustic reference, by mark and by words. */}
+                    {site.reference_role === 'location_only' ? <LocationOnlyMark /> : <StatusMark status={site.status} size={16} />}
+                    <span>
+                      {STATUS_LABELS[site.status]}
+                      {site.reference_role === 'location_only' ? <span className="block text-small text-muted">Location only</span> : null}
+                    </span>
                   </span>
                 </Cell>
                 <Cell className="w-11 px-0! py-0! text-end">

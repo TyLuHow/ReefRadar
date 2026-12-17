@@ -3,6 +3,7 @@
 import { startTransition, useId, useMemo, useState, ViewTransition, type ReactNode } from 'react';
 import type { ContractSite } from '@/features/contract';
 import { deriveClusters, filterSites } from './derive';
+import { focusElement, useFocusKeeper } from './focus';
 import { recordedSiteIds } from './recordings';
 import { useFilters, useSelection } from './url-state';
 import { ClusterView } from './views/ClusterView';
@@ -64,8 +65,12 @@ export function InspectorPanel({ sites }: { sites: readonly ContractSite[] }) {
     view = <OverviewView headingId={headingId} onOpenDataset={openDataset} />;
   }
 
+  // "Clear selection", "Back to ...", a row of the mini-table: these replace the view they sit in, and the focused
+  // control with it. The new view's heading takes the focus. (NearestSites puts it on the same row first.)
+  const keeper = useFocusKeeper(() => focusElement(document.getElementById(headingId)));
+
   return (
-    <div role="region" tabIndex={0} aria-labelledby={headingId} className="h-full overflow-y-auto p-5 focus-visible:focus-ring-inset">
+    <div {...keeper} role="region" tabIndex={0} aria-labelledby={headingId} className="h-full overflow-y-auto p-5 focus-visible:focus-ring-inset">
       {/* The content crossfades over --duration-view (200 ms; none under reduced motion, tokens.css). */}
       <ViewTransition key={viewKey} enter="motion-view" exit="motion-view" update="none" default="none">
         {view}

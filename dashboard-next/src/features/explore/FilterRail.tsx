@@ -7,7 +7,7 @@ import type { ContractSite } from '@/features/contract';
 import { ProvenanceChip, type WhyPanelData } from '@/features/instrument';
 import { Button, HABITAT_STATUSES, LoadingState, STATUS_LABELS, Skeleton, StatusMark, type HabitatStatus } from '@/features/ui';
 import { RESTORATION_LADDER, activeFilterCount, deriveClusters, facetCounts, facetValues } from './derive';
-import { useLens } from './AtlasHeader';
+import { useLens, useView } from './AtlasHeader';
 import { FacetCard, PresetRow, type FacetValue } from './FacetCard';
 import { CLUSTER_FIT_MAX_ZOOM, FIT_PADDING } from './geometry';
 import { useExploreStore } from './store';
@@ -132,6 +132,7 @@ export function FilterRail({ sites, filtered, filters, variant = 'docked', faile
   const { setFacet, setFacetMode, clearFilters } = useExploreActions();
   const requestCamera = useExploreStore((state) => state.requestCamera);
   const lens = useLens();
+  const view = useView();
 
   const counts = useMemo(() => {
     if (sites === undefined) return null;
@@ -218,9 +219,10 @@ export function FilterRail({ sites, filtered, filters, variant = 'docked', faile
           exclude={filters.placeExclude}
           onToggle={(id) => setFacet('place', toggled(filters.place, id))}
           onModeChange={(exclude) => setFacetMode('place', exclude)}
-          // "Fly to" moves the map camera: absent (not disabled) in the sound lens, which has a fixed frame.
+          // "Fly to" moves the map camera: absent (not disabled) in the sound lens, which has a fixed frame, and in the
+          // Table view, which has no map.
           rowAction={
-            lens === 'place'
+            view === 'map' && lens === 'place'
               ? (value) => (
                   <Button variant="icon" aria-label={`Fly to ${value.label}`} onPress={() => flyTo(value.id)} data-fly-to={value.id}>
                     <Locate size={20} strokeWidth={1.5} aria-hidden="true" />

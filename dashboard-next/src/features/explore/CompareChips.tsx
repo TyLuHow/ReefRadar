@@ -31,15 +31,21 @@ export function CompareChips({ sites }: CompareChipsProps) {
   const { selectSite, toggleCompare } = useExploreActions();
   const announce = useExploreStore((state) => state.announce);
   const rootRef = useRef<HTMLUListElement>(null);
-  const refocus = useRef(false);
+  /** The Bench section of the chip being removed, held from the press until focus has been put back. */
+  const refocusIn = useRef<HTMLElement | null>(null);
 
   // Removing a chip unmounts the button that had focus; put focus on a neighbour so a keyboard user keeps their place.
+  // With the last chip the list is gone too, so the section is the one noted at the press: its collapse button, or
+  // (in the Inspector, which has none) its first control.
   useEffect(() => {
-    if (!refocus.current) return;
-    refocus.current = false;
-    const root = rootRef.current;
-    const next = root?.querySelector<HTMLElement>('button');
-    (next ?? root?.closest('section')?.querySelector<HTMLElement>('button[aria-expanded]'))?.focus();
+    const section = refocusIn.current;
+    if (section === null) return;
+    refocusIn.current = null;
+    const next =
+      rootRef.current?.querySelector<HTMLElement>('button') ??
+      section.querySelector<HTMLElement>('[data-bench-toggle]') ??
+      section.querySelector<HTMLElement>('button:not(:disabled)');
+    next?.focus();
   }, [cmp.length]);
 
   if (cmp.length === 0) return null;
@@ -57,7 +63,7 @@ export function CompareChips({ sites }: CompareChipsProps) {
               variant="icon"
               aria-label={`Remove ${id} from compare`}
               onPress={() => {
-                refocus.current = true;
+                refocusIn.current = rootRef.current?.closest('section') ?? null;
                 toggleCompare(id);
                 announce(compareRemovedAnnouncement(id));
               }}

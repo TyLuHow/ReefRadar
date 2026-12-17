@@ -30,6 +30,7 @@ import {
   type ProjectionFit,
   type ZoomLevel,
 } from './geometry';
+import { focusIsLost } from './focus';
 import { clusterSlug } from './ids';
 import { LabelChip } from './LabelChip';
 import { resolveOffsets } from './offsets';
@@ -256,7 +257,7 @@ function HexagonGlyph({
 }
 
 export interface MarkLayerProps {
-  map: MapLibreMap;
+  map: MarkHost;
   /** The sites that pass the filters. */
   sites: readonly ContractSite[];
   /** The selected site when the filters hide it: still drawn, with its ring, but in no count. */
@@ -354,6 +355,12 @@ function idOfKey(key: string): string {
   return key.slice(key.indexOf(':') + 1);
 }
 
+/**
+ * What the layer needs from the map. The sound lens uses none of the map's drawing, so where the browser cannot
+ * draw the map AtlasStage hands in a stand-in over a plain element (WR-03).
+ */
+export type MarkHost = Pick<MapLibreMap, 'getZoom' | 'on' | 'off' | 'getCanvas' | 'project' | 'getContainer' | 'getCanvasContainer'>;
+
 export function MarkLayer({
   map,
   sites,
@@ -403,6 +410,9 @@ export function MarkLayer({
   // What the last input was: a touch never shows the chip, and a press may belong to a nearer mark (E-1).
   const lastPointerType = useRef<string>('keyboard');
   const pressKey = useRef<string | null>(null);
+  // The mark that has focus, and whether the focus being given now must leave the camera alone (see the restore below).
+  const focusedKey = useRef<string | null>(null);
+  const holdCamera = useRef(false);
   const [level, setLevel] = useState<ZoomLevel>(() => zoomLevelOf(map.getZoom()));
   // The keys of the displaced marks (sorted): the leader lines are rendered for exactly these.
   const [displacedKeys, setDisplacedKeys] = useState<string[]>([]);
@@ -725,6 +735,22 @@ export function MarkLayer({
     elements.current.get(key)?.focus({ preventScroll: true });
   };
 
+  // Crossing the sites level swaps hexagons for site marks, which removes the focused button (Enter on a hexagon does
+  // exactly that). Focus then goes to the same place's first site mark, or back to its hexagon, so Escape and the
+  // arrows keep working. The camera is already on its way there: this focus does not move it. React sends no blur for
+  // a removed element, so `focusedKey` still names it here; a real blur has cleared it.
+  useLayoutEffect(() => {
+    const key = focusedKey.current;
+    if (key === null || elements.current.has(key) || !focusIsLost()) return;
+    focusedKey.current = null;
+    const id = idOfKey(key);
+    const slug = key.startsWith('cluster:') ? id : clusterSlug(all.find((site) => site.site_id === id)?.region ?? '');
+    const first = drawnSites.filter((site) => clusterSlug(site.region) === slug).sort(byId)[0];
+    holdCamera.current = true;
+    focusMark(key.startsWith('cluster:') && first !== undefined ? siteKey(first) : `cluster:${slug}`);
+    holdCamera.current = false;
+  });
+
   /** True when the mark's centre is inside the map container (every sound-lens mark is: the plot is inside it). */
   const isOnScreen = (point: { x: number; y: number }): boolean => {
     if (sound) return true;
@@ -861,10 +887,11 @@ export function MarkLayer({
   const onFocusIn = (event: FocusEvent) => {
     const key = markKeyOf(event.target);
     if (key === null) return;
+    focusedKey.current = key;
     setRoving({ key, selection: selectionToken });
     if (lastPointerType.current !== 'touch') showChip(key, 'focus');
     const entry = entries.find((candidate) => candidate.key === key);
-    if (entry === undefined || isOnScreen(positionOf(entry))) return;
+    if (entry === undefined || holdCamera.current || isOnScreen(positionOf(entry))) return;
     useExploreStore.getState().requestCamera({ kind: 'center', center: [entry.lng, entry.lat], zoom: map.getZoom() });
   };
 
@@ -884,7 +911,10 @@ export function MarkLayer({
       aria-label={sound ? SOUND_GROUP_LABEL : markGroupLabel(level)}
       onKeyDown={onKeyDown}
       onFocus={onFocusIn}
-      onBlur={() => setChip((current) => (current?.source === 'focus' ? null : current))}
+      onBlur={() => {
+        focusedKey.current = null;
+        setChip((current) => (current?.source === 'focus' ? null : current));
+      }}
       onPointerDownCapture={onPressCapture}
       onPointerMove={onPointerMove}
       onPointerOut={onPointerOut}

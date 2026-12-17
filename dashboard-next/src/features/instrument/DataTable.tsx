@@ -89,6 +89,11 @@ export interface DataTableProps<T> {
   rowAttributes?: (row: T) => Record<string, string> | undefined;
   /** Filters or actions, between the caption and the table. */
   toolbar?: ReactNode;
+  /**
+   * `compact` is for a table with many short columns in a narrow slot: half the side padding, and text that breaks
+   * between words only. The default breaks anywhere, which lets a column shrink until it cuts its words.
+   */
+  density?: 'default' | 'compact';
   /** Replaces the table with a Loading, Empty or Error state. */
   state?: DataTableState;
   onRetry?: () => void;
@@ -105,6 +110,8 @@ export interface DataTableProps<T> {
 /** Narrower than this and the table sits in a scroll region. */
 const PHONE_WIDTH = 640;
 const SKELETON_ROWS = 8;
+/** Half the side padding, and the space reserved for the sort arrow laps into it. */
+const COMPACT_HEADER = 'px-2! [&_span[aria-hidden]]:-me-2';
 
 function compareValues(a: string | number, b: string | number): number {
   if (typeof a === 'number' && typeof b === 'number') return a - b;
@@ -157,6 +164,7 @@ export function DataTable<T>({
   disabledIds = [],
   rowAttributes,
   toolbar,
+  density = 'default',
   state = 'default',
   onRetry,
   onClearFilters,
@@ -278,6 +286,7 @@ export function DataTable<T>({
                   allowsSorting={Boolean(column.sortable && column.sortValue)}
                   align={column.align}
                   sticky={index === 0}
+                  className={density === 'compact' ? COMPACT_HEADER : undefined}
                 >
                   {column.label}
                 </Column>
@@ -289,7 +298,12 @@ export function DataTable<T>({
                 return (
                   <Row key={id} id={id} textValue={id} className={onRowAction ? 'cursor-pointer' : undefined} {...rowAttributes?.(row)}>
                     {columns.map((column, index) => (
-                      <Cell key={column.id} numeric={column.numeric} sticky={index === 0}>
+                      <Cell
+                        key={column.id}
+                        numeric={column.numeric}
+                        sticky={index === 0}
+                        className={density === 'compact' ? 'px-2! wrap-break-word!' : undefined}
+                      >
                         {column.render(row)}
                       </Cell>
                     ))}

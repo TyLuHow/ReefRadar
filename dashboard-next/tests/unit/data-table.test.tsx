@@ -204,6 +204,14 @@ describe('DataTable: text and layout', () => {
     expect(screen.getByText(/a very-long-unbroken-token_that_must_wrap/)).toBeInTheDocument();
   });
 
+  it('compact: cells break between words only, so a narrow column never cuts one', () => {
+    const { container } = render(<Table density="compact" />);
+    for (const cell of container.querySelectorAll('td')) {
+      expect(cell).toHaveClass('wrap-break-word!');
+      expect(cell.className).not.toMatch(/truncate|text-ellipsis|whitespace-nowrap/);
+    }
+  });
+
   it('rows are at least 44 px high and ruled', () => {
     const { container } = render(<Table />);
     expect(container.querySelector('td')).toHaveClass('h-11');

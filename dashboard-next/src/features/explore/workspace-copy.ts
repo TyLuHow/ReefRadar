@@ -75,14 +75,19 @@ export function peekLine(k: number): string {
   return `${pluralSites(k)} · Select a site or a cluster`;
 }
 
+/** The Peek line before the contract has loaded, and when it could not be: no count, because there is none. */
+export const PEEK_LOADING = 'Loading sites…';
+export const PEEK_FAILED = 'Sites could not be loaded.';
+
 /** The Peek line with a site selected: "{id} · {status mark} {Status}"; the mark is drawn beside this text, so the text carries the word. */
 export function peekSelected(id: string, statusWord: string): string {
   return `${id} · ${statusWord}`;
 }
 
 /** The primary button that closes the Filters sheet: "Show {k} sites", "Show 1 site". */
-export function showSitesButton(k: number): string {
-  return `Show ${pluralSites(k)}`;
+export function showSitesButton(k: number | undefined): string {
+  // No count before the contract has loaded: "Show 0 sites" would be a false one.
+  return k === undefined ? 'Show sites' : `Show ${pluralSites(k)}`;
 }
 
 /** The Atlas header's button that opens the Filters sheet below 1280 px: "Filters", or "Filters (n)" while n filters are active. */

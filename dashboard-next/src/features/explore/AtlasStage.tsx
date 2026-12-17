@@ -12,7 +12,7 @@ import { useLens } from './AtlasHeader';
 import { OFFSET_CAPTION, PLACE_ANNOUNCEMENT, TILES_FAILED, projectionFacts, soundAnnouncement } from './atlas-copy';
 import { deriveClusters } from './derive';
 import { CLUSTER_FIT_MAX_ZOOM, CLUSTER_MAX_ZOOM, FIT_PADDING, SITE_FLY_ZOOM, parseDurationMs } from './geometry';
-import { MarkLayer, morphMs } from './MarkLayer';
+import { MarkLayer, morphMs, type MarkHost } from './MarkLayer';
 import { SoundPlot, SoundPlotBoundary } from './SoundPlot';
 import { useExploreStore, type SequencedCameraRequest } from './store';
 import { MAX_ZOOM, MIN_ZOOM, cameraDiffers, roundCamera, useCamera, useExploreActions, type Camera } from './url-state';
@@ -55,7 +55,7 @@ export interface AtlasStageProps {
 
 type InitialView =
   | { longitude: number; latitude: number; zoom: number }
-  | { bounds: [[number, number], [number, number]]; fitBoundsOptions: { padding: number } };
+  | { bounds: [[number, number], [number, number]]; fitBoundsOptions: { padding: number; maxZoom: number } };
 
 function boundsOf(sites: readonly ContractSite[]): [[number, number], [number, number]] {
   const lngs = sites.map((site) => site.longitude);
@@ -70,7 +70,28 @@ function initialViewOf(sites: readonly ContractSite[], camera: Camera | null, se
   if (camera !== null) return { longitude: camera.lng, latitude: camera.lat, zoom: camera.z };
   if (selected !== undefined) return { longitude: selected.longitude, latitude: selected.latitude, zoom: SITE_FLY_ZOOM };
   if (sites.length === 0) return { longitude: 0, latitude: 20, zoom: 1 };
-  return { bounds: boundsOf(sites), fitBoundsOptions: { padding: FIT_PADDING } };
+  // One site has no extent to fit: without this the map would open at its maximum zoom (UI-SPEC "One site matches").
+  const [only] = sites;
+  if (sites.length === 1 && only !== undefined) return { longitude: only.longitude, latitude: only.latitude, zoom: SITE_FLY_ZOOM };
+  return { bounds: boundsOf(sites), fitBoundsOptions: { padding: FIT_PADDING, maxZoom: CLUSTER_FIT_MAX_ZOOM } };
+}
+
+/**
+ * A stand-in for the map where the browser cannot draw one (WR-03). The sound lens is SVG and buttons placed from the
+ * projection, so its marks need an element to live in and nothing else: no camera, no hexagons, no projection.
+ */
+function plotOnlyHost(element: HTMLElement): MarkHost {
+  const canvas = document.createElement('canvas');
+  const nothing = () => ({ unsubscribe: () => undefined });
+  return {
+    getZoom: () => CLUSTER_MAX_ZOOM,
+    on: nothing,
+    off: nothing,
+    getCanvas: () => canvas,
+    project: () => ({ x: 0, y: 0 }),
+    getContainer: () => element,
+    getCanvasContainer: () => element,
+  } as unknown as MarkHost;
 }
 
 /** The parts of a MapLibre error event this component reads. */
@@ -195,7 +216,7 @@ export function AtlasStage({
   const [map, setMap] = useState<MapLibreMap | null>(null);
   // True while some mark is spread away from its true position (MarkLayer reports it): the caption shows then.
   const [displaced, setDisplaced] = useState(false);
-  // True once a basemap tile failed to load (not fatal): the marks stay, and a line says the tiles are missing.
+  // True from a basemap tile that failed (not fatal) until a later one loads: the marks stay, and a line says so.
   const [tilesFailed, setTilesFailed] = useState(false);
   // The last camera this component knew the map to be at (written to the URL, or applied from it).
   const lastCamera = useRef<Camera | null>(camera);
@@ -276,7 +297,9 @@ export function AtlasStage({
       if (known === null || sites.length === 0) return;
       applyingUrl.current = true;
       try {
-        map.fitBounds(boundsOf(sites), { padding: FIT_PADDING, duration: 0 });
+        const [only] = sites;
+        if (sites.length === 1 && only !== undefined) map.jumpTo({ center: [only.longitude, only.latitude], zoom: SITE_FLY_ZOOM });
+        else map.fitBounds(boundsOf(sites), { padding: FIT_PADDING, maxZoom: CLUSTER_FIT_MAX_ZOOM, duration: 0 });
       } finally {
         applyingUrl.current = false;
       }
@@ -378,8 +401,19 @@ export function AtlasStage({
     else if (isBasemapTileError(event)) setTilesFailed(true);
   }, []);
 
-  if (!webgl2 || failed) {
-    // The Table view is the complete alternative (UI-SPEC "Place-lens states", "WebGL unavailable").
+  // A basemap tile that loads after a failure means the tiles are back: one lost tile must not leave the line up.
+  const onSourceData = useCallback((event: { sourceId?: string; tile?: unknown }) => {
+    if (event.sourceId === BASEMAP_SOURCE_ID && event.tile !== undefined) setTilesFailed(false);
+  }, []);
+
+  const mapUnavailable = !webgl2 || failed;
+  const [plotHost, setPlotHost] = useState<MarkHost | null>(null);
+  const plotHostRef = useCallback((element: HTMLDivElement | null) => setPlotHost(element === null ? null : plotOnlyHost(element)), []);
+  const markHost = mapUnavailable ? plotHost : map;
+
+  if (mapUnavailable && !sound) {
+    // The Table view is the complete alternative (UI-SPEC "Place-lens states", "WebGL unavailable"); the sound lens
+    // below still works, without the map.
     return (
       <div role="status" data-map-unavailable="" className="flex h-full items-center justify-center p-6">
         <EmptyState
@@ -394,6 +428,9 @@ export function AtlasStage({
 
   return (
     <div ref={stageRef} data-atlas-stage="" data-lens={lens} className="relative h-full w-full">
+      {mapUnavailable ? (
+        <div ref={plotHostRef} data-plot-host="" className="pointer-events-none absolute inset-0 z-10" />
+      ) : (
       <Map
         mapLib={mapLib}
         mapStyle={WORLD_MAP_STYLE}
@@ -407,6 +444,7 @@ export function AtlasStage({
         attributionControl={false}
         maxZoom={MAX_ZOOM}
         onError={onError}
+        onSourceData={onSourceData}
         onMoveEnd={onMoveEnd}
         onLoad={(event) => {
           loaded.current = true;
@@ -425,9 +463,10 @@ export function AtlasStage({
       >
         <AttributionControl compact={false} position="bottom-right" />
       </Map>
-      {map !== null && (!sound || (soundReady && !plotFailed)) ? (
+      )}
+      {markHost !== null && (!sound || (soundReady && !plotFailed)) ? (
         <MarkLayer
-          map={map}
+          map={markHost}
           sites={sites}
           hiddenSelected={hiddenSelected}
           selectedId={selectedId}
@@ -443,7 +482,7 @@ export function AtlasStage({
         <SoundPlotBoundary onFailed={() => setPlotFailed(true)} onShowTable={showTable}>
           <SoundPlot
             active={sound}
-            loading={map === null}
+            loading={markHost === null}
             allSites={allSites}
             sites={sites}
             selectedId={selectedId}
@@ -455,7 +494,7 @@ export function AtlasStage({
           />
         </SoundPlotBoundary>
       ) : null}
-      {tilesFailed && !sound ? (
+      {tilesFailed && !sound && !mapUnavailable ? (
         // One line under the header: the marks are still drawn, on the ground colour.
         <p
           role="status"
@@ -466,10 +505,11 @@ export function AtlasStage({
         </p>
       ) : null}
       {displaced && !sound ? (
-        // The map footer line: absent unless something is displaced. Bottom-left; the attribution is bottom-right.
+        // The map footer line: absent unless something is displaced. Bottom-left; the attribution is bottom-right. It
+        // takes the room beside the attribution, so on a desktop map it is one line, lower than a fitted mark (48 px).
         <p
           data-offset-caption=""
-          className="text-small text-muted bg-ground pointer-events-none absolute bottom-0 left-0 z-20 max-w-[60%] px-3 py-1"
+          className="text-small text-muted bg-ground pointer-events-none absolute bottom-0 left-0 z-20 max-w-[max(60%,calc(100%-12rem))] px-3 py-1"
         >
           {OFFSET_CAPTION}
         </p>

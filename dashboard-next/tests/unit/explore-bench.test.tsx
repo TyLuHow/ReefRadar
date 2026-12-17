@@ -42,6 +42,8 @@ const stub = vi.hoisted(() => ({
   /** When set, every transport reports this status (the unsupported path). */
   forced: null as string | null,
   requested: [] as (string | null)[],
+  /** Excerpt ids whose transport was told to play or pause. */
+  pressed: [] as string[],
 }));
 
 vi.mock('@/features/instrument', async (importOriginal) => {
@@ -72,7 +74,12 @@ vi.mock('@/features/instrument', async (importOriginal) => {
       positionS: 0,
       durationS: 30,
       error: null,
-      playPause: () => undefined,
+      playPause: () => {
+        const id = clips[0]?.id;
+        if (id === undefined) return;
+        stub.pressed.push(id);
+        stub.playing.delete(id);
+      },
       step: () => undefined,
       seek: () => undefined,
       toStart: () => undefined,
@@ -452,6 +459,31 @@ describe('Bench', () => {
       expect(useExploreStore.getState().announcement).toBe(`Removed ${B.site_id} from compare.`);
       expect(compareButtons()).toHaveLength(0);
       expect(within(chipsOf()).queryByRole('button', { name: new RegExp(B.site_id) })).toBeNull();
+    });
+
+    it('opening the compare dialog pauses a playing Bench clip once, and never starts an idle one', async () => {
+      const excerptId = excerptForSite(A.site_id)!.excerpt_id;
+      for (const playing of [true, false]) {
+        stub.playing = new Set(playing ? [excerptId] : []);
+        stub.pressed = [];
+        const view = renderBench(`?site=${A.site_id}&cmp=${A.site_id},${B.site_id}`);
+        fireEvent.click(compareButtons()[0]!);
+        await screen.findByRole('dialog', { name: 'Compare recordings' });
+        expect(useExploreStore.getState().compareOpen).toBe(true);
+        expect(stub.pressed).toEqual(playing ? [excerptId] : []);
+        view.unmount();
+        expect(useExploreStore.getState().compareOpen).toBe(false);
+      }
+    });
+
+    it('removing the last chip moves focus to the Bench button, not to the page', async () => {
+      renderBench(`?site=${A.site_id}&cmp=${A.site_id}`);
+      const remove = within(chipsOf()).getByRole('button', { name: `Remove ${A.site_id} from compare` });
+      remove.focus();
+      fireEvent.click(remove);
+      await settle();
+      expect(screen.queryByRole('list', { name: 'Recordings to compare' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Collapse bench' })).toHaveFocus();
     });
 
     it('the Compare button opens a dialog named "Compare recordings" with one deck row per member', async () => {

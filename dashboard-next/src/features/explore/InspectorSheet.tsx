@@ -8,10 +8,11 @@ import type { ContractSite } from '@/features/contract';
 import { Button, STATUS_LABELS, StatusMark, SurfaceModalOverlay } from '@/features/ui';
 import { usePlaybackStopAnnouncer } from './Bench';
 import { InspectorPanel } from './InspectorPanel';
+import { focusElement, useFocusKeeper } from './focus';
 import { useExploreStore, type SheetSnap } from './store';
 import { useSelection } from './url-state';
 import { InspectorPlaybackContext } from './views/SiteView';
-import { peekLine, peekSelected } from './workspace-copy';
+import { PEEK_FAILED, PEEK_LOADING, peekLine, peekSelected } from './workspace-copy';
 
 /**
  * InspectorSheet (06-13, UI-SPEC "Tablet and phone: Inspector bottom sheet (D-03)", N-2 and A-20): the Inspector below
@@ -124,11 +125,11 @@ function HandleRow({ snap, onToggle, drag, children, trailing }: HandleRowProps)
 }
 
 /** The one-line Peek content. */
-function PeekLine({ site, shown }: { site: ContractSite | undefined; shown: number }) {
+function PeekLine({ site, shown, failed }: { site: ContractSite | undefined; shown: number | undefined; failed: boolean }) {
   if (site === undefined) {
     return (
       <p data-testid="sheet-peek" className="text-body min-w-0 truncate">
-        {peekLine(shown)}
+        {shown !== undefined ? peekLine(shown) : failed ? PEEK_FAILED : PEEK_LOADING}
       </p>
     );
   }
@@ -199,13 +200,15 @@ function FullBody({ sites, snap, onToggle, drag }: { sites: readonly ContractSit
 export interface InspectorSheetProps {
   /** Every contract site. */
   sites: readonly ContractSite[];
-  /** How many sites pass the filters: the number in the Peek line. */
-  shown: number;
+  /** How many sites pass the filters: the number in the Peek line. Undefined until the contract has loaded. */
+  shown: number | undefined;
+  /** The contract could not be loaded: the Peek line says so instead of a count. */
+  failed?: boolean;
   /** The id of the sheet's `aside`, the target of the "Skip to Inspector" link. */
   id: string;
 }
 
-export function InspectorSheet({ sites, shown, id }: InspectorSheetProps) {
+export function InspectorSheet({ sites, shown, failed = false, id }: InspectorSheetProps) {
   const snap = useExploreStore((state) => state.sheetSnap);
   const setSnap = useExploreStore((state) => state.setSheetSnap);
   const { siteId } = useSelection();
@@ -224,6 +227,16 @@ export function InspectorSheet({ sites, shown, id }: InspectorSheetProps) {
     // Closing Full returns focus to the handle button (React Aria restores it too; this also covers a Full that a drag opened).
     if (before === 'full') handleOf(rootRef.current)?.focus({ preventScroll: true });
   }, [snap, playback]);
+
+  // "Open details" goes away when it is pressed, and Escape on Half removes the content that had focus. Focus then goes
+  // to the Inspector's heading when there is one to read, else to the handle button.
+  const keeper = useFocusKeeper(() => {
+    const root = rootRef.current;
+    const headingId = root?.querySelector('[role="region"][aria-labelledby]')?.getAttribute('aria-labelledby');
+    const heading = headingId ? document.getElementById(headingId) : null;
+    if (heading !== null) focusElement(heading);
+    else handleOf(root)?.focus({ preventScroll: true });
+  });
 
   const expand = () => setSnap(snap === 'peek' ? 'half' : 'full');
   const stepDown = (current: SheetSnap): SheetSnap => (current === 'full' ? 'half' : 'peek');
@@ -288,6 +301,7 @@ export function InspectorSheet({ sites, shown, id }: InspectorSheetProps) {
         data-inspector-sheet=""
         data-snap={snap}
         onKeyDown={onKeyDown}
+        {...keeper}
         className={clsx(
           'bg-panel absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden focus-visible:focus-ring-inset',
           'transition-[height] duration-(--duration-base) ease-(--ease)',
@@ -307,7 +321,7 @@ export function InspectorSheet({ sites, shown, id }: InspectorSheetProps) {
             ) : null
           }
         >
-          {snap === 'peek' ? <PeekLine site={site} shown={shown} /> : <GrabBar />}
+          {snap === 'peek' ? <PeekLine site={site} shown={shown} failed={failed} /> : <GrabBar />}
         </HandleRow>
         {snap === 'half' ? (
           <div className="min-h-0 flex-1">

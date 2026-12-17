@@ -20,8 +20,10 @@ export type CameraRequest =
 export type SequencedCameraRequest = CameraRequest & { seq: number };
 
 interface ExploreStore {
-  /** The one polite live region's text. Setting the same text again does not re-announce it. */
+  /** The one polite live region's text. */
   announcement: string;
+  /** Increases with every announcement: the region re-renders its text, so the same words twice are spoken twice. */
+  announceSeq: number;
   announce: (message: string) => void;
   /** An inline notice (an unknown id dropped from the URL), shown in the Inspector until the next selection. */
   notice: string | null;
@@ -38,6 +40,9 @@ interface ExploreStore {
   /** True once a selection has opened the sheet; later selections keep whatever height the visitor chose. */
   sheetOpenedOnce: boolean;
   markSheetOpened: () => void;
+  /** True while the compare dialog is open: the Bench pauses, so two recordings never sound at once. */
+  compareOpen: boolean;
+  setCompareOpen: (open: boolean) => void;
   /** The filter rail's sheet below 1280 px. */
   filtersOpen: boolean;
   setFiltersOpen: (open: boolean) => void;
@@ -45,7 +50,8 @@ interface ExploreStore {
 
 export const useExploreStore = create<ExploreStore>((set) => ({
   announcement: '',
-  announce: (message) => set({ announcement: message }),
+  announceSeq: 0,
+  announce: (message) => set((state) => ({ announcement: message, announceSeq: state.announceSeq + 1 })),
   notice: null,
   setNotice: (text) => set({ notice: text }),
   hoveredId: null,
@@ -57,6 +63,8 @@ export const useExploreStore = create<ExploreStore>((set) => ({
   setSheetSnap: (snap) => set({ sheetSnap: snap }),
   sheetOpenedOnce: false,
   markSheetOpened: () => set({ sheetOpenedOnce: true }),
+  compareOpen: false,
+  setCompareOpen: (open) => set({ compareOpen: open }),
   filtersOpen: false,
   setFiltersOpen: (open) => set({ filtersOpen: open }),
 }));

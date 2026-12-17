@@ -3,7 +3,7 @@
 import clsx from 'clsx';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useQueryStates } from 'nuqs';
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useSyncExternalStore } from 'react';
+import { memo, useEffect, useId, useMemo, useRef } from 'react';
 import { useContract, type ContractSite } from '@/features/contract';
 import {
   ProvenanceChip,
@@ -24,6 +24,7 @@ import { CompareChips } from './CompareChips';
 import { excerptForSite } from './recordings';
 import { useExploreStore } from './store';
 import { exploreParsers, useExploreActions, useSelection } from './url-state';
+import { useMediaQuery } from './use-media-query';
 import { BENCH_CLUSTER, BENCH_EMPTY, benchAttribution, benchNoClip, playbackStopped } from './workspace-copy';
 
 /**
@@ -42,24 +43,6 @@ import { BENCH_CLUSTER, BENCH_EMPTY, benchAttribution, benchNoClip, playbackStop
 
 const STRIP_QUERY = '(min-width: 1024px)';
 const SHORT_QUERY = '(max-height: 799px)';
-
-/** A media query as a boolean; `fallback` is used on the server and where matchMedia does not exist (a test environment). */
-function useMediaQuery(query: string, fallback: boolean): boolean {
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      if (typeof window.matchMedia !== 'function') return () => undefined;
-      const list = window.matchMedia(query);
-      list.addEventListener('change', onChange);
-      return () => list.removeEventListener('change', onChange);
-    },
-    [query],
-  );
-  const getSnapshot = useCallback(
-    () => (typeof window.matchMedia === 'function' ? window.matchMedia(query).matches : fallback),
-    [query, fallback],
-  );
-  return useSyncExternalStore(subscribe, getSnapshot, () => fallback);
-}
 
 /** The well's metadata-only description: duration, rate and the manifest RMS level, never anything about content. */
 function describeExcerpt(excerpt: AudioExcerpt): string {
@@ -133,6 +116,14 @@ export const BenchBody = memo(function BenchBody({ site, playback }: BenchBodyPr
     [excerptId, buffer, samples, sampleRate],
   );
   const transport = useTransport({ clips: transportClips, wells: [wellRef], observe: observeRef });
+
+  // The compare dialog has its own transport: pause this one while it is open, so two recordings never sound at once.
+  // The playhead stays where it was, and nothing resumes by itself.
+  const compareOpen = useExploreStore((state) => state.compareOpen);
+  const { status: transportStatus, playPause } = transport;
+  useEffect(() => {
+    if (compareOpen && (transportStatus === 'playing' || transportStatus === 'loading')) playPause();
+  }, [compareOpen, transportStatus, playPause]);
 
   // Tell the announcer whether this site's clip is playing (see usePlaybackStopAnnouncer for why it runs every commit).
   useEffect(() => {
@@ -264,6 +255,7 @@ export function Bench({ sites }: BenchProps) {
           aria-label={open ? 'Collapse bench' : 'Expand bench'}
           aria-expanded={open}
           aria-controls={open ? bodyId : undefined}
+          data-bench-toggle=""
           onPress={() => {
             // Collapsing is the person's own act and ends playback with the body; it is not a clip change to announce.
             playback.reset();

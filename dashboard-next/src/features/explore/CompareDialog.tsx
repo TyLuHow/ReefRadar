@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import type { ContractSite } from '@/features/contract';
 import { CompareDeck, type CompareSlot } from '@/features/instrument';
 import { Button, Dialog } from '@/features/ui';
@@ -23,6 +24,12 @@ import { compareButtonLabel } from './workspace-copy';
 const SLOT_INDEX: Record<CompareSlot, number> = { A: 0, B: 1, C: 2 };
 
 function CompareBody({ ids, sites }: { ids: readonly string[]; sites: readonly ContractSite[] }) {
+  const setCompareOpen = useExploreStore((state) => state.setCompareOpen);
+  // This body is mounted exactly while the dialog is open, also when removing a member closes it.
+  useEffect(() => {
+    setCompareOpen(true);
+    return () => setCompareOpen(false);
+  }, [setCompareOpen]);
   const { rows, clips } = useCompareClips(ids, sites);
   const { toggleCompare } = useExploreActions();
   const announce = useExploreStore((state) => state.announce);

@@ -112,7 +112,7 @@ export function OverviewView({ headingId, onOpenDataset }: OverviewViewProps) {
     body = (
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <Stat value={filtered.length} label="sites" />
+          <Stat value={filtered.length} label={filtered.length === 1 ? 'site' : 'sites'} />
           <div className="font-data text-body flex flex-col" data-testid="overview-lines">
             {lines.map((line) => (
               <p key={line}>{line}</p>

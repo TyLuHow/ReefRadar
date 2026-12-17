@@ -288,8 +288,10 @@ export interface CameraState {
  * `{ history: 'replace' }`: a pan or zoom must never add a history entry, and must never ride along
  * with a push (RESEARCH Pitfall 3).
  */
-/** The workspace route; the camera is only ever written while the browser is on it. */
-const EXPLORE_PATH = '/explore';
+/** True on the workspace route; the camera is only ever written while the browser is on it. */
+function onExplore(pathname: string): boolean {
+  return pathname === '/explore' || pathname.startsWith('/explore/');
+}
 
 export function useCamera(): CameraState {
   const [raw, setRaw] = useQueryStates(cameraParsers);
@@ -303,7 +305,7 @@ export function useCamera(): CameraState {
     (next: Camera) => {
       // A client-side navigation away (the header links) can land a late moveend after the URL has already
       // changed; writing then would put the Explore camera on the next page's address.
-      if (typeof window !== 'undefined' && !window.location.pathname.startsWith(EXPLORE_PATH)) return;
+      if (typeof window !== 'undefined' && !onExplore(window.location.pathname)) return;
       void setRaw(roundCamera(next), { history: 'replace' });
     },
     [setRaw],

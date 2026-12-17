@@ -186,6 +186,7 @@ export function ExploreWorkspace({ embedded = false }: ExploreWorkspaceProps = {
   const { siteId, clusterId, selectSite, selectCluster, clearSelection } = useSelection();
   const view = useView();
   const announcement = useExploreStore((state) => state.announcement);
+  const announceSeq = useExploreStore((state) => state.announceSeq);
   const atlasId = useId();
   const inspectorId = useId();
   const list = sites.data;
@@ -239,7 +240,8 @@ export function ExploreWorkspace({ embedded = false }: ExploreWorkspaceProps = {
         </>
       )}
       <div role="status" aria-live="polite" className="sr-only">
-        {announcement}
+        {/* Keyed, so the same words announced again are new content and are read again. */}
+        <span key={announceSeq}>{announcement}</span>
       </div>
       {railDocked ? null : (
         <Sheet side={sheetFromRight ? 'right' : 'bottom'} title="Filters" isOpen={filtersOpen} onOpenChange={setFiltersOpen}>
@@ -247,7 +249,7 @@ export function ExploreWorkspace({ embedded = false }: ExploreWorkspaceProps = {
           {/* The Sheet has no action row, so the primary action closes it from a footer that sticks to the end of the scroll. */}
           <div className="bg-ground border-rule sticky bottom-0 -mx-6 mt-4 -mb-4 border-t px-6 py-3">
             <Button variant="primary" className="w-full" onPress={() => setFiltersOpen(false)}>
-              {showSitesButton(filtered?.length ?? 0)}
+              {showSitesButton(filtered?.length)}
             </Button>
           </div>
         </Sheet>
@@ -339,7 +341,7 @@ export function ExploreWorkspace({ embedded = false }: ExploreWorkspaceProps = {
             </aside>
           ) : null}
         </div>
-        {dockedInspector ? null : <InspectorSheet id={inspectorId} sites={list ?? []} shown={filtered?.length ?? 0} />}
+        {dockedInspector ? null : <InspectorSheet id={inspectorId} sites={list ?? []} shown={filtered?.length} failed={contractFailed} />}
       </div>
       {list !== undefined && !embedded ? <AttributionRow sites={list} /> : null}
     </>

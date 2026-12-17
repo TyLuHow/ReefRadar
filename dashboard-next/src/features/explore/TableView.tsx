@@ -5,6 +5,7 @@ import { Fragment, useEffect, useMemo, type PointerEvent } from 'react';
 import type { ContractSite } from '@/features/contract';
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/features/instrument';
 import { HABITAT_STATUSES, STATUS_LABELS, StatusMark } from '@/features/ui';
+import { LocationOnlyMark } from './LocationOnlyMark';
 import { recordedSiteIds } from './recordings';
 import { useExploreStore } from './store';
 import { SORT_COLUMNS, exploreParsers, useExploreActions, type SortColumn, type SortState } from './url-state';
@@ -52,13 +53,14 @@ function SiteId({ id }: { id: string }) {
   );
 }
 
-/** The dashed mark of a location-only site (the MarkLayer encoding): ground fill, dashed ink stroke, no status colour. */
-function LocationOnlyMark() {
-  return (
-    <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden="true" focusable="false" className="shrink-0" data-dashed-mark="">
-      <circle cx={8} cy={8} r={6} className="fill-ground stroke-ink" strokeWidth={2} strokeDasharray="3 2" />
-    </svg>
-  );
+/** A dataset name that may wrap where a new word starts inside it ("CoralSound|Explorer"), so one long name does not set the column's width. */
+function DatasetName({ name }: { name: string }) {
+  return name.split(/(?<=[a-z])(?=[A-Z])/).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 ? <wbr /> : null}
+      {part}
+    </Fragment>
+  ));
 }
 
 const EVIDENCE_LABELS = { acoustic_reference: 'Acoustic reference', location_only: 'Location only' } as const;
@@ -97,7 +99,7 @@ export const TABLE_COLUMNS: readonly DataTableColumn<ContractSite>[] = [
     ),
   },
   { id: 'place', label: 'Place', sortable: true, sortValue: (site) => site.location_label, render: (site) => site.location_label },
-  { id: 'dataset', label: 'Dataset', sortable: true, sortValue: (site) => site.dataset_name, render: (site) => site.dataset_name },
+  { id: 'dataset', label: 'Dataset', sortable: true, sortValue: (site) => site.dataset_name, render: (site) => <DatasetName name={site.dataset_name} /> },
   {
     id: 'evidence',
     label: 'Evidence',
@@ -141,12 +143,13 @@ export function TableView({ id, sites, total, selectedId }: TableViewProps) {
       id={id}
       tabIndex={-1}
       aria-label="Site table"
-      className="bg-ground focus-visible:focus-ring-inset min-h-0 flex-1 overflow-y-auto p-5"
+      className="bg-ground focus-visible:focus-ring-inset min-h-0 flex-1 overflow-y-auto px-2.5 py-5"
       onPointerOver={onPointerOver}
       onPointerLeave={() => setHovered(null)}
     >
       <DataTable<ContractSite>
         title="Reference sites"
+        density="compact"
         noun="sites"
         nounSingular="site"
         columns={TABLE_COLUMNS}
