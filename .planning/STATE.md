@@ -4,7 +4,7 @@ milestone: v2
 current_phase: 6
 current_phase_name: Instrument Shell & Atlas
 status: executing
-stopped_at: "Paused in quick task 261216-a7o: 11 of 45 sites fetched, 3 embedded, nothing fitted; rerun fetch and embed"
+stopped_at: "Retraining trial 261216-a7o finished: fail. Waiting for the owner on the health label and the Phase 6 checks"
 last_updated: "2026-12-17T07:45:38.443Z"
 last_activity: 2026-12-16
 last_activity_desc: 06-18 complete, owner chose keep-atlas
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 Phase: 6 (Instrument Shell & Atlas) — EXECUTING
 Plan: 18 of 18 (all executed)
 Status: Phase gap closed and all 15 review findings fixed (5ee1f42); new screenshot baselines committed (2b712d5) and CI green (run 49967375748); phase waits for 8 human checks (06-UAT.md)
-Last activity: 2026-12-16 — Completed quick task 261216-0x5: Seychelles pilot, the current model does not transfer
+Last activity: 2026-12-17 — Retraining trial 261216-a7o: fail (0.584 against 0.65), nothing deployed
 
 Progress: [████████████████████] 20/20 plans ([██░░░░░░░░] 18%)
 
@@ -254,6 +254,7 @@ None yet.
 | 261216-r61 | Close the Phase 6 gap and the review findings | 2026-12-16 | 5ee1f42 | [261216-r61-close-phase-6-verification-gap-and-revie](./quick/261216-r61-close-phase-6-verification-gap-and-revie/) |
 | 5 | Sound tray no longer scrolls while loading; the axe check waits for the maps | 2026-12-17 | 43b0def | — |
 | 6 | Phase 6 security, coverage and design reviews; fixes for what they found | 2026-12-17 | d0c9c82 | — |
+| 261216-a7o | Retraining trial on all MARRS sites: fail, 0.584 balanced accuracy against 0.65 | 2026-12-17 | 3d77eec | [261216-a7o-retraining-trial-on-all-marrs-sites](./quick/261216-a7o-retraining-trial-on-all-marrs-sites/) |
 
 ## Deferred Verification
 
