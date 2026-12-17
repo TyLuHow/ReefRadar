@@ -52,6 +52,8 @@ This tested one simple model on one set of embeddings with 31 sites. It does not
 
 Stop showing a health label for uploaded recordings. Keep what the project can back up: real recordings, the reference reefs that sound most alike, and the dataset authors' own labels with their source. Nothing in the app or the live service was changed.
 
+**Owner's decision, 2026-12-17:** keep the health label for now. The trial result above is unchanged.
+
 If the label is dropped, Phase 9 (results as search) already fits. Phase 12 (choose and retrain a model) would need new goals, because more clips from the same 45 sites will not add independent places.
 
 Whatever is decided about the label, one problem found in the Seychelles pilot remains: the live service keeps sound up to 16 kHz, while the reference audio stops at 8 kHz. That can also change which reefs an upload is matched to.

@@ -4,7 +4,7 @@ milestone: v2
 current_phase: 6
 current_phase_name: Instrument Shell & Atlas
 status: executing
-stopped_at: "Retraining trial 261216-a7o finished: fail. Waiting for the owner on the health label and the Phase 6 checks"
+stopped_at: "Retraining trial 261216-a7o finished: fail. Owner keeps the health label for now (2026-12-17). Waiting for the owner on the Phase 6 checks"
 last_updated: "2026-12-17T07:45:38.443Z"
 last_activity: 2026-12-16
 last_activity_desc: 06-18 complete, owner chose keep-atlas
@@ -273,5 +273,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-16T14:23:43.815Z
-Stopped at: Retraining trial 261216-a7o finished (fail). Waiting for the owner: health label, screenshots, 06-UAT.md
+Stopped at: Retraining trial 261216-a7o finished (fail). Owner keeps the health label for now (2026-12-17). Waiting for the owner: push and screenshots, 06-UAT.md
 Resume file: .planning/phases/06-instrument-shell-atlas/06-UI-SPEC.md
