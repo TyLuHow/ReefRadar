@@ -2,7 +2,7 @@
 phase: 06-instrument-shell-atlas
 verified: 2026-12-16T21:30:00Z
 status: human_needed
-score: 4/5 roadmap success criteria verified (SC5 is open: owner decision on site-wide navigation, and its visual clause is not passed on 5ee1f42 because CI has not run and the screenshot baselines are stale)
+score: 4/5 roadmap success criteria verified (SC5 is open: owner decision on site-wide navigation; its visual clause passes since CI run 49967375748 on 2b712d5)
 covered_files:
   - ".planning/phases/06-instrument-shell-atlas/06-01-PLAN.md"
   - ".planning/phases/06-instrument-shell-atlas/06-01-SUMMARY.md"
@@ -146,7 +146,7 @@ human_verification:
     expected: "Peek, Half and Full snap by drag direction with the 25 percent threshold; the map stays interactive at Half; the selection is untouched"
     why_human: "explore-sheet.spec.ts drives the handle with a mouse; touch gestures, inertia and browser scroll-chaining on a real device are not exercised. PHASE-6-VISUAL-REVIEW check 1, still pending."
   - test: "Play the Bench clip and the Compare recordings dialog on a real device; change the selection while it plays; open the compare dialog while the Bench is playing"
-    expected: "Real attributed audio is audible; a selection change silences it, resets the playhead and announces 'Playback stopped. Clip changed to <built-in function id>.'; opening the compare dialog pauses the Bench, so two recordings never sound at once"
+    expected: "Real attributed audio is audible; a selection change silences it, resets the playhead and announces 'Playback stopped. Clip changed to {id}.'; opening the compare dialog pauses the Bench, so two recordings never sound at once"
     why_human: "CI asserts transport state and the live region (explore-bench.spec.ts, explore-fixes.spec.ts) and audio-engine.test.ts asserts dispose stops the source against a test double; audible output cannot be asserted headless. PHASE-6-VISUAL-REVIEW check 2, still pending."
   - test: "On the live /explore route at real cluster sizes, zoom through world, named hexagons and sites, with the 21-site South Sulawesi cluster as the stress case"
     expected: "Thresholds 4 and 6 (geometry.ts) feel right; hexagon counts, leader lines and the 21-site ring are legible and nothing is hidden, including by the offset caption"
@@ -371,6 +371,8 @@ Also carried but not named by the requirement: `sort` (table order, `url-state.t
 **Why human:** Recorded as unanswered in `PHASE-6-VISUAL-REVIEW.md`.
 
 ### Gaps Summary
+
+**Update, 2026-12-16, after the verifier's pass:** item 1 below is done. Ten Explore shots regenerated from CI run 49963956792 and compared old against new by Claude, not yet by the owner: seven-column table with whole words, one-line map note with ind_H6 visible, no Fly to buttons in Table view. The other 214 images are byte-identical. No shot shows a location-only row (South Sulawesi has none); that is covered by tests only. CI run 49967375748 on 2b712d5: every job green. Statements elsewhere in this report that CI has not run or that baselines are stale describe the state before `2b712d5`.
 
 No open gaps on `5ee1f42`. The one failed clause (ATLAS-04, the Cluster view mini-table) is closed. What stops this from being `passed`:
 

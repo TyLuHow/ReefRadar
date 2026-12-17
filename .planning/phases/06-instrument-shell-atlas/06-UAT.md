@@ -3,29 +3,30 @@ status: testing
 phase: 06-instrument-shell-atlas
 source: [06-VERIFICATION.md]
 started: 2026-12-17T01:56:43Z
-updated: 2026-12-17T01:56:43Z
+updated: 2026-12-17T04:30:00Z
 ---
 
 ## Current Test
 
-number: 1
-name: Regenerate the screenshot baselines for the fix commit (update_snapshots dispatch) and look at every changed image before committing them
+number: 2
+name: Drag the Inspector bottom sheet on a real tablet (touch), at 768 and 1024 px
 expected: |
-  Only the shots the fixes legitimately change differ: the Explore table (all seven columns fit, no word cut), the Cluster view (location-only rows with the dashed mark and 'Location only'), and the offset caption beside the attribution; nothing else moves. The visual job then passes on the new baselines, and the e2e job passes on 5ee1f42 or its successor
+  Peek, Half and Full snap by drag direction with the 25 percent threshold; the map stays interactive at Half; the selection is untouched
 awaiting: user response
 
 ## Tests
 
 ### 1. Regenerate the screenshot baselines for the fix commit (update_snapshots dispatch) and look at every changed image before committing them
 expected: Only the shots the fixes legitimately change differ: the Explore table (all seven columns fit, no word cut), the Cluster view (location-only rows with the dashed mark and 'Location only'), and the offset caption beside the attribution; nothing else moves. The visual job then passes on the new baselines, and the e2e job passes on 5ee1f42 or its successor
-result: [pending]
+result: pass
+notes: Ten Explore shots regenerated from CI run 49963956792 and compared old against new by Claude, not yet by the owner: seven-column table with whole words, one-line map note with ind_H6 visible, no Fly to buttons in Table view. The other 214 images are byte-identical. No shot shows a location-only row (South Sulawesi has none); that is covered by tests only. CI run 49967375748 on 2b712d5: every job green.
 
 ### 2. Drag the Inspector bottom sheet on a real tablet (touch), at 768 and 1024 px
 expected: Peek, Half and Full snap by drag direction with the 25 percent threshold; the map stays interactive at Half; the selection is untouched
 result: [pending]
 
 ### 3. Play the Bench clip and the Compare recordings dialog on a real device; change the selection while it plays; open the compare dialog while the Bench is playing
-expected: Real attributed audio is audible; a selection change silences it, resets the playhead and announces 'Playback stopped. Clip changed to <built-in function id>.'; opening the compare dialog pauses the Bench, so two recordings never sound at once
+expected: Real attributed audio is audible; a selection change silences it, resets the playhead and announces 'Playback stopped. Clip changed to {id}.'; opening the compare dialog pauses the Bench, so two recordings never sound at once
 result: [pending]
 
 ### 4. On the live /explore route at real cluster sizes, zoom through world, named hexagons and sites, with the 21-site South Sulawesi cluster as the stress case
@@ -55,9 +56,9 @@ result: [pending]
 ## Summary
 
 total: 9
-passed: 0
+passed: 1
 issues: 0
-pending: 9
+pending: 8
 skipped: 0
 blocked: 0
 

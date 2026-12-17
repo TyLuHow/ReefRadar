@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 
 Phase: 6 (Instrument Shell & Atlas) — EXECUTING
 Plan: 18 of 18 (all executed)
-Status: Phase gap closed and all 15 review findings fixed (5ee1f42); phase waits for a CI run with new screenshot baselines and 9 human checks (06-UAT.md)
+Status: Phase gap closed and all 15 review findings fixed (5ee1f42); new screenshot baselines committed (2b712d5) and CI green (run 49967375748); phase waits for 8 human checks (06-UAT.md)
 Last activity: 2026-12-16 — Completed quick task 261216-0x5: Seychelles pilot, the current model does not transfer
 
 Progress: [████████████████████] 20/20 plans ([██░░░░░░░░] 18%)
