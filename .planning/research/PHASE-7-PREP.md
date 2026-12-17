@@ -21,7 +21,7 @@ Prepared 2026-12-17 to speed up `/gsd-discuss-phase 7`. Nothing here is decided.
 
 The four clips now used were all recorded at 12:00, but the "restored under 3 months" clip (`ind_N1`) is from 7 September 2022 and the other three are from 30 August.
 
-The recorders overlapped†: `ind_D1`, `ind_R1` and `ind_H1` ran from 30 August to 21 or 22 September, and `ind_N1` from 7 to 12 September. So all four rungs can probably come from the same day and hour, which removes one unfair difference. That needs three new excerpts. It has not been checked file by file.
+**They can come from the same minute†.** The archive listings show 4,033 one-minute clips recorded at the same time at all four sites, from 6 to 13 September 2022 and covering every hour. Noon is available on six days. That removes the date and time difference, and needs new excerpts for at least the other three sites.
 
 It stays four different places, up to 1,060 m apart†, so the wording must not suggest one reef healing over time.
 
@@ -29,11 +29,20 @@ It stays four different places, up to 1,060 m apart†, so the wording must not 
 
 The first three shape the rest.
 
-1. **What to call the bands.** The roadmap says fish, grazing and snapping shrimp. The project's own rules and tests ban those words on a band†, because energy in a band does not show which animal made it.
-   - **Suggested:** name bands by frequency ("Below 800 Hz"), with a cited note on what is often heard there.
+1. **What to call the bands.** The roadmap says fish, grazing and snapping shrimp. The project's own rules and tests ban species names on a band†, because energy in a band does not show which animal made it.
+   - **Suggested:** two bands named by frequency, with a cited note on what is usually heard there. Drop "grazing" as a band of its own.
    - Or: keep the animal names with a "not species identification" caveat, and change the rules on purpose.
-2. **Which source backs the bands.** No band reference is in `citations.json`. Candidate ranges in the research notes were never checked against a paper.
-   - **Suggested:** research finds and verifies a source first. If none fits, label the bands as a listening aid with no citation.
+2. **Which source backs the bands.** Nothing in `citations.json` does, but a good source exists (read in the papers, 2026-12-17). Two studies of South Sulawesi reefs, with authors in common with MARRS, use the same two bands:
+
+   | Band | What the authors say is in it |
+   |---|---|
+   | 50 to 800 Hz | Fish calls, which are mostly below 800 Hz |
+   | 2 to 7 kHz | Invertebrates, mainly snapping shrimp |
+
+   - Lamont et al. 2021, *Journal of Applied Ecology*, doi:10.1111/1365-2664.14089
+   - Williams et al. 2022, *Ecological Indicators* 140, 108986, doi:10.1016/j.ecolind.2022.108986
+   - **Suggested:** use these two bands and cite both papers. They fit under our 8 kHz limit. The gap from 0.8 to 2 kHz is theirs; playing all bands must still play everything.
+   - Feeding sounds of parrotfish are reported at 2 to 6 kHz (Tricas and Boyle 2014, seen only in a search summary, not read). That lies inside the shrimp band, so a filter could not separate them.
 3. **What "Listen" opens.** It goes to the old `/experience` page today.
    - **Suggested:** point it at the new Bench, and retire the old demo and compare pages once their features have moved.
 4. **The third recording.**
