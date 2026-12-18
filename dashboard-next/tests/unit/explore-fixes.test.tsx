@@ -10,6 +10,7 @@ import { deriveClusters } from '@/features/explore/derive';
 import { CompareChips } from '@/features/explore/CompareChips';
 import { MAX_COMPARE } from '@/features/explore/compare';
 import { recordedSiteIds } from '@/features/explore/recordings';
+import { NOT_RECORDED } from '@/features/explore/inspector-copy';
 import { InspectorPanel } from '@/features/explore/InspectorPanel';
 import { InspectorSheet } from '@/features/explore/InspectorSheet';
 import { useExploreStore } from '@/features/explore/store';
@@ -91,9 +92,11 @@ describe('SiteView: the dataset label shows whenever the contract has one', () =
 
   it('an unknown-status site without a label does not claim a label is missing', () => {
     const bare = SITES.find((site) => site.status === 'unknown' && site.label_original === null && site.status_basis !== null);
-    if (bare === undefined) return;
-    show(<SiteView site={bare} sites={SITES} />);
-    expect(screen.getByText(bare.status_basis!)).toBeInTheDocument();
+    expect(bare, 'the contract fixture holds an unlabelled unknown site with a basis').toBeDefined();
+    show(<SiteView site={bare!} sites={SITES} />);
+    expect(screen.getByText(bare!.status_basis!)).toBeInTheDocument();
+    // The label line is a paragraph: "Not recorded" there would say the dataset omitted a label it never had.
+    expect(screen.queryAllByText(NOT_RECORDED).filter((element) => element.tagName === 'P')).toHaveLength(0);
   });
 });
 
