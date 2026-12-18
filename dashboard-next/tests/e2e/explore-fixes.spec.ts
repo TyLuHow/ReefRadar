@@ -170,8 +170,14 @@ test.describe('map', () => {
     const slug = (await hexagon.getAttribute('data-cluster'))!;
     const first = SITES.filter((site) => clusterSlug(site.region) === slug).map((site) => site.site_id).sort()[0]!;
     await hexagon.click();
+    // Park the pointer outside the Atlas so no site mark is hovered once the hexagon is gone.
+    await page.mouse.move(1, 1);
     await expect.poll(() => searchParam(page, 'cluster')).toBe(slug);
-    await expect(page.locator(`[data-mark-layer] button[data-site-id="${first}"]`)).toBeVisible();
+    await expect(page.locator(`[data-mark-layer] button[data-site-id="${first}"]`)).toBeFocused();
+    // A chip is drawn only once the map has stopped, so wait out the fly before looking for one.
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __exploreMap?: { isMoving(): boolean } }).__exploreMap?.isMoving()))
+      .toBe(false);
     // The chip text starts with the site id: no visible chip is about the site that was never pointed at.
     await expect(page.locator('[data-label-chip][data-visible]').filter({ hasText: first })).toHaveCount(0);
   });
