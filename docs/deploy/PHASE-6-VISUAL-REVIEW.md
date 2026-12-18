@@ -46,7 +46,7 @@ These cannot be asserted by a headless browser. Every result is pending until th
 
 - Legacy pages have no link to `/explore`. The legacy navigation is unchanged on purpose, because it appears in the 33 legacy baselines. A link there is override O-1 (it changes all 33 baselines and needs a visual-change record and a regeneration dispatch) or comes with Phase 17. Expected under the production merge hold.
 - The camera latitude and longitude are written to the URL as the map centre, while the UI-SPEC says no site coordinates are written to the URL. Selecting a site zooms to it, so the centre is then that site's coordinates. The sites are public reference sites, so nothing private is exposed; decide whether to keep the behaviour and reword the sentence, or to drop the camera from the URL. **Decided 2026-12-17: keep it.** The UI-SPEC sentence is reworded.
-- The `nuqs` URL-state library is pinned at 2.10.1 (the version approved at the package check in plan 06-01). The research also named 2.10.2; the plan is to upgrade only if the URL flush test starts to flake. Confirm that staying on 2.10.1 is fine.
+- The `nuqs` URL-state library is pinned at 2.10.1 (the version approved at the package check in plan 06-01). The research also named 2.10.2; the plan is to upgrade only if the URL flush test starts to flake. Confirm that staying on 2.10.1 is fine. **Decided 2026-12-17: upgrade.** Now pinned at 2.10.3.
 
 ## Owner decision
 

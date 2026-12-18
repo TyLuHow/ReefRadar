@@ -52,15 +52,15 @@ notes: Owner chose (a) on 2026-12-17. The older pages get no link to /explore fo
 
 ### 9. Owner answers on the two other open questions in PHASE-6-VISUAL-REVIEW.md
 expected: Keep or drop camera lat/lng/z in the URL (UI-SPEC line 454 says no site coordinates are written, but a selected site's zoom writes its coordinates as the map centre); confirm nuqs stays at 2.10.1
-result: [pending]
-notes: First half decided 2026-12-17: the owner keeps the map position in the URL, and UI-SPEC line 454 is reworded to match. Still open: nuqs at 2.10.1.
+result: pass
+notes: First half decided 2026-12-17: the owner keeps the map position in the URL, and UI-SPEC line 454 is reworded to match. Second half decided the same day: the owner chose to upgrade nuqs. It is now pinned at exactly 2.10.3 (published 2026-11-10; bug fixes only since 2.10.1, including "keep flushed queue values until the adapter shows them"; same maintainer, dependencies and peers, no install scripts, npm signatures verified). Unit tests pass, the Explore link tests passed five times in a row, and the batching rule in RESEARCH Pattern 1 is unchanged (`debounce-*.js`). Local browser runs timed out on a heavily loaded Mac (load average 46 on 12 cores), so CI on the upgrade commit is the browser check.
 
 ## Summary
 
 total: 9
-passed: 2
+passed: 3
 issues: 0
-pending: 7
+pending: 6
 skipped: 0
 blocked: 0
 
