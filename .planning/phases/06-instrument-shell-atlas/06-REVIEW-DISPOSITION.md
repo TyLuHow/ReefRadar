@@ -5,16 +5,32 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: fixed
-    title: "Unknown-status sites that carry a dataset label never show that label or its definition"
+    disposition: open
+    title: "The new bottom padding can make a fit impossible on a short map, and MapLibre then ignores the fit"
   - id: WR-02
     severity: warning
-    disposition: fixed
-    title: "A filter that leaves one site opens the map at zoom 19, and Back refits to zoom 19"
+    disposition: open
+    title: "Restoring focus after a hexagon is clicked with a mouse also pops the label chip of the first site"
   - id: WR-03
     severity: warning
-    disposition: fixed
-    title: "With WebGL unavailable the \"By sound\" lens is replaced by the map-failure notice"
+    disposition: open
+    title: "A new unit test passes vacuously and does not assert what its title says"
+  - id: IN-01
+    severity: info
+    disposition: open
+    title: "The tiles-failed line clears as soon as any basemap tile loads, so a partial failure can flicker"
+  - id: IN-02
+    severity: info
+    disposition: open
+    title: "A map that failed after it had loaded stays in `map` state"
+  - id: IN-03
+    severity: info
+    disposition: open
+    title: "The compact table header relies on the internal markup of `Column`"
+  - id: IN-04
+    severity: info
+    disposition: open
+    title: "The consolidated compare notice says \"no recording\" for ids the contract does not know"
   - id: WR-04
     severity: warning
     disposition: fixed
@@ -51,42 +67,31 @@ findings:
     severity: warning
     disposition: fixed
     title: "Repeating an action re-announces nothing, because the live-region text does not change"
-  - id: IN-01
-    severity: info
-    disposition: fixed
-    title: "The Overview numeral reads \"1 sites\""
-  - id: IN-02
-    severity: info
-    disposition: fixed
-    title: "`useMediaQuery` is duplicated in Bench.tsx"
-  - id: IN-03
-    severity: info
-    disposition: fixed
-    title: "The camera write guard matches any pathname that begins with `/explore`"
-open: 0
-total: 15
-recorded: 2026-12-16T20:23:36.146Z
+open: 7
+total: 16
+recorded: 2026-12-18T04:07:10.415Z
 ---
 
 # Phase 06: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md |
-| WR-02 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md |
-| WR-03 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md |
-| WR-04 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md |
-| WR-05 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md |
-| WR-06 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md |
-| WR-07 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md |
-| WR-08 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md |
-| WR-09 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md |
-| WR-10 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md |
-| WR-11 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md |
-| WR-12 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md |
-| IN-01 | info | fixed | 5ee1f42, 06-REVIEW-FIX.md |
-| IN-02 | info | fixed | 5ee1f42, 06-REVIEW-FIX.md |
-| IN-03 | info | fixed | 5ee1f42, 06-REVIEW-FIX.md |
+| WR-01 | warning | open | - |
+| WR-02 | warning | open | - |
+| WR-03 | warning | open | - |
+| IN-01 | info | open | - |
+| IN-02 | info | open | - |
+| IN-03 | info | open | - |
+| IN-04 | info | open | - |
+| WR-04 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md (not in the current review) |
+| WR-05 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md (not in the current review) |
+| WR-06 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md (not in the current review) |
+| WR-07 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md (not in the current review) |
+| WR-08 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md (not in the current review) |
+| WR-09 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md (not in the current review) |
+| WR-10 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md (not in the current review) |
+| WR-11 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md (not in the current review) |
+| WR-12 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
