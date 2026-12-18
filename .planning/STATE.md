@@ -1,18 +1,18 @@
 ---
 gsd_state_version: "1.0"
 milestone: v2
-current_phase: 6
-current_phase_name: Instrument Shell & Atlas
+current_phase: 7
+current_phase_name: Listening Bench
 status: executing
 stopped_at: "Retraining trial 261216-a7o finished: fail. Owner keeps the health label for now (2026-12-17). Waiting for the owner on the Phase 6 checks"
-last_updated: "2026-12-17T07:45:38.443Z"
-last_activity: 2026-12-16
+last_updated: "2026-12-18T12:16:29.138Z"
+last_activity: 2026-12-17
 last_activity_desc: 06-18 complete, owner chose keep-atlas
-state_head: d0c9c828e58dc9a75c677004b14dac4db406d895
+state_head: 20f242dbbabb2579c1b67c5d2bd1f7fa4ab8a8ad
 progress:
   total_phases: 17
   completed_phases: 4
-  total_plans: 107
+  total_plans: 135
   completed_plans: 107
 milestone_name: Reef Soundscape Research Instrument
 ---
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 
 ## Current Position
 
-Phase: 6 (Instrument Shell & Atlas) — EXECUTING
+Phase: 7 (Listening Bench) — READY TO EXECUTE
 Plan: 18 of 18 (all executed)
 Status: Phase gap closed and all 15 review findings fixed (5ee1f42); new screenshot baselines committed (2b712d5) and CI green (run 49967375748); phase waits for 8 human checks (06-UAT.md)
 Last activity: 2026-12-17 — Retraining trial 261216-a7o: fail (0.584 against 0.65), nothing deployed

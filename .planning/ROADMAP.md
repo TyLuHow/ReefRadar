@@ -484,7 +484,61 @@ Plans:
   4. User can play the South Sulawesi recovery ladder — degraded, restored <3 months, restored 32–53 months, healthy — at one location, with each rung's definition shown and no implied continuous trajectory.
   5. The bench is fully keyboard-operable (play/pause, step by window, band toggles, compare swap) with visible focus, degrades gracefully when Web Audio is unavailable, respects autoplay policy, and passes visual review.
 
-**Plans**: TBD
+**Plans**: 28 plans (12 waves)
+
+Plans:
+**Wave 1**
+- [ ] 07-01-PLAN.md — Tracer: /listen route, featured real clip, band isolation from the one cited band table through the Web Audio engine
+- [ ] 07-02-PLAN.md — Ladder excerpt pipeline (explicit minute, excerpt-id keying, ladder surface flag, listing-only mode; no download)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 07-03-PLAN.md — Region sound-source notes (cited, attribution-only, keyed by region id) and the Inspector site view section
+- [ ] 07-04-PLAN.md — Transport: press before bytes, one player at a time, blocked-sound notice, 4 Hz reduced-motion playhead
+- [ ] 07-05-PLAN.md — Band citations in citations.json and the offline guard-band filter gate on real excerpts
+- [ ] 07-07-PLAN.md — /listen type scale and layout tokens; header Listen goes to /listen
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 07-08-PLAN.md — Source line and reference-label cluster on the featured player
+- [ ] 07-22-PLAN.md — Native audio fallback (first on the explore Bench) and three- and four-clip gains
+- [ ] 07-06-PLAN.md — Owner go-ahead, then the same-minute ladder excerpts (checkpoint; after the 07-05 citations)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 07-09-PLAN.md — Compare deck plays three clips: Listening-to switch, three-point crossfader, 1/2/3 keys, method disclosure
+- [ ] 07-23-PLAN.md — /listen URL contract and Choose a recording
+- [ ] 07-24-PLAN.md — Confounds block and per-row source lines, first in the explore compare dialog
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 07-10-PLAN.md — Band controls: Hz formatting, playing and citation lines, region notes disclosure, overlay; featured no-Web-Audio branch
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 07-11-PLAN.md — Legacy /experience demo, compare and sample players on the one cited band table, with source lines
+- [ ] 07-12-PLAN.md — /listen compare section with slot picker and shared bands
+- [ ] 07-13-PLAN.md — Landing play-ready island and the timed 5 s test (LISTEN-01)
+- [ ] 07-16-PLAN.md — Explore Bench and compare dialog: reference-label header, bands, sources, method disclosure, secure-context message
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 07-14-PLAN.md — South Sulawesi ladder: one rung at a time, all definitions listed, no implied trajectory
+- [ ] 07-15-PLAN.md — Landing gallery cards gain spectrogram, playhead, source line and bands (inline play kept)
+- [ ] 07-25-PLAN.md — /dashboard/compare on the one cited band table, per-clip source lines, axis at the clip's Nyquist
+- [ ] 07-28-PLAN.md — /dashboard/analyze preview on the one cited band table, limited to the upload's own Nyquist
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 07-17-PLAN.md — Keyboard, no-Web-Audio and autoplay gates on every surface
+- [ ] 07-19-PLAN.md — Fixtures Listen section under every direction
+- [ ] 07-26-PLAN.md — Retire the uncited legacy band tables; one-table test over every product playback surface, no exceptions
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 07-18-PLAN.md — Sources, label wording, layout, targets, axe, type scale, reduced motion and isolation gates
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 07-27-PLAN.md — listen-shots screenshot project, CI dispatch wiring and LFS
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 07-20-PLAN.md — Owner go-ahead, snapshot dispatch, image-by-image review, changed baselines committed (checkpoint)
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 07-21-PLAN.md — Legacy visual-change record, review page and owner visual review (checkpoint)
+
 **UI hint**: yes
 
 ### Phase 8: Guarded Upstream Ingestion
@@ -673,7 +727,7 @@ Numeric order (1 → 17) is a valid order. With parallelization, Data & ML phase
 | 4. Design System & Instrument Primitives | 24/24 | In Progress|  |
 | 5. Preprocessing Parity & Grouped Evaluation | 17/17 | Complete    | 2026-10-16 |
 | 6. Instrument Shell & Atlas | 18/18 | In Progress|  |
-| 7. Listening Bench | 0/TBD | Not started | - |
+| 7. Listening Bench | 0/28 | Planned | - |
 | 8. Guarded Upstream Ingestion | 0/TBD | Not started | - |
 | 9. Analysis Results as Search | 0/TBD | Not started | - |
 | 10. Guarded Public Upload | 0/TBD | Not started | - |
