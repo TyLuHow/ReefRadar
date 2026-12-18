@@ -261,6 +261,7 @@ None yet.
 | Phase | State | Resume |
 |-------|-------|--------|
 | 04 | verification_deferred_human | /gsd-verify-work 4 |
+| 06 | verification_deferred_human | /gsd-verify-work 6 |
 
 ## Deferred Items
 
