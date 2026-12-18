@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useReducedMotion } from '@/features/ui';
 import { createAudioEngine, equalPowerGains, isAudioSupported, type AudioEngine } from './audio-engine';
+import type { BandEdges } from './band-table';
 import { dbToLinear } from './compare-math';
 import { createPlayheadClock } from './playhead-clock';
 import type { SpectrogramHandle } from './Spectrogram';
@@ -42,6 +43,11 @@ export interface UseTransportOptions {
    * expected (0 or negative), so matching never plays a clip louder than its original. Absent means 0 dB.
    */
   levelGainsDb?: number[];
+  /**
+   * 07-01 (LISTEN-04): play only this pass band, through the engine's band-pass graph. Null or absent plays
+   * the unfiltered recording. Keep it in step with the BandToggle selection (`bandEdgesForSelection`).
+   */
+  band?: BandEdges | null;
 }
 
 /** What `useTransport` returns. (Named apart from the `Transport` component.) */
@@ -51,6 +57,8 @@ export interface TransportController {
   positionS: number;
   durationS: number;
   error: Error | null;
+  /** The band the engine is applying, read back from the engine after each change; null is the unfiltered recording. */
+  band: BandEdges | null;
   /** Call from a press handler: the first call creates the AudioContext. */
   playPause: () => void;
   /** Jumps one 5 s window forward (1) or back (-1). */
@@ -93,7 +101,7 @@ function mixGains(clips: TransportClip[], x: number, levelGainsDb?: number[]): R
 
 const noopSubscribe = () => () => undefined;
 
-export function useTransport({ clips, wells, observe, levelGainsDb }: UseTransportOptions): TransportController {
+export function useTransport({ clips, wells, observe, levelGainsDb, band = null }: UseTransportOptions): TransportController {
   const reduced = useReducedMotion(observe);
   const supported = useSyncExternalStore(noopSubscribe, isAudioSupported, () => true);
 
@@ -157,6 +165,15 @@ export function useTransport({ clips, wells, observe, levelGainsDb }: UseTranspo
       engine.dispose();
     };
   }, [engine, stableClips, supported, patch, apply]);
+
+  // The band follows the option: applied to the engine, and read back from it, so what is reported is what is playing.
+  const bandLowHz = band?.lowHz;
+  const bandHighHz = band?.highHz;
+  useEffect(() => {
+    engine.setBand(bandLowHz === undefined || bandHighHz === undefined ? null : { lowHz: bandLowHz, highHz: bandHighHz });
+  }, [engine, supported, stableClips, bandLowHz, bandHighHz]);
+  const subscribeBand = useCallback((notify: () => void) => engine.onBandChange(notify), [engine]);
+  const appliedBand = useSyncExternalStore(subscribeBand, engine.band, () => null);
 
   // Off-screen pauses the clock, never the audio.
   useEffect(() => {
@@ -234,6 +251,7 @@ export function useTransport({ clips, wells, observe, levelGainsDb }: UseTranspo
     positionS: current.positionS,
     durationS,
     error: current.error,
+    band: appliedBand,
     playPause,
     step,
     seek,

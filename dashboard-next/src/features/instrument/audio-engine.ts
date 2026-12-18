@@ -9,17 +9,178 @@
  *    they stay sample-aligned by construction.
  *  - Clips of unequal length are rejected with UnequalLengthError, never stretched or padded.
  *  - Only the bytes of real recordings handed to `load` are ever played. The engine synthesises no
- *    audio of its own.
+ *    audio of its own: the only nodes it adds are gain and biquad filter nodes (never an
+ *    OscillatorNode, never a generated buffer).
+ *  - Band isolation (LISTEN-04, 07-01): `setBand(edges)` plays the recording through a band-pass at the
+ *    band's edges, built by `buildBandGraph` (four biquads, 24 dB per octave per edge); `setBand(null)`
+ *    plays the unfiltered recording through the bypass branch alone, set exactly to 1 with the filter
+ *    chain disconnected. The band graph is built only once a band is first asked for, so a player that
+ *    never filters keeps the plain source -> gain -> destination path.
  *
  * `load` keeps a private copy of the bytes (decodeAudioData detaches the buffer it is given, and the
  * caller's copy belongs to useClipSpectrogram). Decoding happens at the first `play`, once the
  * context exists, and is cached per id.
  */
 
+import type { BandEdges } from './band-table';
+
 /** Two decoded clips may differ by this many seconds before they count as unequal (resampling rounding). */
 const LENGTH_TOLERANCE_S = 0.01;
 /** Gain smoothing time constant: about 50 ms to settle. This is audio de-zippering, not motion. */
 const GAIN_TIME_CONSTANT_S = 0.015;
+/** A smoothed parameter counts as settled after five time constants (about 75 ms). */
+const BAND_SETTLE_S = 5 * GAIN_TIME_CONSTANT_S;
+
+/**
+ * Web Audio's lowpass and highpass `Q` is in decibels, not the linear Q of the textbooks (RESEARCH
+ * Pitfall 4). A 4th-order Butterworth edge is two biquads of the same type with linear Q 0.5412 and
+ * 1.3066, which are about -5.33 dB and +2.32 dB.
+ */
+export const BUTTERWORTH4_Q_DB: readonly [number, number] = [20 * Math.log10(0.5412), 20 * Math.log10(1.3066)];
+
+export interface BandGraph {
+  /**
+   * Plays only `edges` (a band-pass), or the whole recording for null. Gains ramp with the engine's 15 ms
+   * time constant; the idle branch is disconnected once the ramp has settled. `at` is the context time
+   * the change starts (defaults to the context's current time).
+   */
+  setBand(edges: BandEdges | null, at?: number): void;
+  /** Applies a band at once, with no ramp. For a graph nothing is playing through yet. */
+  snap(edges: BandEdges | null): void;
+  /** The band being applied, or null for the unfiltered recording. */
+  band(): BandEdges | null;
+  /** Cancels any pending settle and disconnects every node this graph made. */
+  disconnect(): void;
+}
+
+function exactly(param: AudioParam, value: number, at: number): void {
+  param.cancelScheduledValues(at);
+  param.setValueAtTime(value, at);
+}
+
+/**
+ * The band graph as a pure builder, shared by the engine and the offline filter test (RESEARCH Pattern 1):
+ * `input` feeds a `bypass` gain straight to `output`, and, only while a band is set, a chain highpass,
+ * highpass (both at the band's low edge) then lowpass, lowpass (both at its high edge) into a `bandOut`
+ * gain that also feeds `output`. With no band, `bypass` is exactly 1 and the filter chain is
+ * disconnected, so the unfiltered branch is bit-identical to the source.
+ */
+export function buildBandGraph(ctx: BaseAudioContext, input: AudioNode, output: AudioNode): BandGraph {
+  const bypass = ctx.createGain();
+  const bandOut = ctx.createGain();
+  bypass.gain.value = 1;
+  bandOut.gain.value = 0;
+  input.connect(bypass);
+  bypass.connect(output);
+  bandOut.connect(output);
+
+  const edge = (type: 'highpass' | 'lowpass'): BiquadFilterNode[] =>
+    BUTTERWORTH4_Q_DB.map((q) => {
+      const node = ctx.createBiquadFilter();
+      node.type = type;
+      node.Q.value = q;
+      return node;
+    });
+  const highpasses = edge('highpass');
+  const lowpasses = edge('lowpass');
+  const chain = [...highpasses, ...lowpasses];
+  for (let index = 0; index < chain.length - 1; index++) chain[index].connect(chain[index + 1]);
+  chain[chain.length - 1].connect(bandOut);
+
+  let current: BandEdges | null = null;
+  let chainConnected = false;
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function connectChain(): void {
+    if (chainConnected) return;
+    input.connect(chain[0]);
+    chainConnected = true;
+  }
+
+  function disconnectChain(): void {
+    if (!chainConnected) return;
+    input.disconnect(chain[0]);
+    chainConnected = false;
+  }
+
+  function setFrequencies(edges: BandEdges, at: number, smooth: boolean): void {
+    for (const node of highpasses) {
+      if (smooth) node.frequency.setTargetAtTime(edges.lowHz, at, GAIN_TIME_CONSTANT_S);
+      else node.frequency.value = edges.lowHz;
+    }
+    for (const node of lowpasses) {
+      if (smooth) node.frequency.setTargetAtTime(edges.highHz, at, GAIN_TIME_CONSTANT_S);
+      else node.frequency.value = edges.highHz;
+    }
+  }
+
+  function cancelIdle(): void {
+    clearTimeout(idleTimer);
+    idleTimer = undefined;
+  }
+
+  function snap(edges: BandEdges | null): void {
+    cancelIdle();
+    const at = ctx.currentTime;
+    current = edges ? { lowHz: edges.lowHz, highHz: edges.highHz } : null;
+    if (edges) {
+      setFrequencies(edges, at, false);
+      connectChain();
+      exactly(bypass.gain, 0, at);
+      exactly(bandOut.gain, 1, at);
+    } else {
+      exactly(bypass.gain, 1, at);
+      exactly(bandOut.gain, 0, at);
+      disconnectChain();
+    }
+  }
+
+  function setBand(edges: BandEdges | null, at: number = ctx.currentTime): void {
+    cancelIdle();
+    // Drop a pinning event still scheduled by the previous call, so it cannot land after this change.
+    bypass.gain.cancelScheduledValues(at);
+    bandOut.gain.cancelScheduledValues(at);
+    if (edges) {
+      // A chain that is already carrying sound sweeps to the new edges; an idle one just takes them.
+      setFrequencies(edges, at, chainConnected);
+      connectChain();
+      current = { lowHz: edges.lowHz, highHz: edges.highHz };
+      bypass.gain.setTargetAtTime(0, at, GAIN_TIME_CONSTANT_S);
+      bandOut.gain.setTargetAtTime(1, at, GAIN_TIME_CONSTANT_S);
+      // Once settled, pin both exactly (a smoothed gain never lands on its target).
+      exactly(bypass.gain, 0, at + BAND_SETTLE_S);
+      exactly(bandOut.gain, 1, at + BAND_SETTLE_S);
+      return;
+    }
+    current = null;
+    bypass.gain.setTargetAtTime(1, at, GAIN_TIME_CONSTANT_S);
+    bandOut.gain.setTargetAtTime(0, at, GAIN_TIME_CONSTANT_S);
+    // The unfiltered branch must be exactly 1, not asymptotically: pin it once the ramp has settled.
+    exactly(bypass.gain, 1, at + BAND_SETTLE_S);
+    exactly(bandOut.gain, 0, at + BAND_SETTLE_S);
+    // Never rewire while the ramp runs; drop the idle filter chain after it has settled.
+    idleTimer = setTimeout(() => {
+      idleTimer = undefined;
+      if (current === null) disconnectChain();
+    }, BAND_SETTLE_S * 1000 + 20);
+  }
+
+  function disconnect(): void {
+    cancelIdle();
+    disconnectChain();
+    for (const node of chain) node.disconnect();
+    bypass.disconnect();
+    bandOut.disconnect();
+    try {
+      input.disconnect(bypass);
+    } catch {
+      // already disconnected
+    }
+    current = null;
+  }
+
+  return { setBand, snap, band: () => (current ? { ...current } : null), disconnect };
+}
 
 export class UnequalLengthError extends Error {
   readonly durations: Record<string, number>;
@@ -81,6 +242,18 @@ export interface AudioEngine {
   isPlaying: () => boolean;
   /** Smoothly moves each id's gain. Remembered, so it also applies to the next play. */
   setGains: (gains: Record<string, number>) => void;
+  /**
+   * Plays only `edges` (a band-pass of 4th-order Butterworth edges), or the unfiltered recording for
+   * null. Remembered, so it also applies to the next play; applied at once when a context exists.
+   */
+  setBand: (edges: BandEdges | null) => void;
+  /**
+   * The band the engine is applying (or will apply at the next play), or null for the unfiltered recording.
+   * The same object is returned until the band changes, so it is safe as an external-store snapshot.
+   */
+  band: () => BandEdges | null;
+  /** Called after every change of `band()`. Returns an unsubscribe function. */
+  onBandChange: (callback: () => void) => () => void;
   /** Called once when playback reaches the end. Returns an unsubscribe function. */
   onEnded: (callback: () => void) => () => void;
   /** Stops audio, closes the context and forgets every clip. The engine can be loaded again afterwards. */
@@ -104,6 +277,13 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
   const decoded = new Map<string, AudioBuffer>();
   const gainValues: Record<string, number> = {};
   const endedListeners = new Set<() => void>();
+  const bandListeners = new Set<() => void>();
+
+  /** The band asked for, remembered like gains. */
+  let wantedBand: BandEdges | null = null;
+  /** The shared bus every source's gain feeds once the band graph exists; null until a band is first asked for. */
+  let bus: GainNode | null = null;
+  let graph: BandGraph | null = null;
 
   let active: ActiveSource[] = [];
   let activeIds: string[] = [];
@@ -119,6 +299,32 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
     const Constructor = audioContextConstructor();
     if (!Constructor) throw new Error('This browser cannot play audio.');
     return new Constructor();
+  }
+
+  /**
+   * Builds the band graph on first need and moves every sounding source onto the bus. The new route
+   * (gain -> bus -> bypass at exactly 1 -> destination) is the same signal at unity, so the swap is silent.
+   */
+  function ensureGraph(context: AudioContext): BandGraph {
+    if (graph) return graph;
+    const input = context.createGain();
+    bus = input;
+    graph = buildBandGraph(context, input, context.destination);
+    for (const { gain } of active) {
+      gain.connect(input);
+      gain.disconnect(context.destination);
+    }
+    return graph;
+  }
+
+  function applyBand(): void {
+    const context = ctx;
+    if (!context) return;
+    if (!graph && wantedBand === null) return;
+    const target = ensureGraph(context);
+    // With nothing sounding there is nothing to smooth: take the band at once, so the first sample is filtered.
+    if (playing) target.setBand(wantedBand);
+    else target.snap(wantedBand);
   }
 
   function gainFor(id: string): number {
@@ -156,6 +362,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
     const context = ctx;
     if (!context) return;
     const when = context.currentTime;
+    // A band asked for before the first play is in place before the first sample.
+    if (!graph && wantedBand !== null) ensureGraph(context).snap(wantedBand);
     const next: ActiveSource[] = [];
     for (const id of activeIds) {
       const buffer = decoded.get(id);
@@ -165,7 +373,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
       const gain = context.createGain();
       gain.gain.value = gainFor(id);
       source.connect(gain);
-      gain.connect(context.destination);
+      gain.connect(bus ?? context.destination);
       next.push({ id, source, gain });
     }
     // One start time for all of them: they begin on the same sample frame.
@@ -255,6 +463,26 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
     }
   }
 
+  function changeBand(next: BandEdges | null): void {
+    const same = next === null ? wantedBand === null : wantedBand !== null && wantedBand.lowHz === next.lowHz && wantedBand.highHz === next.highHz;
+    if (same) return;
+    wantedBand = next ? { lowHz: next.lowHz, highHz: next.highHz } : null;
+    for (const callback of [...bandListeners]) callback();
+  }
+
+  function setBand(edges: BandEdges | null): void {
+    changeBand(edges);
+    // Applied even when the value did not change: a context made since may not have the graph yet.
+    applyBand();
+  }
+
+  function onBandChange(callback: () => void): () => void {
+    bandListeners.add(callback);
+    return () => {
+      bandListeners.delete(callback);
+    };
+  }
+
   function onEnded(callback: () => void): () => void {
     endedListeners.add(callback);
     return () => {
@@ -273,6 +501,10 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
     decoded.clear();
     for (const key of Object.keys(gainValues)) delete gainValues[key];
     endedListeners.clear();
+    graph?.disconnect();
+    graph = null;
+    bus = null;
+    changeBand(null);
     const closing = ctx;
     ctx = null;
     if (closing && typeof closing.close === 'function' && closing.state !== 'closed') void closing.close().catch(() => undefined);
@@ -290,6 +522,9 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
     duration: () => clipDuration,
     isPlaying: () => playing,
     setGains,
+    setBand,
+    band: () => wantedBand,
+    onBandChange,
     onEnded,
     dispose,
   };

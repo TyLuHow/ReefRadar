@@ -38,8 +38,11 @@ export type {
 } from './Spectrogram';
 export { WAVEFORM_RANGE, Waveform, waveformEnvelope } from './Waveform';
 export type { WaveformProps } from './Waveform';
-export { UnequalLengthError, createAudioEngine, equalPowerGains, isAudioSupported } from './audio-engine';
-export type { AudioEngine, AudioEngineOptions, PlayOptions } from './audio-engine';
+export { BUTTERWORTH4_Q_DB, UnequalLengthError, buildBandGraph, createAudioEngine, equalPowerGains, isAudioSupported } from './audio-engine';
+export type { AudioEngine, AudioEngineOptions, BandGraph, PlayOptions } from './audio-engine';
+// 07-01: the one band table (LISTEN-04).
+export { BAND_TABLE, bandEdgesForSelection } from './band-table';
+export type { BandEdges, BandId, BandTableEntry } from './band-table';
 export { createPlayheadClock } from './playhead-clock';
 export type { PlayheadClock, PlayheadClockOptions } from './playhead-clock';
 export { STEP_SECONDS, useTransport } from './useTransport';

@@ -74,6 +74,7 @@ vi.mock('@/features/instrument', async (importOriginal) => {
       positionS: 0,
       durationS: 30,
       error: null,
+      band: null,
       playPause: () => {
         const id = clips[0]?.id;
         if (id === undefined) return;
