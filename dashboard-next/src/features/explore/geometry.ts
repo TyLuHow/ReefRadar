@@ -23,9 +23,21 @@ export const FIT_PADDING = 48;
 /** Extra room (px) at the bottom of a fit: on a narrow map the offset note is two lines (50 px) and must not cover a mark. */
 export const OFFSET_NOTE_ROOM = 24;
 
-/** The padding of a fit. `inset` is what else covers the bottom of the map (the Inspector sheet). */
-export function fitPadding(pad: number = FIT_PADDING, inset = 0): { top: number; left: number; right: number; bottom: number } {
-  return { top: pad, left: pad, right: pad, bottom: pad + OFFSET_NOTE_ROOM + inset };
+/** The least vertical room (px) a fit keeps between its top and bottom padding. MapLibre refuses a fit with none. */
+export const MIN_FIT_ROOM = 48;
+
+/**
+ * The padding of a fit. `inset` is what else covers the bottom of the map (the Inspector sheet). `height` is the map's
+ * height (px): the bottom padding is capped so `MIN_FIT_ROOM` px stay between the paddings, because a fit whose padding
+ * leaves no room is ignored by MapLibre and the camera would not move at all (short landscape phones with the sheet at Half).
+ */
+export function fitPadding(
+  pad: number = FIT_PADDING,
+  inset = 0,
+  height: number = Number.POSITIVE_INFINITY,
+): { top: number; left: number; right: number; bottom: number } {
+  const bottom = Math.min(pad + OFFSET_NOTE_ROOM + inset, Math.max(pad, height - pad - MIN_FIT_ROOM));
+  return { top: pad, left: pad, right: pad, bottom };
 }
 
 /** Minimum centre spacing (px) of marks after offsets: site marks on fine and coarse pointers, and hexagons. */

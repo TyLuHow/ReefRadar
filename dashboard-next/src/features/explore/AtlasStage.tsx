@@ -153,7 +153,7 @@ function applyCameraRequest(map: MapLibreMap, request: SequencedCameraRequest): 
   if (request.kind === 'fit-bounds') {
     // fitBounds with duration 0 is an instant fit.
     map.fitBounds(request.bounds, {
-      padding: fitPadding(request.padding, inset),
+      padding: fitPadding(request.padding, inset, map.getContainer().clientHeight),
       maxZoom: request.maxZoom ?? MAX_ZOOM,
       duration,
     });

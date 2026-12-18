@@ -19,9 +19,11 @@ import {
   HEXAGON_SIZE,
   MARK_SPACING,
   PROJECTION_PADDING,
+  MIN_FIT_ROOM,
   SITE_FLY_ZOOM,
   TRAY_MIN_PLOT_WIDTH,
   WORLD_MAX_ZOOM,
+  fitPadding,
   fitProjection,
   hexagonPath,
   hexagonPoints,
@@ -248,5 +250,19 @@ describe('the sound-space copy (06-09)', () => {
     expect(soundAnnouncement(1, 0)).toBe('Sound layout. 1 site placed by sound, 0 without an acoustic position.');
     expect(PLACE_ANNOUNCEMENT).toBe('Place layout.');
     expect(oneSiteLine('ind_H1')).toBe('One site: ind_H1.');
+  });
+
+  it('keeps room for a fit on a short map, where the sheet inset would otherwise leave none', () => {
+    // A tall map keeps the full padding: pad, the note room and the sheet inset.
+    expect(fitPadding(48, 0, 800)).toEqual({ top: 48, left: 48, right: 48, bottom: 72 });
+    expect(fitPadding(48, 200, 800).bottom).toBe(272);
+    // No height given: nothing is capped.
+    expect(fitPadding(48, 200).bottom).toBe(272);
+    // A landscape phone (about 230 px of map) with the sheet at Half (inset capped at 60 percent of the height).
+    for (const height of [100, 180, 230, 300, 390]) {
+      const padding = fitPadding(48, Math.round(height * 0.6), height);
+      expect(height - padding.top - padding.bottom, `height ${height}`).toBeGreaterThan(0);
+      if (height >= 48 + 48 + MIN_FIT_ROOM) expect(height - padding.top - padding.bottom, `height ${height}`).toBeGreaterThanOrEqual(MIN_FIT_ROOM);
+    }
   });
 });
