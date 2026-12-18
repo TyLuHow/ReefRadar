@@ -5,16 +5,8 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
-    title: "The new bottom padding can make a fit impossible on a short map, and MapLibre then ignores the fit"
-  - id: WR-02
-    severity: warning
-    disposition: open
-    title: "Restoring focus after a hexagon is clicked with a mouse also pops the label chip of the first site"
-  - id: WR-03
-    severity: warning
-    disposition: open
-    title: "A new unit test passes vacuously and does not assert what its title says"
+    disposition: fixed
+    title: "The new e2e test for \"no chip after a mouse click on a hexagon\" passes whether or not the bug is present"
   - id: IN-01
     severity: info
     disposition: open
@@ -31,6 +23,18 @@ findings:
     severity: info
     disposition: open
     title: "The consolidated compare notice says \"no recording\" for ids the contract does not know"
+  - id: IN-05
+    severity: info
+    disposition: open
+    title: "`FilterRail` carries its own copy of the location-only mark"
+  - id: WR-02
+    severity: warning
+    disposition: fixed
+    title: "Restoring focus after a hexagon click also pops the first site's label chip"
+  - id: WR-03
+    severity: warning
+    disposition: fixed
+    title: "A new unit test passes vacuously"
   - id: WR-04
     severity: warning
     disposition: fixed
@@ -67,22 +71,23 @@ findings:
     severity: warning
     disposition: fixed
     title: "Repeating an action re-announces nothing, because the live-region text does not change"
-open: 7
-total: 16
-recorded: 2026-12-18T04:07:10.415Z
+open: 5
+total: 17
+recorded: 2026-12-18T04:15:45.082Z
 ---
 
 # Phase 06: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
-| WR-02 | warning | open | - |
-| WR-03 | warning | open | - |
+| WR-01 | warning | fixed | 06-REVIEW-FIX.md |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
 | IN-04 | info | open | - |
+| IN-05 | info | open | - |
+| WR-02 | warning | fixed | 06-REVIEW-FIX.iter2.md (not in the current review) |
+| WR-03 | warning | fixed | 06-REVIEW-FIX.iter2.md (not in the current review) |
 | WR-04 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md (not in the current review) |
 | WR-05 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md (not in the current review) |
 | WR-06 | warning | fixed | 5ee1f42, 06-REVIEW-FIX.md (not in the current review) |
