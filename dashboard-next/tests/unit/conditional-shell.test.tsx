@@ -1,5 +1,5 @@
 /**
- * ConditionalShell (C-WR-02): the legacy Navbar and Footer are hidden on /experience, on /explore and on the dev-only
+ * ConditionalShell (C-WR-02): the legacy Navbar and Footer are hidden on /experience, on /explore, on /listen and on the dev-only
  * /dev routes, and only there. A route that merely starts with the letters "dev" keeps its shell.
  */
 import { render, screen } from '@testing-library/react';
@@ -26,12 +26,12 @@ describe('ConditionalShell', () => {
     pathname = '/';
   });
 
-  it.each(['/', '/sites/', '/dashboard/analyze/', '/developers/', '/devices/', '/dev-tools/', '/exploration/', '/explorer/'])('keeps the shell on %s', (path) => {
+  it.each(['/', '/sites/', '/dashboard/analyze/', '/developers/', '/devices/', '/dev-tools/', '/exploration/', '/explorer/', '/listening/', '/listener/'])('keeps the shell on %s', (path) => {
     pathname = path;
     expect(shellShown()).toBe(true);
   });
 
-  it.each(['/dev', '/dev/', '/dev/fixtures/', '/experience', '/experience/play/', '/explore', '/explore/', '/explore/x/'])('hides the shell on %s', (path) => {
+  it.each(['/dev', '/dev/', '/dev/fixtures/', '/experience', '/experience/play/', '/explore', '/explore/', '/explore/x/', '/listen', '/listen/', '/listen/anything/'])('hides the shell on %s', (path) => {
     pathname = path;
     expect(shellShown()).toBe(false);
   });
