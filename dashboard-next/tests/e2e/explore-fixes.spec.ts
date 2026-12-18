@@ -163,6 +163,19 @@ test.describe('map', () => {
     await expect.poll(() => searchParam(page, 'cluster')).toBeNull();
   });
 
+  test('a mouse click on a hexagon does not pop a label chip over the first site of that place', async ({ page }) => {
+    await openExplore(page);
+    await requireWebGL2(page);
+    const hexagon = page.locator('[data-mark-layer] button[data-cluster]').first();
+    const slug = (await hexagon.getAttribute('data-cluster'))!;
+    const first = SITES.filter((site) => clusterSlug(site.region) === slug).map((site) => site.site_id).sort()[0]!;
+    await hexagon.click();
+    await expect.poll(() => searchParam(page, 'cluster')).toBe(slug);
+    await expect(page.locator(`[data-mark-layer] button[data-site-id="${first}"]`)).toBeVisible();
+    // The chip text starts with the site id: no visible chip is about the site that was never pointed at.
+    await expect(page.locator('[data-label-chip][data-visible]').filter({ hasText: first })).toHaveCount(0);
+  });
+
   test('without WebGL the sound lens still plots the sites and selects them', async ({ page }) => {
     await page.addInitScript(() => {
       const original = HTMLCanvasElement.prototype.getContext;

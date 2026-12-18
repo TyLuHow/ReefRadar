@@ -5,6 +5,16 @@ export function focusIsLost(): boolean {
   return document.activeElement === null || document.activeElement === document.body;
 }
 
+/**
+ * Whether a mark that takes focus shows its label chip. A touch never does. Focus that the layer gives back after the
+ * focused mark was removed (`restoring`) shows it only for the keyboard: after a pointer press the visitor did not point
+ * at the mark that receives focus, so a chip over it would label a site they never chose.
+ */
+export function showsChipOnFocus(lastInput: string, restoring: boolean): boolean {
+  if (lastInput === 'touch') return false;
+  return !restoring || lastInput === 'keyboard';
+}
+
 /** Focus a heading (or any element that is not a control) without scrolling to it. */
 export function focusElement(element: HTMLElement | null): void {
   if (element === null) return;

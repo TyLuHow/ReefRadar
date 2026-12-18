@@ -30,7 +30,7 @@ import {
   type ProjectionFit,
   type ZoomLevel,
 } from './geometry';
-import { focusIsLost } from './focus';
+import { focusIsLost, showsChipOnFocus } from './focus';
 import { clusterSlug } from './ids';
 import { LabelChip } from './LabelChip';
 import { resolveOffsets } from './offsets';
@@ -748,8 +748,9 @@ export function MarkLayer({
 
   // Crossing the sites level swaps hexagons for site marks, which removes the focused button (Enter on a hexagon does
   // exactly that). Focus then goes to the same place's first site mark, or back to its hexagon, so Escape and the
-  // arrows keep working. The camera is already on its way there: this focus does not move it. React sends no blur for
-  // a removed element, so `focusedKey` still names it here; a real blur has cleared it.
+  // arrows keep working. The camera is already on its way there: this focus does not move it, and after a pointer press
+  // it shows no label chip (`showsChipOnFocus`). React sends no blur for a removed element, so `focusedKey` still names
+  // it here; a real blur has cleared it.
   useLayoutEffect(() => {
     const key = focusedKey.current;
     if (key === null || elements.current.has(key) || !focusIsLost()) return;
@@ -900,7 +901,8 @@ export function MarkLayer({
     if (key === null) return;
     focusedKey.current = key;
     setRoving({ key, selection: selectionToken });
-    if (lastPointerType.current !== 'touch') showChip(key, 'focus');
+    if (showsChipOnFocus(lastPointerType.current, holdCamera.current)) showChip(key, 'focus');
+    else setChip((current) => (current?.source === 'focus' ? null : current));
     const entry = entries.find((candidate) => candidate.key === key);
     if (entry === undefined || holdCamera.current || isOnScreen(positionOf(entry))) return;
     useExploreStore.getState().requestCamera({ kind: 'center', center: [entry.lng, entry.lat], zoom: map.getZoom() });
