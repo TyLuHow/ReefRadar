@@ -4,16 +4,16 @@ milestone: v2
 current_phase: 7
 current_phase_name: Listening Bench
 status: executing
-stopped_at: "Retraining trial 261216-a7o finished: fail. Owner keeps the health label for now (2026-12-17). Waiting for the owner on the Phase 6 checks"
-last_updated: "2026-12-18T12:16:29.138Z"
-last_activity: 2026-12-17
-last_activity_desc: 06-18 complete, owner chose keep-atlas
-state_head: 20f242dbbabb2579c1b67c5d2bd1f7fa4ab8a8ad
+stopped_at: Completed 07-01-PLAN.md
+last_updated: "2026-12-18T12:24:49.292Z"
+last_activity: 2026-12-18
+last_activity_desc: Phase 7 execution started
+state_head: 4699a0a36f96f59ef74d45d7c9892d460f49c515
 progress:
   total_phases: 17
   completed_phases: 4
   total_plans: 135
-  completed_plans: 107
+  completed_plans: 108
 milestone_name: Reef Soundscape Research Instrument
 ---
 
@@ -24,14 +24,14 @@ milestone_name: Reef Soundscape Research Instrument
 See: .planning/PROJECT.md (updated 2026-10-18)
 
 **Core value:** Every sound, label and number shown is real, traceable to its source, and honestly qualified — and a visitor can hear a real reef within seconds.
-**Current focus:** Phase 6 — Instrument Shell & Atlas
+**Current focus:** Phase 7 — Listening Bench
 
 ## Current Position
 
-Phase: 7 (Listening Bench) — READY TO EXECUTE
-Plan: 18 of 18 (all executed)
-Status: Phase gap closed and all 15 review findings fixed (5ee1f42); new screenshot baselines committed (2b712d5) and CI green (run 49967375748); phase waits for 8 human checks (06-UAT.md)
-Last activity: 2026-12-17 — Retraining trial 261216-a7o: fail (0.584 against 0.65), nothing deployed
+Phase: 7 (Listening Bench) — EXECUTING
+Plan: 2 of 28
+Status: Ready to execute
+Last activity: 2026-12-18 — Phase 7 execution started
 
 Progress: [████████████████████] 20/20 plans ([██░░░░░░░░] 18%)
 
@@ -125,6 +125,7 @@ Progress: [████████████████████] 20/20 p
 | Phase 04 P13 | 45min | 3 tasks | 17 files |
 | Phase 04 P14 | 40 min | 2 tasks | 6 files |
 | Phase 04 P15 | 3 h | 2 tasks | 15 files |
+| Phase 07 P01 | 30 min | 2 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -229,6 +230,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-14: reduced motion steps the playhead clock once per second (setInterval, zero requestAnimationFrame); the AudioContext is created and resumed synchronously inside the first play press, decoding happens afterwards from a private copy of the bytes
 - [Phase 04]: 04-15: Transport restores focus after the loading moment following a press (Chrome drops focus to the body without a blur when the focused control is disabled); window numbers in names are one-based, index zero-based; useTransport's return type renamed TransportController
 - [Phase 04]: 04-15: WindowStrip legend is computed from what is on screen; fixtures show only unclassified and measured-energy cells, the reading and abstain paths are reached only by unit-test inputs
+- [Phase 07]: 07-01: band graph is built lazily (first setBand with edges or first play with a remembered band); never-filtered engines keep the plain source -> gain -> destination path
+- [Phase 07]: 07-01: engine.band() is read back via useSyncExternalStore (AudioEngine.onBandChange); data-playing-band reports engine state, not UI state
 
 ### Pending Todos
 
@@ -273,6 +276,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T14:23:43.815Z
-Stopped at: Retraining trial 261216-a7o finished (fail). Owner keeps the health label for now (2026-12-17). Pushed through 9e9533d, CI green. Waiting for the owner: 06-UAT.md
-Resume file: .planning/phases/06-instrument-shell-atlas/06-UI-SPEC.md
+Last session: 2026-12-18T12:24:49.071Z
+Stopped at: Completed 07-01-PLAN.md
+Resume file: None
