@@ -1,33 +1,50 @@
 ---
 phase: 06-instrument-shell-atlas
-fixed_at: 2026-12-16
-review_path: .planning/phases/06-instrument-shell-atlas/06-REVIEW.md
-iteration: 1
-fix_scope: all
-findings_in_scope: 15
-fixed: 15
+fixed_at: 2026-12-17T22:40:00Z
+review_path: /Users/tylerlubyhoward/Projects/ReefRadar/.planning/phases/06-instrument-shell-atlas/06-REVIEW.md
+iteration: 2
+findings_in_scope: 1
+fixed: 1
 skipped: 0
 status: all_fixed
 ---
 
-# Phase 6 Review Fixes
+# Phase 6: Code Review Fix Report
 
-All in commit `5ee1f42` (quick task 261216-r61).
+**Fixed at:** 2026-12-17
+**Source review:** 06-REVIEW.md (round 2)
+**Iteration:** 2
 
-| Finding | Fix | Test |
-|---|---|---|
-| WR-01 | The Site view shows the dataset's label and definition whenever the contract has them; the status basis follows for `unknown`. The UI-SPEC line is corrected | unit |
-| WR-02 | One site: open and refit at zoom 7. Several: fits are capped at zoom 15, as cluster fits already were | e2e (opening; the Back refit has no test) |
-| WR-03 | Without WebGL the sound lens draws its plot and marks over a plain element | e2e |
-| WR-04 | "Loading sites…", "Sites could not be loaded." and "Show sites" instead of a zero count | unit |
-| WR-05 | The tiles line clears when a basemap tile loads after the failure | e2e |
-| WR-06 | Focus goes from a removed hexagon to the same place's first site, without moving the camera | e2e |
-| WR-07 | The sheet puts focus on the heading or the handle | unit |
-| WR-08 | The Inspector puts focus on the new view's heading | unit |
-| WR-09 | Removing the last chip puts focus on the Bench button | unit |
-| WR-10 | The Bench pauses while the compare dialog is open, and does not resume by itself | unit and e2e |
-| WR-11 | "Fly to" is absent in the Table view. Not covered: the place lens after the map itself failed, where the button still does nothing | unit and e2e |
-| WR-12 | The live region's text is keyed, so a repeat is new content | unit (store only; not heard in a screen reader) |
-| IN-01 | "1 site" | none (seen in the browser) |
-| IN-02 | One `useMediaQuery` | existing |
-| IN-03 | `/explore` or `/explore/...` only | none |
+**Summary:**
+- Findings in scope: 1 (WR-01; IN-01 to IN-05 are out of scope for `critical_warning`)
+- Fixed: 1
+- Skipped: 0
+
+Round 1 (kept as `06-REVIEW-FIX.iter2.md`) fixed the first review's WR-01, WR-02 and WR-03 in commits
+4817627, 70fe1e4 and c56ee54. The round-2 review confirmed all three and raised one new warning, about
+the browser test added for the second of them.
+
+## Fixed Issues
+
+### WR-01: The new e2e test for "no chip after a mouse click on a hexagon" passes whether or not the bug is present
+
+**Files modified:** `dashboard-next/tests/e2e/explore-fixes.spec.ts`
+**Commit:** 6dfd1d9
+**Applied fix:** After the click, the test moves the pointer outside the Atlas (so no site mark is
+hovered), checks that focus reached the first site mark, polls `__exploreMap.isMoving()` until the fly
+has ended, and only then asserts that no visible label chip names that site. A chip is drawn only when
+the map is not moving, so the old test could never see one.
+
+## Verification
+
+Run locally with one worker on Chromium 1255, with the Mac's load average about 3:
+
+- On the fixed code the test passes (1 passed, 9.9 s).
+- With the old line `if (lastPointerType.current !== 'touch') showChip(key, 'focus');` restored in
+  `MarkLayer.tsx`, the test fails on the chip count. The fixed line was put back afterwards.
+
+## Notes
+
+The orchestrator applied this one-file fix itself instead of spawning `gsd-code-fixer`, and did not run
+a third re-review: the only change since the round-2 review is this test, and the run above shows it
+now fails without the fix and passes with it. The round-2 info items IN-01 to IN-05 stay open.

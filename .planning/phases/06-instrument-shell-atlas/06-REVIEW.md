@@ -2,7 +2,7 @@
 phase: 06-instrument-shell-atlas
 reviewed: 2026-12-17T00:00:00Z
 depth: standard
-files_reviewed: 31
+files_reviewed: 33
 files_reviewed_list:
   - dashboard-next/package.json
   - dashboard-next/src/features/explore/AtlasStage.tsx
@@ -35,11 +35,13 @@ files_reviewed_list:
   - dashboard-next/tests/unit/explore-bench.test.tsx
   - dashboard-next/tests/unit/explore-fixes.test.tsx
   - dashboard-next/tests/unit/explore-url.test.ts
+  - dashboard-next/tests/unit/explore-focus.test.ts
+  - dashboard-next/tests/unit/explore-geometry.test.ts
 findings:
   critical: 0
-  warning: 3
-  info: 4
-  total: 7
+  warning: 1
+  info: 5
+  total: 6
   necessity: 0
 status: issues_found
 ---
@@ -48,81 +50,72 @@ status: issues_found
 
 **Reviewed:** 2026-12-17
 **Depth:** standard
-**Files Reviewed:** 31
+**Files Reviewed:** 33
 **Status:** issues_found
 
 ## Summary
 
-Reviewed the changes since 4eaa9d8 (the earlier review's fixes, the compare-window source line, compare chips, URL handling of unrecorded compare ids, tray-clipped marks, the nearest-sites focus ring, map note padding, the sound-tray loading fix, and the nuqs 2.10.1 to 2.10.3 bump). I read each changed file in full where the diff touched logic. I did not run the Playwright suite (as instructed) and did not run vitest.
+Round 2. I checked the three fixes from the previous review (commits 4817627, 70fe1e4, c56ee54, `git diff 1251e4b HEAD`), then read the listed source files as a whole. I did not run Playwright (as instructed). I ran vitest on `explore-fixes`, `explore-focus`, `explore-geometry`, `explore-bench`, `explore-url`, `data-table` and `contract-client` (187 tests, all pass) and `tsc --noEmit` (clean).
 
-No security issues and no data-loss paths were found. The new code never injects HTML (cell content is React text, `DatasetName` only adds `<wbr>`), and URL-echoed ids still go through `echoValue`. The nuqs pin is consistent between `package.json`, `package-lock.json` and `node_modules` (2.10.3). Hook order is safe in `AtlasStage`: all hooks run before the `mapUnavailable` early return. The focus keeper, the keyed live region, the compare pause in `BenchBody` and the URL notice consolidation all trace correctly.
+**Previous WR-01 (fit padding on short maps): fixed correctly.** `fitPadding` now caps the bottom padding at `max(pad, height - pad - MIN_FIT_ROOM)`, so at least 48 px stay between the paddings for any map 144 px or taller. For a shorter map the room is positive but smaller (height 100 leaves 4 px), which MapLibre still accepts. `applyCameraRequest` passes `map.getContainer().clientHeight`. The two other `fitPadding()` callers (the initial view at AtlasStage.tsx:76 and the URL-to-map refit at :301) pass no inset and no height, and the default `Infinity` height leaves their result unchanged. The unit test covers heights 100 to 390 with the inset at 60 percent, which is exactly the case that failed. Nothing new introduced.
 
-The findings are one real behaviour defect (a camera fit that silently does nothing on short maps), one pointer-user side effect of the new focus restore in `MarkLayer`, and one test that cannot fail. The rest are Info.
+**Previous WR-02 (label chip on restored focus after a pointer press): the source fix is correct, but its e2e test cannot fail for the bug (WR-01 below).** `showsChipOnFocus(lastPointerType, holdCamera)` gives the right answers for the three input kinds. `holdCamera` is true only inside the restore effect. A keyboard Enter still shows the chip, because `onKeyDown` sets `lastPointerType` to `'keyboard'`. The new `else` branch in `onFocusIn` clears a stale `source: 'focus'` chip and never touches a hover chip. No new defect in the source.
+
+**Previous WR-03 (vacuous unit test): fixed correctly.** The test now asserts the fixture holds the site, asserts the status basis, and asserts that no `<p>` carries "Not recorded". The tag filter is right: `SiteView` renders the label line as a `<p>` (SiteView.tsx:230), while `NotRecorded` is a `<span>`.
+
+Whole-file read: no security issues (every external href passes `safeHttpsUrl` or `doiUrl`, cell text is React text, URL-echoed ids go through `echoValue`, nothing writes HTML), no data-loss paths, hook order is safe in `AtlasStage`, `Bench`, `InspectorSheet` and `SoundPlot`. The focus keeper, the roving tab stop, the camera-request sequencing and the URL sanitiser trace correctly.
+
+One Warning (the new e2e test proves nothing) and five Info items. IN-01 to IN-04 from the previous review are unchanged and still apply; IN-05 is new.
 
 No structural (fallow) findings were supplied. No necessity findings.
 
 ## Warnings
 
-### WR-01: The new bottom padding can make a fit impossible on a short map, and MapLibre then ignores the fit
+### WR-01: The new e2e test for "no chip after a mouse click on a hexagon" passes whether or not the bug is present
 
-**File:** `dashboard-next/src/features/explore/geometry.ts:27-28` (used at `dashboard-next/src/features/explore/AtlasStage.tsx:76, 155-159, 301`)
-**Issue:** `fitPadding` now always adds `OFFSET_NOTE_ROOM` (24 px) to the bottom padding, on top of the Half-sheet inset. `sheetInsetPx` (AtlasStage.tsx:136-140) caps the inset at 60 percent of the map height, and its comment says this "keeps some room above the sheet". With the new padding the vertical room left is `h - 48 - (48 + 24 + 0.6h) = 0.4h - 72`. That is zero or negative for any map shorter than 180 px, and a fit with a Half sheet fails to fit at all once `h` is 300 px or less. A phone in landscape with the Inspector at Half is in this range (about 230 px of map under the header). MapLibre's `cameraForBounds` then warns "Map cannot fit within canvas with the given bounds, padding, and/or offset" and returns undefined, and `fitBounds` returns without moving (checked in `node_modules/maplibre-gl/dist/maplibre-gl-dev.mjs`: `_fitInternal` returns early when the camera is falsy, and `cameraBoundsWarning` is the `warnOnce` at line 12049). The visible result is that selecting a hexagon or pressing "Fly to {Place}" selects the cluster but the camera does not move. The initial-view fit (`initialViewOf`) has no inset, so it needs a map above 120 px and is not affected.
-**Fix:** Cap the total bottom padding rather than only the inset, so the fit always keeps usable room, for example in `fitPadding`:
+**File:** `dashboard-next/tests/e2e/explore-fixes.spec.ts:166-177`
+**Issue:** The test asserts, right after the first site mark becomes visible, that no `[data-label-chip][data-visible]` mentions that site. But `LabelChip` is drawn with `visible={chipLabel !== '' && !moving}` (MarkLayer.tsx:1073), and `moving` is true from `movestart` to `moveend`. The click starts a fit-bounds flight (600 ms, because the `e2e` project does not emulate reduced motion, so `--duration-atlas-fly` is 600ms per `tokens.css:292`). The hexagon is replaced by site marks when the zoom crosses 6, which happens in the middle of that flight, so the site button becomes visible while `moving` is still true and no chip can carry `data-visible` at that moment. The chip the old code created would only turn visible at `moveend`, after the assertion has already passed. `toHaveCount(0)` is also checked once, with no wait, so it cannot catch a chip that appears later. I could not run the browser here, so this is from reading the code, not from observing a green run with the fix reverted. It is the only regression test for the pointer path of the previous WR-02, and the unit test covers only the pure `showsChipOnFocus` function, not the wiring (`lastPointerType` and `holdCamera` passed into it).
+**Fix:** Wait for the camera to stop, then assert, and check that the chip would be visible otherwise, for example:
 ```ts
-export function fitPadding(pad: number = FIT_PADDING, inset = 0, height = Infinity) {
-  const bottom = Math.min(pad + OFFSET_NOTE_ROOM + inset, Math.max(pad, height - 2 * pad - 48));
-  return { top: pad, left: pad, right: pad, bottom };
-}
+await expect(page.locator(`[data-mark-layer] button[data-site-id="${first}"]`)).toBeVisible();
+await expect
+  .poll(() => page.evaluate(() => (window as unknown as { __exploreMap?: { isMoving(): boolean } }).__exploreMap?.isMoving()))
+  .toBe(false);
+await expect(page.locator('[data-label-chip][data-visible]')).toHaveCount(0);
 ```
-and pass `map.getContainer().clientHeight` from `applyCameraRequest`. Alternatively lower the `sheetInsetPx` cap to something like `0.6h - 72`, and add a short-viewport case (for example 844x390 with the sheet at Half) to `explore-fixes.spec.ts`.
-
-### WR-02: Restoring focus after a hexagon is clicked with a mouse also pops the label chip of the first site
-
-**File:** `dashboard-next/src/features/explore/MarkLayer.tsx:749-763` (with `onFocusIn`, line 903)
-**Issue:** The new layout effect that re-focuses a mark after the focused one is removed does not distinguish keyboard from pointer. In Chromium a mouse click focuses the hexagon button, so `focusedKey` is set (via `onFocusIn`). The click selects the cluster and the camera crosses the sites level, which removes the hexagon. The effect then focuses the first site mark of that place. `onFocusIn` runs for that programmatic focus and, because `lastPointerType` is `'mouse'` (only `'touch'` is excluded), calls `showChip(key, 'focus')`. A mouse user therefore gets a label chip for a site they never pointed at, and it stays until blur (`source: 'focus'` chips are only cleared in `onBlur`). `holdCamera` correctly prevents a camera move, but nothing prevents the chip. The e2e test added for this ("Enter on a hexagon moves focus to the first site...") only covers the keyboard path, so the pointer path is untested. I could not run a browser here, so the chip popping up in practice is inferred from the code path, not observed.
-**Fix:** Only restore focus (or only show the chip) when the removal came from the keyboard, for example by recording `lastPointerType.current` at the moment `focusedKey` is set and skipping the restore when it was `'mouse'` or `'pen'`, or by skipping `showChip` while `holdCamera.current` is true:
-```ts
-if (lastPointerType.current !== 'touch' && !holdCamera.current) showChip(key, 'focus');
-```
-Add a pointer case to the e2e spec (click the hexagon, expect no `[data-chip]`).
-
-### WR-03: A new unit test passes vacuously and does not assert what its title says
-
-**File:** `dashboard-next/tests/unit/explore-fixes.test.tsx:92-97`
-**Issue:** "an unknown-status site without a label does not claim a label is missing" returns early when the fixture holds no such site (`if (bare === undefined) return;`), so it reports green while testing nothing. When such a site does exist it only asserts that `status_basis` is present. It never asserts the title's claim, namely that the "not recorded" text (`NOT_RECORDED`) is absent. A regression back to the old `label_original ?? NOT_RECORDED` branch for unknown sites would pass.
-**Fix:** Replace the early return with an explicit expectation (or `it.skipIf`/`expect(bare).toBeDefined()` if the fixture is meant to guarantee one), and add the negative assertion:
-```ts
-expect(bare, 'the contract fixture has an unlabelled unknown site').toBeDefined();
-show(<SiteView site={bare!} sites={SITES} />);
-expect(screen.getByText(bare!.status_basis!)).toBeInTheDocument();
-expect(screen.queryByText(NOT_RECORDED)).toBeNull();
-```
+Confirm once by temporarily restoring the old `if (lastPointerType.current !== 'touch') showChip(key, 'focus')` line that the test then fails.
 
 ## Info
 
 ### IN-01: The tiles-failed line clears as soon as any basemap tile loads, so a partial failure can flicker
 
 **File:** `dashboard-next/src/features/explore/AtlasStage.tsx:403-406`
-**Issue:** `onSourceData` sets `tilesFailed` to false on every basemap `sourcedata` event that carries a tile. In a partial outage (for example a rate-limited tile host that fails some of the roughly dozen tiles in view) errors and loads interleave. The state then toggles with each event, and the line ends up on or off depending on which tile settled last, even though part of the basemap is still missing. The fix is correct for "tiles are back", but it does not track "none are missing".
+**Issue:** `onSourceData` sets `tilesFailed` to false on every basemap `sourcedata` event that carries a tile. In a partial outage (a rate-limited tile host failing some of the tiles in view) errors and loads interleave, so the line toggles with each event and ends up on or off depending on which tile settled last, even though part of the basemap is still missing. The fix is right for "tiles are back" but does not track "none are missing". (Unchanged since the previous review.)
 **Fix:** Count outstanding failures (add on a basemap error, subtract on the matching tile load by tile id), or clear only on `event.isSourceLoaded === true` for the basemap source.
 
 ### IN-02: A map that failed after it had loaded stays in `map` state
 
 **File:** `dashboard-next/src/features/explore/AtlasStage.tsx:215, 296-317, 320-326`
-**Issue:** When a fatal error sets `failed`, the `<Map>` unmounts and react-map-gl removes the instance, but `map` still holds it. `markHost` correctly switches to the plot host, but the URL-to-map and camera-request effects still guard on `map !== null` and would call `jumpTo`/`fitBounds`/`easeTo` on a removed map (for example a Back that changes the URL camera, or a "Fly to" press in the place lens, where the stage shows the unavailable state). I could not show that this throws, so it is Info. The condition predates this change, but the new sound-lens fallback keeps the stage mounted longer in this state.
+**Issue:** When a fatal error sets `failed`, the `<Map>` unmounts and react-map-gl removes the instance, but `map` still holds it. `markHost` correctly switches to the plot host, but the URL-to-map effect and the camera-request effect still guard on `map !== null` and would call `jumpTo`, `fitBounds` or `easeTo` on a removed map (for example a Back that changes the URL camera, or a "Fly to" press in the place lens, where the stage shows the unavailable state). I could not show that this throws, so it is Info. (Unchanged since the previous review.)
 **Fix:** Clear it when the map is declared unusable: `if (failed) setMap(null)` in the error handler, or treat `mapUnavailable` as "no map" in those effects (`if (map === null || mapUnavailable) return;`).
 
 ### IN-03: The compact table header relies on the internal markup of `Column`
 
 **File:** `dashboard-next/src/features/instrument/DataTable.tsx:114`
-**Issue:** `COMPACT_HEADER = 'px-2! [&_span[aria-hidden]]:-me-2'` reaches the sort-arrow wrapper through the selector `span[aria-hidden]` and overrides padding with important modifiers (`px-2!`, and `wrap-break-word!` on cells). Any other `aria-hidden` span in a column label would pick up the negative margin, and a change to `Column`'s markup would silently break the arrow offset. The unit test only checks the cell class, not the header.
+**Issue:** `COMPACT_HEADER = 'px-2! [&_span[aria-hidden]]:-me-2'` reaches the sort-arrow wrapper through the selector `span[aria-hidden]` and overrides padding with important modifiers (`px-2!`, and `wrap-break-word!` on cells at line 305). Any other `aria-hidden` span in a column label would pick up the negative margin, and a change to `Column`'s markup would silently break the arrow offset. The unit test only checks the cell class, not the header. (Unchanged.)
 **Fix:** Give `Column` a `density` prop (or a `data-sort-icon` attribute on its arrow span) and style that directly, so the override does not depend on markup or on `!`.
 
 ### IN-04: The consolidated compare notice says "no recording" for ids the contract does not know
 
 **File:** `dashboard-next/src/features/explore/url-state.ts:466-479`
-**Issue:** The loop drops an id when either `!siteIds.has(id)` or `!ctx.recorded.has(id)`, and one notice, "Removed X from compare: no recording.", covers both. An id that is not a contract site at all (a mistyped or stale link, which is the usual way unrecorded ids arrive) is told to the visitor as a site without a recording, which is not what happened. The wording predates the consolidation, but the single combined notice now also hides which of the two reasons applied.
+**Issue:** The loop drops an id when either `!siteIds.has(id)` or `!ctx.recorded.has(id)`, and one notice, "Removed X from compare: no recording.", covers both. An id that is not a contract site at all (a mistyped or stale link, the usual way unrecorded ids arrive) is told to the visitor as a site without a recording, which is not what happened. (Unchanged.)
 **Fix:** Split the lists (`unknown` and `unrecorded`) and word them separately, for example "Removed X from compare: no such site." and "Removed X from compare: no recording.", keeping one notice per kind.
+
+### IN-05: `FilterRail` carries its own copy of the location-only mark
+
+**File:** `dashboard-next/src/features/explore/FilterRail.tsx:58-65`
+**Issue:** `FilterRail` defines a local `LocationOnlyMark` (20 px circle, dashed ink stroke, ground fill) while `LocationOnlyMark.tsx` in the same folder is the shared component of that encoding (16 px, same circle and dash, plus `data-dashed-mark`). `TableView` and `ClusterView` import the shared one. The two can drift, for instance if the dash pattern changes in one place, and the rail's copy would then disagree with the mark on the map and in the lists.
+**Fix:** Give the shared component a `size` prop (default 16) and import it in `FilterRail` with `size={20}`; delete the local function. Keep `data-dashed-mark` off the rail's use if a test counts it.
 
 ---
 
