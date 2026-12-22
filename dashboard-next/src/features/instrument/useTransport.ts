@@ -97,6 +97,8 @@ export interface TransportController {
   toEnd: () => void;
   /** Crossfader position in [0, 1]: equal-power gains, clip 0 at 0 and clip 1 at 1. No effect with one clip. */
   setMix: (x: number) => void;
+  /** (07-22) Explicit linear mix per clip, in `clips` order (the ladder's one-hot rungs); each is multiplied by the clip's level factor. */
+  setMixGains: (values: number[]) => void;
 }
 
 export const STEP_SECONDS = 5;
@@ -380,5 +382,6 @@ export function useTransport({ clips, wells, observe, levelGainsDb, band = null,
     toStart,
     toEnd,
     setMix,
+    setMixGains: () => undefined,
   };
 }

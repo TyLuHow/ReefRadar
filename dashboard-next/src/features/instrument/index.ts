@@ -45,7 +45,7 @@ export type {
 } from './Spectrogram';
 export { WAVEFORM_RANGE, Waveform, waveformEnvelope } from './Waveform';
 export type { WaveformProps } from './Waveform';
-export { BUTTERWORTH4_Q_DB, UnequalLengthError, buildBandGraph, createAudioEngine, equalPowerGains, isAudioSupported } from './audio-engine';
+export { BUTTERWORTH4_Q_DB, UnequalLengthError, buildBandGraph, createAudioEngine, equalPowerGains, isAudioSupported, mixGainsN } from './audio-engine';
 export type { AudioEngine, AudioEngineOptions, BandGraph, PlayOptions } from './audio-engine';
 // 07-01: the one band table (LISTEN-04).
 export { BAND_TABLE, bandEdgesForSelection } from './band-table';

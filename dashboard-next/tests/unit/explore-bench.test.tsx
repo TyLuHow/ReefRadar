@@ -88,6 +88,7 @@ vi.mock('@/features/instrument', async (importOriginal) => {
       toStart: () => undefined,
       toEnd: () => undefined,
       setMix: () => undefined,
+      setMixGains: () => undefined,
     }),
   };
 });

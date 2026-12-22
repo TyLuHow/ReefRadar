@@ -220,6 +220,13 @@ export function equalPowerGains(x: number): { a: number; b: number } {
   return { a: Math.cos((x * Math.PI) / 2), b: Math.sin((x * Math.PI) / 2) };
 }
 
+/**
+ * (07-22 skeleton, filled in by the GREEN commit.)
+ */
+export function mixGainsN(count: number, _x: number): number[] {
+  return new Array<number>(Math.max(0, count)).fill(0);
+}
+
 export interface PlayOptions {
   /** Which loaded clips to play together. */
   ids: string[];
