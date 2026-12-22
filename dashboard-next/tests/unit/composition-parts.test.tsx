@@ -24,7 +24,7 @@ describe('InstrumentHeader', () => {
     expect(links.map((link) => link.textContent)).toEqual(['Listen', 'Explore', 'Analyze', 'Methods']);
     expect(INSTRUMENT_DESTINATIONS).toEqual(['Listen', 'Explore', 'Analyze', 'Methods']);
     expect(INSTRUMENT_HREFS).toEqual({
-      Listen: '/experience/',
+      Listen: '/listen/',
       Explore: '/explore/',
       Analyze: '/dashboard/analyze/',
       Methods: '/about/',

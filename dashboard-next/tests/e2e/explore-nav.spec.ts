@@ -16,7 +16,7 @@ test.afterEach(({ page }) => {
 });
 
 const DESTINATIONS = ['Listen', 'Explore', 'Analyze', 'Methods'];
-const HREFS = ['/experience/', '/explore/', '/dashboard/analyze/', '/about/'];
+const HREFS = ['/listen/', '/explore/', '/dashboard/analyze/', '/about/'];
 
 test.describe('destinations', () => {
   test('four destinations with real hrefs, Explore current, Methods opens the existing page', async ({ page }) => {
@@ -38,6 +38,21 @@ test.describe('destinations', () => {
     // The legacy page renders its own Navbar, not the instrument header.
     await expect(page.getByRole('navigation').first()).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Primary' })).toHaveCount(0);
+  });
+});
+
+test.describe('Listen', () => {
+  test('following Listen from /explore lands on /listen with Listen marked current', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openExplore(page);
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Listen', exact: true }).click();
+    await expect(page).toHaveURL(/\/listen\/$/);
+    const nav = page.getByRole('navigation', { name: 'Primary' });
+    await expect(nav.getByRole('link')).toHaveText(['Listen', 'Explore', 'Analyze', 'Methods']);
+    await expect(nav.getByRole('link', { name: 'Listen', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Explore', exact: true })).not.toHaveAttribute('aria-current', /.*/);
+    // The legacy Navbar is not rendered on /listen: only the instrument header's navigation exists.
+    await expect(page.getByRole('navigation', { name: 'Primary' })).toHaveCount(1);
   });
 });
 
