@@ -4,16 +4,16 @@ milestone: v2
 current_phase: 7
 current_phase_name: Listening Bench
 status: executing
-stopped_at: Completed 07-10-PLAN.md
-last_updated: "2026-12-22T18:59:36.944Z"
+stopped_at: Completed 07-11-PLAN.md
+last_updated: "2026-12-22T19:44:21.861Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 7 execution started
-state_head: 6ac79e249ee9db6f712c1c33d5d2b00bd5fd7120
+state_head: fda4bd674debc27a59da21db977e1a5223c6a4d2
 progress:
   total_phases: 17
   completed_phases: 4
   total_plans: 135
-  completed_plans: 120
+  completed_plans: 121
 milestone_name: Reef Soundscape Research Instrument
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 ## Current Position
 
 Phase: 7 (Listening Bench) — EXECUTING
-Plan: 14 of 28
+Plan: 15 of 28
 Status: Ready to execute
 Last activity: 2026-12-18 — Phase 7 execution started
 
@@ -138,6 +138,7 @@ Progress: [████████████████████] 20/20 p
 | Phase 07 P23 | 45 min | 2 tasks | 8 files |
 | Phase 07 P24 | 25 min | 2 tasks | 10 files |
 | Phase 07 P10 | 50 min | 2 tasks | 12 files |
+| Phase 07 P11 | 20min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -262,6 +263,9 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-23: /listen URL cleanup is one replace on first mount; the dropped-id notice lives in a small external store (useSyncExternalStore), FEATURED_EXCERPT_ID is defined in url-state.ts
 - [Phase 07]: 07-24: the explore compare dialog's separate attribution line is replaced by a SourceLine under every row; confounds place is compared by label when every clip has one, else by country, and unknown values (dataset, distance) are said in words
 - [Phase 07]: 07-10: segment accessible names ('Low, 50 to 800 Hz') come from an aria-label built from the band table, because a hidden comma span reads as 'Low , 50 to 800 Hz'; new BandToggle lines are opt-in through BandControls so fixtures baselines stay
+- [Phase 07]: 07-11: the /experience sample view plays the committed manifest path, not the presigned audio_url; an id with no manifest excerpt gets no player
+- [Phase 07]: 07-11: if the audio context cannot start, the sample view drops the band toggles and says the recording plays unfiltered
+- [Phase 07]: 07-11: region sound-source notes are not on the legacy /experience pages (planner assumption, owner to confirm)
 
 ### Pending Todos
 
@@ -306,6 +310,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-22T18:59:36.707Z
-Stopped at: Completed 07-10-PLAN.md
+Last session: 2026-12-22T19:44:21.580Z
+Stopped at: Completed 07-11-PLAN.md
 Resume file: None
