@@ -114,3 +114,8 @@ Material, light, camera: an echo-sounder roll seen flat, from above, under one l
 ## Log
 
 - 2026-12-22: Phase 7 paused at a safe point; `pre-level-up` tag; before pictures captured; domain research started.
+
+### Paused 2026-12-22 (usage limit)
+- Committed, not yet wired into any page: `scripts/build_reef_day.py` (assets builder, no test yet) and `dashboard-next/src/features/reef-day/` (manifest, geometry, ReefDayPicture canvas, ReefDay section). Type-check clean; not rendered or tested.
+- The 24-hour download (`data/marrs/diel-20220908/`) was still running in the background; rerun the scratchpad `fetch_24h_resume.py` if files are missing, then `.venv/bin/python scripts/build_reef_day.py`.
+- Next: pytest for the builder plus an independent number check, unit tests for geometry, place `<ReefDay />` on `/` and `/listen`, then the judge rounds, reviews and after pictures.
