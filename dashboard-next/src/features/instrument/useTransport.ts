@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useReducedMotion } from '@/features/ui';
-import { createAudioEngine, equalPowerGains, isAudioSupported, type AudioEngine } from './audio-engine';
+import { createAudioEngine, isAudioSupported, mixGainsN, type AudioEngine } from './audio-engine';
 import type { BandEdges } from './band-table';
 import { dbToLinear } from './compare-math';
 import { nowPlaying } from './now-playing';
@@ -95,7 +95,11 @@ export interface TransportController {
   seek: (seconds: number) => void;
   toStart: () => void;
   toEnd: () => void;
-  /** Crossfader position in [0, 1]: equal-power gains, clip 0 at 0 and clip 1 at 1. No effect with one clip. */
+  /**
+   * Mix position in [0, 1] (`mixGainsN`): with two clips the equal-power pair, clip 0 at 0 and clip 1 at 1; with three,
+   * A alone at 0, B alone at 0.5 and C alone at 1, blending neighbours only. Each gain is multiplied by the clip's
+   * level factor. No effect with one clip.
+   */
   setMix: (x: number) => void;
   /** (07-22) Explicit linear mix per clip, in `clips` order (the ladder's one-hot rungs); each is multiplied by the clip's level factor. */
   setMixGains: (values: number[]) => void;
@@ -133,10 +137,15 @@ function levelFactor(levelGainsDb: number[] | undefined, index: number): number 
   return db === undefined || !Number.isFinite(db) ? 1 : dbToLinear(db);
 }
 
+/** Each clip's final gain: its mix gain times its one level factor (07-22, RESEARCH Pattern 2). Missing mix values are silent. */
+function finalGains(clips: TransportClip[], mix: number[], levelGainsDb?: number[]): Record<string, number> {
+  return Object.fromEntries(clips.map((clip, index) => [clip.id, (mix[index] ?? 0) * levelFactor(levelGainsDb, index)]));
+}
+
+/** The position-driven gains for two or more clips (undefined for one: there is nothing to mix). */
 function mixGains(clips: TransportClip[], x: number, levelGainsDb?: number[]): Record<string, number> | undefined {
   if (clips.length < 2) return undefined;
-  const { a, b } = equalPowerGains(x);
-  return { [clips[0].id]: a * levelFactor(levelGainsDb, 0), [clips[1].id]: b * levelFactor(levelGainsDb, 1) };
+  return finalGains(clips, mixGainsN(clips.length, x), levelGainsDb);
 }
 
 const noopSubscribe = () => () => undefined;
@@ -369,6 +378,21 @@ export function useTransport({ clips, wells, observe, levelGainsDb, band = null,
     [engine, stableClips],
   );
 
+  const setMixGains = useCallback(
+    (values: number[]) => {
+      // Each value is a linear mix in [0, 1]; anything else (negative, above one, not a number) is clamped, so a
+      // mix can only keep a clip at its original level or quieten it.
+      const clamped = stableClips.map((_, index) => {
+        const value = values[index];
+        return value === undefined || !Number.isFinite(value) ? 0 : Math.min(1, Math.max(0, value));
+      });
+      const gains = finalGains(stableClips, clamped, levelsRef.current);
+      gainsRef.current = gains;
+      engine.setGains(gains);
+    },
+    [engine, stableClips],
+  );
+
   return {
     status: !supported ? 'unsupported' : current.status === 'idle' && !pressable ? 'loading' : current.status,
     positionS: current.positionS,
@@ -382,6 +406,6 @@ export function useTransport({ clips, wells, observe, levelGainsDb, band = null,
     toStart,
     toEnd,
     setMix,
-    setMixGains: () => undefined,
+    setMixGains,
   };
 }

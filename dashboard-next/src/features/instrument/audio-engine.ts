@@ -221,10 +221,36 @@ export function equalPowerGains(x: number): { a: number; b: number } {
 }
 
 /**
- * (07-22 skeleton, filled in by the GREEN commit.)
+ * Mix gains for `count` clips at one position x in [0, 1] along a track with a point per clip (07-22, LISTEN-05,
+ * UI-SPEC A-01). Linear gains in clip order, each in [0, 1], so a mix never plays a clip louder than itself.
+ *
+ * - One clip: [1]. Two clips: the equal-power pair, exactly `equalPowerGains(x)` as [a, b].
+ * - Three clips: A alone at 0, B alone at 0.5, C alone at 1. Below 0.5 A and B blend with
+ *   `equalPowerGains(2x)`; from 0.5 up B and C blend with `equalPowerGains(2x - 1)`. Only neighbours ever
+ *   blend, so A and C are never both above zero, and the two that sound satisfy g1^2 + g2^2 = 1.
+ * - More than three: one-hot on the nearest point (the ladder's rungs; a blend has no meaning there).
+ *
+ * A position that is not a number reads as 0 (clip A); outside [0, 1] it clamps to the ends. The level-matching
+ * factor is not applied here: the transport multiplies it in, once per clip.
  */
-export function mixGainsN(count: number, _x: number): number[] {
-  return new Array<number>(Math.max(0, count)).fill(0);
+export function mixGainsN(count: number, x: number): number[] {
+  if (!Number.isFinite(count) || count < 1) return [];
+  if (count === 1) return [1];
+  if (count === 2) {
+    const { a, b } = equalPowerGains(x);
+    return [a, b];
+  }
+  const position = Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0;
+  if (count === 3) {
+    if (position < 0.5) {
+      const { a, b } = equalPowerGains(position * 2);
+      return [a, b, 0];
+    }
+    const { a, b } = equalPowerGains(position * 2 - 1);
+    return [0, a, b];
+  }
+  const nearest = Math.round(position * (count - 1));
+  return Array.from({ length: count }, (_, index) => (index === nearest ? 1 : 0));
 }
 
 export interface PlayOptions {
