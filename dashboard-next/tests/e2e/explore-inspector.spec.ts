@@ -283,3 +283,32 @@ test.describe('nearest sites', () => {
     await expect.poll(async () => Math.abs((await exploreMapState(page)).zoom - 7), { timeout: 10_000 }).toBeLessThan(0.1);
   });
 });
+
+// ---- 07-03: region sound sources in the site view -----------------------------
+
+test.describe('region sound sources', () => {
+  test('selecting ind_H1 shows the cited South Sulawesi sound sources by band', async ({ page }) => {
+    await openExplore(page, '?site=ind_H1');
+    const inspector = page.getByRole('complementary', { name: 'Inspector' });
+    const notes = inspector.getByTestId('region-notes');
+    await expect(notes.getByText('Sound sources reported for reefs in this region')).toBeVisible();
+    await expect(notes.getByTestId('region-places')).toContainText('Badi and Bontosua');
+
+    // The attribution lead opens every note, and the bands come Low then High.
+    const leads = notes.getByText('In published studies of reefs in this region, sound in this band has been attributed to', { exact: false });
+    expect(await leads.count()).toBeGreaterThan(1);
+    const bandHeadings = await notes.getByRole('heading', { name: /band$/ }).allTextContents();
+    expect(bandHeadings).toEqual(['Low band', 'High band']);
+
+    // The band paper's DOI is a real, safe link.
+    const link = notes.locator('a[href$="10.1111/1365-2664.14089"]').first();
+    await expect(link).toHaveAttribute('href', 'https://doi.org/10.1111/1365-2664.14089');
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+
+    // The preprint carries its label, and the section ends with the cannot-show line.
+    await expect(notes).toContainText('preprint, not peer reviewed');
+    await expect(notes.getByTestId('region-cannot-show')).toHaveText('The recording itself cannot show which animal made a sound.');
+    const last = await notes.evaluate((node) => (node.lastElementChild as HTMLElement).dataset.testid);
+    expect(last).toBe('region-cannot-show');
+  });
+});

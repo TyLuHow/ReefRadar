@@ -106,6 +106,26 @@ export const ALLOW: AllowEntry[] = [
     phrase: 'coral cover',
     reason: 'About page "What It Cannot Measure" list names coral coverage as out of scope (a negative statement)',
   },
+  // 07-03 (CONTEXT "Region sound sources"): one file-scoped exception for the region-sources data file. This test keys
+  // ALLOW by (file, phrase), so the one exception is one entry per banned phrase that file actually uses, all naming that
+  // one file; nothing outside it is exempted and BANNED is unchanged. Every use there is a cited, attribution-only region
+  // note ("In published studies of reefs in this region ... attributed to"), shown with the line that the recording cannot
+  // show which animal made a sound (enforced by region-sources.test.ts and region-notes.test.tsx).
+  {
+    file: 'src/features/instrument/region-sources.ts',
+    phrase: 'snapping shrimp',
+    reason: 'Cited, attribution-only region note from the published literature, always shown with the cannot-show-which-animal line',
+  },
+  {
+    file: 'src/features/instrument/region-sources.ts',
+    phrase: 'parrotfish',
+    reason: 'Cited, attribution-only region note from the published literature, always shown with the cannot-show-which-animal line',
+  },
+  {
+    file: 'src/features/instrument/region-sources.ts',
+    phrase: 'damselfish',
+    reason: 'Cited, attribution-only region note from the published literature, always shown with the cannot-show-which-animal line',
+  },
 ];
 
 interface Hit {

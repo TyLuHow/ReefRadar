@@ -6,6 +6,8 @@ import { useQueryStates } from 'nuqs';
 import { Fragment, createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useContract, type ContractSite } from '@/features/contract';
 import { ProvenanceChip, RLabel, doiUrl, safeHttpsUrl, whyPanelDataFromSite } from '@/features/instrument';
+import { RegionNotes } from '@/features/instrument/RegionNotes';
+import { regionIdForSite } from '@/features/instrument/region-sources';
 import { Button, STATUS_LABELS, StatusMark } from '@/features/ui';
 import {
   COMPARE_REASON_TEXT,
@@ -298,6 +300,8 @@ export function SiteView({ site, headingId, sites }: SiteViewProps) {
           </div>
         </dl>
       </section>
+
+      <RegionNotes regionId={regionIdForSite(site.site_id)} />
 
       <section aria-labelledby="site-absent-heading">
         <h3 id="site-absent-heading" className="type-eyebrow text-muted">
