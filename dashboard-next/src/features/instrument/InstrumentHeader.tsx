@@ -10,8 +10,8 @@ import { Button, Sheet } from '@/features/ui';
  * InstrumentHeader (DS-05, ATLAS-08, UI-SPEC "Navigation"): the wordmark, the four destinations, a
  * contract chip and a 3 px heavy rule under them. Shared by the four compositions and the Atlas.
  *
- * The destinations are real links with trailing slashes. Listen and Analyze point at their existing
- * surfaces (/experience, /dashboard/analyze) until Phases 7 and 9 replace them, and Methods points at
+ * The destinations are real links with trailing slashes. Listen points at the Listening Bench (/listen,
+ * Phase 7), Analyze at its existing surface (/dashboard/analyze) until Phase 9 replaces it, and Methods points at
  * /about until Phase 13. Compare is not a destination: comparison is a Bench mode on Explore from
  * Phase 7. The hrefs are constants, never built from data or the URL. The current destination is
  * marked `aria-current="page"`, in the accent colour with a 2 px underline. The chip reads
@@ -32,7 +32,7 @@ export type InstrumentDestination = (typeof INSTRUMENT_DESTINATIONS)[number];
 
 /** Where each destination goes (trailing slash: next.config.js sets trailingSlash). Constants only. */
 export const INSTRUMENT_HREFS: Record<InstrumentDestination, string> = {
-  Listen: '/experience/',
+  Listen: '/listen/',
   Explore: '/explore/',
   Analyze: '/dashboard/analyze/',
   Methods: '/about/',
