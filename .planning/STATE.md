@@ -4,16 +4,16 @@ milestone: v2
 current_phase: 7
 current_phase_name: Listening Bench
 status: executing
-stopped_at: Completed 07-01-PLAN.md
-last_updated: "2026-12-18T12:24:49.292Z"
+stopped_at: Completed 07-02-PLAN.md
+last_updated: "2026-12-22T02:12:23.752Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 7 execution started
-state_head: 4699a0a36f96f59ef74d45d7c9892d460f49c515
+state_head: 9f1b32011817a5e4ba8f0ff79243b705e309c82e
 progress:
   total_phases: 17
   completed_phases: 4
   total_plans: 135
-  completed_plans: 108
+  completed_plans: 109
 milestone_name: Reef Soundscape Research Instrument
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 ## Current Position
 
 Phase: 7 (Listening Bench) — EXECUTING
-Plan: 2 of 28
+Plan: 3 of 28
 Status: Ready to execute
 Last activity: 2026-12-18 — Phase 7 execution started
 
@@ -126,6 +126,7 @@ Progress: [████████████████████] 20/20 p
 | Phase 04 P14 | 40 min | 2 tasks | 6 files |
 | Phase 04 P15 | 3 h | 2 tasks | 15 files |
 | Phase 07 P01 | 30 min | 2 tasks | 13 files |
+| Phase 07 P02 | 25 min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -232,6 +233,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-15: WindowStrip legend is computed from what is on screen; fixtures show only unclassified and measured-energy cells, the reading and abstain paths are reached only by unit-test inputs
 - [Phase 07]: 07-01: band graph is built lazily (first setBand with edges or first play with a remembered band); never-filtered engines keep the plain source -> gain -> destination path
 - [Phase 07]: 07-01: engine.band() is read back via useSyncExternalStore (AudioEngine.onBandChange); data-playing-band reports engine state, not UI state
+- [Phase 07]: Ladder extraction never re-cuts a committed reference excerpt, and --excerpt-minute requires --surface ladder; 07-06 cuts only ind_D1, ind_R1, ind_H1 because ind_N1_20220907_120000 is already committed
+- [Phase 07]: Manifest keyed by excerpt_id in the extraction script; surface:ladder entries are labelled but skipped by gallery, compare, allExcerpts() and compareLocations()
 
 ### Pending Todos
 
@@ -276,6 +279,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-18T12:24:49.071Z
-Stopped at: Completed 07-01-PLAN.md
+Last session: 2026-12-22T02:12:23.451Z
+Stopped at: Completed 07-02-PLAN.md
 Resume file: None
