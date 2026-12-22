@@ -83,7 +83,8 @@ const NOTICE = 'border-s-[3px] border-ink ps-3 text-small font-semibold text-ink
 
 const isNumber = (value: number | undefined): value is number => typeof value === 'number';
 
-const KEY_SLOT: Record<string, number> = { '1': 0, '2': 1, '3': 2 };
+/** The keys name the slot letter, not a position: with B failed, 3 still means C and 2 does nothing. */
+const KEY_SLOT: Record<string, CompareSlot> = { '1': 'A', '2': 'B', '3': 'C' };
 
 /** "Levels are matched by average (RMS) level over each whole 30 s excerpt. ..." with each clip's change in dB (UI-SPEC "Level disclosure"). */
 function methodText(durationS: number, changes: { slot: string; gainDb: number }[]): string {
@@ -197,12 +198,10 @@ export function CompareDeck({
   // 1, 2 and 3 choose A, B and C only while focus is inside the deck (A-16, WCAG 2.1.4); the deck's root is where they are heard.
   function onKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || isTextEntry(event.target)) return;
-    const index = KEY_SLOT[event.key];
-    if (index === undefined || !ready || forcedPlaying) return;
-    const entry = playable[index];
-    if (!entry) return;
+    const slot = KEY_SLOT[event.key];
+    if (slot === undefined || !ready || forcedPlaying || slotIndex(slot) < 0) return;
     event.preventDefault();
-    chooseListening(entry.row.slot);
+    chooseListening(slot);
   }
 
   const dbMin = matrices[0]?.dbMin ?? SPECTROGRAM_SPEC.dbMin;

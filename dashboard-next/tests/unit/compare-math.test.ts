@@ -11,9 +11,14 @@ import {
   equalPowerGains,
   formatGain,
   formatMix,
+  formatMix3,
   levelMatchGains,
+  mixGainsN,
   specsMatch,
+  stopFor,
   wellOpacity,
+  wellOpacityN,
+  DIMMED_OPACITY,
   type SpectrogramMatrix,
 } from '@/features/instrument';
 import { getExcerpt } from '@/lib/audio-manifest';
@@ -151,5 +156,94 @@ describe('formatMix and formatGain', () => {
     expect(formatGain(0)).toBe('0.0');
     expect(formatGain(-0)).toBe('0.0');
     expect(formatGain(1.25)).toBe('+1.3');
+  });
+});
+
+describe('formatMix3 (07-09)', () => {
+  it('says "A only", "B only" and "C only" at the stops', () => {
+    expect(formatMix3(0)).toBe('A only');
+    expect(formatMix3(0.5)).toBe('B only');
+    expect(formatMix3(1)).toBe('C only');
+  });
+
+  it('names two neighbours between the stops and never A with C', () => {
+    expect(formatMix3(0.15)).toBe('70% A, 30% B');
+    expect(formatMix3(0.25)).toBe('50% A, 50% B');
+    expect(formatMix3(0.45)).toBe('10% A, 90% B');
+    expect(formatMix3(0.55)).toBe('90% B, 10% C');
+    expect(formatMix3(0.8)).toBe('40% B, 60% C');
+    for (let step = 0; step <= 20; step += 1) expect(formatMix3(step / 20)).not.toMatch(/A.*C|C.*A/);
+  });
+
+  it('clamps a position outside [0, 1] and reads a bad number as A', () => {
+    expect(formatMix3(-1)).toBe('A only');
+    expect(formatMix3(3)).toBe('C only');
+    expect(formatMix3(Number.NaN)).toBe('A only');
+  });
+
+  it('formatMix names the ends it is given', () => {
+    expect(formatMix(0.3)).toBe('70% A, 30% B');
+    expect(formatMix(0.3, ['A', 'C'])).toBe('70% A, 30% C');
+  });
+});
+
+describe('wellOpacityN and stopFor (07-09)', () => {
+  it('two clips are exactly wellOpacity for A and B, with and without reduced motion', () => {
+    for (let step = 0; step <= 20; step += 1) {
+      const x = step / 20;
+      for (const reduced of [false, true]) {
+        expect(wellOpacityN(2, x, 0, reduced)).toBe(wellOpacity(x, 'a', reduced));
+        expect(wellOpacityN(2, x, 1, reduced)).toBe(wellOpacity(x, 'b', reduced));
+      }
+    }
+  });
+
+  it('three clips: a clip whose mix gain is 0 is dimmed, and the clip with the largest mix gain is at full strength, at every step', () => {
+    for (let step = 0; step <= 20; step += 1) {
+      const x = step / 20;
+      const gains = mixGainsN(3, x);
+      const loudest = gains.indexOf(Math.max(...gains));
+      for (const reduced of [false, true]) {
+        const opacities = [0, 1, 2].map((index) => wellOpacityN(3, x, index, reduced));
+        expect(opacities[loudest]).toBe(1);
+        gains.forEach((gain, index) => {
+          if (gain === 0) expect(opacities[index]).toBe(DIMMED_OPACITY);
+          expect(opacities[index]).toBeGreaterThanOrEqual(DIMMED_OPACITY);
+          expect(opacities[index]).toBeLessThanOrEqual(1);
+        });
+      }
+    }
+  });
+
+  it("three clips: the blending pair follows the two-clip rule on its half, and reduced motion switches at the half's midpoint", () => {
+    // A to B: x = 0.2 is local 0.4, so A is still at full strength and B has started to dim.
+    expect(wellOpacityN(3, 0.2, 0, false)).toBe(1);
+    expect(wellOpacityN(3, 0.2, 1, false)).toBe(wellOpacity(0.4, 'b', false));
+    expect(wellOpacityN(3, 0.2, 2, false)).toBe(DIMMED_OPACITY);
+    // B to C: x = 0.8 is local 0.6.
+    expect(wellOpacityN(3, 0.8, 1, false)).toBe(wellOpacity(0.6, 'a', false));
+    expect(wellOpacityN(3, 0.8, 2, false)).toBe(1);
+    // Reduced motion: no ramp, a switch at the middle of the half (x = 0.25 and x = 0.75).
+    expect(wellOpacityN(3, 0.2, 0, true)).toBe(1);
+    expect(wellOpacityN(3, 0.2, 1, true)).toBe(DIMMED_OPACITY);
+    expect(wellOpacityN(3, 0.3, 0, true)).toBe(DIMMED_OPACITY);
+    expect(wellOpacityN(3, 0.3, 1, true)).toBe(1);
+    expect(wellOpacityN(3, 0.7, 1, true)).toBe(1);
+    expect(wellOpacityN(3, 0.7, 2, true)).toBe(DIMMED_OPACITY);
+    expect(wellOpacityN(3, 0.8, 1, true)).toBe(DIMMED_OPACITY);
+    expect(wellOpacityN(3, 0.8, 2, true)).toBe(1);
+  });
+
+  it('one clip is never dimmed, and a bad position reads as A', () => {
+    expect(wellOpacityN(1, 1, 0, false)).toBe(1);
+    expect(wellOpacityN(3, Number.NaN, 0, false)).toBe(1);
+    expect(wellOpacityN(3, Number.NaN, 2, false)).toBe(DIMMED_OPACITY);
+  });
+
+  it('stopFor puts each clip alone: 0 and 1 for two, 0, 0.5 and 1 for three', () => {
+    expect([stopFor(0, 2), stopFor(1, 2)]).toEqual([0, 1]);
+    expect([stopFor(0, 3), stopFor(1, 3), stopFor(2, 3)]).toEqual([0, 0.5, 1]);
+    expect(stopFor(0, 1)).toBe(0);
+    for (const index of [0, 1, 2]) expect(mixGainsN(3, stopFor(index, 3))).toEqual([0, 1, 2].map((other) => (other === index ? 1 : 0)));
   });
 });

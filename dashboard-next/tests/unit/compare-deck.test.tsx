@@ -13,7 +13,9 @@ import {
   CompareRow,
   SPECTROGRAM_SPEC,
   computeSpectrogram,
+  formatGain,
   levelLine,
+  levelMatchGains,
   parseWavPcm16,
   recordedLine,
   type CompareRowData,
@@ -27,26 +29,34 @@ import { readClipBuffer } from './support/clips';
 
 const H1 = getExcerpt('ind_H1_20220830_120000');
 const D1 = getExcerpt('ind_D1_20220830_120000');
+const R1 = getExcerpt('ind_R1_20220830_120000');
 const MINUS = '−';
 
 let samplesH1: Float32Array;
 let samplesD1: Float32Array;
+let samplesR1: Float32Array;
 let matrixH1: SpectrogramMatrix;
 let matrixD1: SpectrogramMatrix;
+let matrixR1: SpectrogramMatrix;
 let clips: TransportClip[];
 
 beforeAll(() => {
   const bufferH1 = readClipBuffer(H1.excerpt_id);
   const bufferD1 = readClipBuffer(D1.excerpt_id);
+  const bufferR1 = readClipBuffer(R1.excerpt_id);
   const wavH1 = parseWavPcm16(bufferH1);
   const wavD1 = parseWavPcm16(bufferD1);
+  const wavR1 = parseWavPcm16(bufferR1);
   samplesH1 = wavH1.samples;
   samplesD1 = wavD1.samples;
+  samplesR1 = wavR1.samples;
   matrixH1 = computeSpectrogram(wavH1.samples, wavH1.sampleRate);
   matrixD1 = computeSpectrogram(wavD1.samples, wavD1.sampleRate);
+  matrixR1 = computeSpectrogram(wavR1.samples, wavR1.sampleRate);
   clips = [
     { id: H1.excerpt_id, buffer: bufferH1, durationS: wavH1.samples.length / wavH1.sampleRate },
     { id: D1.excerpt_id, buffer: bufferD1, durationS: wavD1.samples.length / wavD1.sampleRate },
+    { id: R1.excerpt_id, buffer: bufferR1, durationS: wavR1.samples.length / wavR1.sampleRate },
   ];
 });
 
@@ -423,11 +433,12 @@ describe('CompareDeck: listening focus', () => {
 });
 
 describe('CompareDeck: a third row and row states', () => {
-  it('shows a third row on the same scale, says the crossfader mixes A and B, and the caption says "all wells"', () => {
+  it('shows a third row on the same scale, and no longer calls it silent (07-09 changed this expectation on purpose)', () => {
     const three: CompareRowData[] = [...rows(), { slot: 'C', state: 'empty' }];
     deck({ rows: three });
     expect(screen.getByText(/^One colour scale for all wells/)).toBeInTheDocument();
-    expect(screen.getByText(/The crossfader mixes A and B/)).toBeInTheDocument();
+    expect(screen.queryByText(/The crossfader mixes A and B/)).toBeNull();
+    expect(screen.queryByText(/is not played/)).toBeNull();
   });
 
   it('an empty slot offers "Add a recording" and reports which slot', async () => {
@@ -504,5 +515,241 @@ describe('CompareRow helpers', () => {
     expect(container.querySelector('[data-identity][data-force-hover]')).not.toBeNull();
     rerender(<CompareRow slot="A" identity={excerptIdentity(H1)} matrix={matrixH1} forcedState="focus" onFocusRow={() => undefined} />);
     expect(screen.getByRole('button', { name: 'Listen to A' })).toHaveAttribute('data-force-focus');
+  });
+});
+
+// ---- 07-09: three audible clips ----------------------------------------------------------------
+
+function rows3(): CompareRowData[] {
+  return [...rows(), { slot: 'C', identity: excerptIdentity(R1), matrix: matrixR1 }];
+}
+
+const lastTarget = (gain: FakeGain) => gain.gain.setTargetAtTime.mock.calls.at(-1)?.[0] as number;
+const mixSlider3 = () => screen.getByRole('slider', { name: 'Mix between recordings' });
+const listeningGroup = () => screen.getByRole('radiogroup', { name: 'Listening to' });
+const levelFactor = (db: number) => 10 ** (db / 20);
+/** Level gains over the three real manifest clips, one target: the quietest. */
+const THREE_DB = levelMatchGains([H1, D1, R1].map((excerpt) => excerpt.rms_dbfs as number));
+
+describe('CompareDeck: three clips (07-09, LISTEN-05)', () => {
+  it('plays all three: "Play all", the "Listening to" switch with the site ids, and a three-point crossfader', async () => {
+    const user = userEvent.setup();
+    deck({ rows: rows3() });
+    expect(screen.getByRole('button', { name: 'Play all' })).toBeEnabled();
+    const radios = within(listeningGroup()).getAllByRole('radio');
+    expect(radios.map((radio) => radio.textContent)).toEqual(['Aind_H1', 'Bind_D1', `C${R1.site_id}`]);
+    expect(mixSlider3()).toBeInTheDocument();
+    expect(screen.queryByRole('slider', { name: 'Mix between A and B' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Play all' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Pause all' })).toBeInTheDocument());
+    expect(sourcesStarted).toBe(3);
+    expect(gainsCreated).toHaveLength(3);
+  });
+
+  it('two clips are unchanged: "Play both", "Mix between A and B", two segments, and 3 does nothing', async () => {
+    const user = userEvent.setup();
+    const { container } = deck();
+    expect(screen.getByRole('button', { name: 'Play both' })).toBeEnabled();
+    expect(mixSlider()).toBeInTheDocument();
+    expect(within(listeningGroup()).getAllByRole('radio')).toHaveLength(2);
+    mixSlider().focus();
+    await user.keyboard('3');
+    expect(container.querySelector('[data-compare-deck]')).not.toHaveAttribute('data-listening');
+    await user.keyboard('2');
+    await waitFor(() => expect(container.querySelector('[data-compare-deck]')).toHaveAttribute('data-listening', 'B'));
+    await waitFor(() => expect(mixSlider()).toHaveAttribute('aria-valuetext', '0% A, 100% B'));
+  });
+
+  it('choosing C from the switch plays C alone at its own matched level, marks it and announces it', async () => {
+    const user = userEvent.setup();
+    const { container } = deck({ rows: rows3() });
+    await user.click(screen.getByRole('button', { name: 'Play all' }));
+    await waitFor(() => expect(sourcesStarted).toBe(3));
+    await user.click(within(listeningGroup()).getByRole('radio', { name: /^C/ }));
+    await waitFor(() => expect(container.querySelector('[data-compare-deck]')).toHaveAttribute('data-listening', 'C'));
+    await waitFor(() => expect(lastTarget(gainsCreated[2])).toBeCloseTo(levelFactor(THREE_DB[2]), 4));
+    expect(lastTarget(gainsCreated[0])).toBe(0);
+    expect(lastTarget(gainsCreated[1])).toBe(0);
+    expect(rowOf(container, 'C').getAttribute('data-mix-gain')).toBe('1.000');
+    expect(rowOf(container, 'A').getAttribute('data-mix-gain')).toBe('0.000');
+    expect(rowOf(container, 'C').querySelector('[data-listening-bar]')).not.toBeNull();
+    expect(container.querySelector('[data-live-region="listening"]')).toHaveTextContent('Listening to C');
+    expect(within(listeningGroup()).getByRole('radio', { name: /^C/ })).toHaveAttribute('aria-checked', 'true');
+    await waitFor(() => expect(mixSlider3()).toHaveAttribute('aria-valuetext', 'C only'));
+    // The slot letter is the same control for C as for A and B, and the mark is not colour alone: C's well is full, the others dim.
+    expect(within(rowOf(container, 'C')).getByRole('button', { name: 'Listen to C' })).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(wellOpacityOf(container, 'A')).toBe('0.45'));
+    expect(wellOpacityOf(container, 'B')).toBe('0.45');
+    expect(wellOpacityOf(container, 'C')).toBe('1');
+  });
+
+  it('one level target for all three: each clip keeps the same level whichever one is chosen', async () => {
+    const user = userEvent.setup();
+    deck({ rows: rows3() });
+    await user.click(screen.getByRole('button', { name: 'Play all' }));
+    await waitFor(() => expect(sourcesStarted).toBe(3));
+    const radios = within(listeningGroup()).getAllByRole('radio');
+    for (const [index, radio] of radios.entries()) {
+      await user.click(radio);
+      await waitFor(() => expect(lastTarget(gainsCreated[index])).toBeCloseTo(levelFactor(THREE_DB[index]), 4));
+    }
+    expect(Math.max(...THREE_DB)).toBe(0);
+    for (const db of THREE_DB) expect(db).toBeLessThanOrEqual(0);
+  });
+
+  it('the crossfader only ever blends neighbours: A and C are never both heard, at every step', async () => {
+    const user = userEvent.setup();
+    const { container } = deck({ rows: rows3() });
+    mixSlider3().focus();
+    await user.keyboard('{Home}');
+    await waitFor(() => expect(mixSlider3()).toHaveAttribute('aria-valuetext', 'A only'));
+    for (let step = 0; step < 20; step += 1) {
+      const a = Number(rowOf(container, 'A').getAttribute('data-mix-gain'));
+      const c = Number(rowOf(container, 'C').getAttribute('data-mix-gain'));
+      expect(a === 0 || c === 0).toBe(true);
+      await user.keyboard('{ArrowRight}');
+    }
+    await waitFor(() => expect(mixSlider3()).toHaveAttribute('aria-valuetext', 'C only'));
+  });
+
+  it('moving the crossfader clears the listening mark', async () => {
+    const user = userEvent.setup();
+    const { container } = deck({ rows: rows3(), defaultListening: 'C', defaultMix: 1 });
+    expect(rowOf(container, 'C').querySelector('[data-listening-bar]')).not.toBeNull();
+    mixSlider3().focus();
+    await user.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(rowOf(container, 'C').querySelector('[data-listening-bar]')).toBeNull());
+    expect(container.querySelector('[data-compare-deck]')).not.toHaveAttribute('data-listening');
+    expect(container.querySelector('[data-live-region="listening"]')).toHaveTextContent('');
+    await waitFor(() => expect(mixSlider3()).toHaveAttribute('aria-valuetext', '10% B, 90% C'));
+  });
+
+  it('one failed row does not blank the deck: the other two stay playable and the controls name them', async () => {
+    const user = userEvent.setup();
+    const list = rows3();
+    list[1] = { slot: 'B', identity: excerptIdentity(D1), state: 'error' };
+    const { container } = deck({ rows: list });
+    expect(screen.getByRole('button', { name: 'Play both' })).toBeEnabled();
+    expect(screen.getByRole('slider', { name: 'Mix between A and C' })).toBeInTheDocument();
+    expect(within(listeningGroup()).getAllByRole('radio').map((radio) => radio.textContent)).toEqual(['Aind_H1', `C${R1.site_id}`]);
+    // The keys name the slot: 2 (the failed B) does nothing, 3 chooses C.
+    screen.getByRole('slider', { name: 'Mix between A and C' }).focus();
+    await user.keyboard('2');
+    expect(container.querySelector('[data-compare-deck]')).not.toHaveAttribute('data-listening');
+    await user.keyboard('3');
+    await waitFor(() => expect(container.querySelector('[data-compare-deck]')).toHaveAttribute('data-listening', 'C'));
+    await waitFor(() => expect(screen.getByRole('slider', { name: 'Mix between A and C' })).toHaveAttribute('aria-valuetext', '0% A, 100% C'));
+    expect(rowOf(container, 'B').getAttribute('data-mix-gain')).toBeNull();
+  });
+
+  it('clips of different lengths show the Phase 4 notice and play nothing', () => {
+    const shorter = computeSpectrogram(samplesR1.slice(0, 16000 * 20), R1.sample_rate_hz);
+    const list = rows3();
+    list[2] = { slot: 'C', identity: excerptIdentity(R1), matrix: shorter };
+    deck({ rows: list });
+    expect(screen.getByText(/different lengths, so they cannot be played together/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Play all' })).toBeDisabled();
+    expect(mixSlider3()).toBeDisabled();
+    expect(within(listeningGroup()).getAllByRole('radio')[0]).toBeDisabled();
+  });
+});
+
+describe('CompareDeck: keys 1, 2 and 3 (A-16, WCAG 2.1.4)', () => {
+  function withOutside(props: Partial<React.ComponentProps<typeof CompareDeck>> = {}) {
+    return render(
+      <>
+        <button type="button">Outside the deck</button>
+        <CompareDeck rows={rows3()} clips={clips} {...props} />
+      </>,
+    );
+  }
+
+  it('choose A, B and C while focus is on any control inside the deck', async () => {
+    const user = userEvent.setup();
+    const { container } = withOutside();
+    const root = container.querySelector('[data-compare-deck]') as HTMLElement;
+    screen.getByRole('button', { name: 'Play all' }).focus();
+    await user.keyboard('2');
+    await waitFor(() => expect(root).toHaveAttribute('data-listening', 'B'));
+    mixSlider3().focus();
+    await user.keyboard('3');
+    await waitFor(() => expect(root).toHaveAttribute('data-listening', 'C'));
+    within(listeningGroup()).getAllByRole('radio')[1].focus();
+    await user.keyboard('1');
+    await waitFor(() => expect(root).toHaveAttribute('data-listening', 'A'));
+    await waitFor(() => expect(mixSlider3()).toHaveAttribute('aria-valuetext', 'A only'));
+  });
+
+  it('do nothing while focus is outside the deck', async () => {
+    const user = userEvent.setup();
+    const { container } = withOutside();
+    screen.getByRole('button', { name: 'Outside the deck' }).focus();
+    await user.keyboard('123');
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true }));
+    expect(container.querySelector('[data-compare-deck]')).not.toHaveAttribute('data-listening');
+  });
+
+  it('ignore a key held with Ctrl, Meta or Alt', async () => {
+    const user = userEvent.setup();
+    const { container } = withOutside();
+    const root = container.querySelector('[data-compare-deck]') as HTMLElement;
+    mixSlider3().focus();
+    await user.keyboard('{Control>}2{/Control}{Meta>}3{/Meta}{Alt>}1{/Alt}');
+    expect(root).not.toHaveAttribute('data-listening');
+  });
+
+  it('are printed in the hint line, which is hidden on a coarse pointer', () => {
+    const { container } = deck({ rows: rows3() });
+    const hint = container.querySelector('[data-hint]') as HTMLElement;
+    expect(hint.textContent).toBe('Space play or pause · 1, 2, 3 listen to A, B, C · Left and right arrows move one 5 s window');
+    expect(hint.className).toContain('[@media(pointer:coarse)]:hidden');
+    expect(hint.className).toContain('text-eyebrow');
+  });
+});
+
+describe('CompareDeck: method disclosure and strip slot (07-09)', () => {
+  const MINUS_SIGN = '−';
+
+  it('names the method, the excerpt length and each clip\'s change in dB, computed from the manifest', () => {
+    const { container } = deck({ rows: rows3(), methodDisclosure: true });
+    const gain = (db: number) => formatGain(db);
+    const expected =
+      `Levels are matched by average (RMS) level over each whole ${Number(H1.duration_s.toFixed(1))} s excerpt. ` +
+      `Each clip is only turned down, to the quietest clip's level. ` +
+      `Change: A ${gain(THREE_DB[0])} dB, B ${gain(THREE_DB[1])} dB, C ${gain(THREE_DB[2])} dB. ` +
+      'Matching levels does not make clips equally loud to the ear, and the levels are not calibrated sound pressure.';
+    expect(container.querySelector('[data-disclosure]')?.textContent).toBe(expected);
+    // A true minus and one decimal, and the quietest clip reads 0.0.
+    expect(expected).toContain(`B ${MINUS_SIGN}5.2 dB`);
+    expect(expected).toMatch(/A 0\.0 dB/);
+  });
+
+  it('names only the clips that are in the deck (two clips: A and B)', () => {
+    const { container } = deck({ methodDisclosure: true });
+    expect(container.querySelector('[data-disclosure]')?.textContent).toContain(`Change: A 0.0 dB, B ${MINUS_SIGN}5.2 dB.`);
+    expect(container.querySelector('[data-disclosure]')?.textContent).not.toContain('C ');
+  });
+
+  it('keeps the Phase 4 sentence without methodDisclosure', () => {
+    const { container } = deck({ rows: rows3() });
+    expect(container.querySelector('[data-disclosure]')?.textContent).toBe(
+      'Playback levels are matched to the same RMS level so clips can be compared at similar volume. Original recording levels differ and are not shown by loudness.',
+    );
+  });
+
+  it('a clip without RMS keeps the unmatched sentence, even with methodDisclosure', () => {
+    const list = rows3();
+    list[2] = { ...list[2], identity: { ...excerptIdentity(R1), rmsDbfs: undefined } };
+    const { container } = deck({ rows: list, methodDisclosure: true });
+    expect(container.querySelector('[data-disclosure]')?.textContent).toMatch(/^Playback levels are not matched, because a recording has no RMS level/);
+  });
+
+  it('stripExtras renders inside the strip, after the colour bar', () => {
+    const { container } = deck({ rows: rows3(), stripExtras: <span data-extra="">Bands go here</span> });
+    const strip = container.querySelector('[data-compare-strip]') as HTMLElement;
+    const extra = strip.querySelector('[data-extra]') as HTMLElement;
+    const bar = strip.querySelector('[data-colourbar]') as HTMLElement;
+    expect(extra).not.toBeNull();
+    expect(bar.compareDocumentPosition(extra) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
