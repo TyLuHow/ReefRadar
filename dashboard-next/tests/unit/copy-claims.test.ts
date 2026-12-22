@@ -126,6 +126,11 @@ export const ALLOW: AllowEntry[] = [
     phrase: 'damselfish',
     reason: 'Cited, attribution-only region note from the published literature, always shown with the cannot-show-which-animal line',
   },
+  {
+    file: 'src/features/instrument/region-sources.ts',
+    phrase: 'grouper',
+    reason: 'Cited, attribution-only region note from the published literature, always shown with the cannot-show-which-animal line',
+  },
 ];
 
 interface Hit {

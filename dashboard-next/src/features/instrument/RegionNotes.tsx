@@ -42,7 +42,7 @@ const KIND_LABEL: Readonly<Record<NonNullable<RegionReference['kind']>, string>>
   preprint: ', preprint, not peer reviewed',
   agency: ', agency article, not peer reviewed',
   conference: ', conference abstract, not peer reviewed',
-  thesis: ', doctoral thesis, not peer reviewed',
+  thesis: ', not peer reviewed',
 };
 
 /** "{authors} {year}, {venue}" plus the not-peer-reviewed label when the source carries one. Never a title. */

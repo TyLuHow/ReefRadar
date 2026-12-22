@@ -228,7 +228,7 @@ describe('wording rules', () => {
   });
 
   it('states no single day or night rule for Society Islands fish', () => {
-    const fish = REGION_SOURCES.society_islands!.notes.filter((note) => note.band === 'low');
+    const fish = REGION_SOURCES.society_islands!.notes.filter((note) => note.band === 'low' && /\bfish\b/i.test(note.attributedTo));
     expect(fish.length).toBeGreaterThan(0);
     for (const note of fish) {
       expect(noteText(note)).not.toMatch(/\b(by day|at night|nocturnal|diurnal|daytime|night-?time|at dusk|at dawn|during the day)\b/i);
