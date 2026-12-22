@@ -15,7 +15,18 @@ import { LocationCompare } from '@/components/experience/LocationCompare';
 import { validateWavFile, formatStatus } from '@/lib/utils';
 import { api, AnalysisError } from '@/lib/api';
 import { FALLBACK_SAMPLES } from '@/lib/samples';
-import { getExcerpt, attributionLine } from '@/lib/audio-manifest';
+import { getExcerpt, attributionLine, type AudioExcerpt } from '@/lib/audio-manifest';
+import { LegacyBandToggles } from '@/components/audio/LegacyBandToggles';
+import {
+  BAND_TABLE,
+  NO_WEB_AUDIO_NOTE,
+  bandEdgesForSelection,
+  buildBandGraph,
+  isAudioSupported,
+  sourceLineText,
+  type BandGraph,
+  type BandId,
+} from '@/features/instrument';
 import type { AnalysisResult, Sample } from '@/types';
 
 // --- State machine -----------------------------------------------------------
@@ -450,6 +461,15 @@ function referenceLabelFor(sample: Sample): string {
   }
 }
 
+/** The committed manifest excerpt for a sample id, or null when the manifest has none (never a presigned or invented URL). */
+function excerptFor(sampleId: string): AudioExcerpt | null {
+  try {
+    return getExcerpt(sampleId);
+  } catch {
+    return null;
+  }
+}
+
 function SamplePlaybackState({
   sampleId,
   dispatch,
@@ -462,6 +482,31 @@ function SamplePlaybackState({
   const [playError, setPlayError] = useState(false);
   const [progress, setProgress] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  // Band isolation (07-11): the plain element is routed through the production band graph on the first press.
+  // Without Web Audio the element plays as it is, with no band toggles.
+  const [webAudio, setWebAudio] = useState(() => isAudioSupported());
+  const [bands, setBands] = useState<Set<BandId>>(() => new Set(BAND_TABLE.map((band) => band.id)));
+  const bandsRef = useRef<Set<BandId>>(bands);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const bandGraphRef = useRef<BandGraph | null>(null);
+
+  // The committed same-origin recording for this sample (T-07-54): the manifest's path, not the API's presigned URL.
+  const excerpt = excerptFor(sampleId);
+  const playUrl = excerpt?.url_path ?? null;
+
+  const toggleBand = useCallback((band: BandId) => {
+    const next = new Set(bandsRef.current);
+    if (next.has(band)) {
+      // At least one band stays on.
+      if (next.size <= 1) return;
+      next.delete(band);
+    } else {
+      next.add(band);
+    }
+    bandsRef.current = next;
+    setBands(next);
+    bandGraphRef.current?.setBand(bandEdgesForSelection(next));
+  }, []);
 
   // Load sample metadata
   useEffect(() => {
@@ -490,10 +535,11 @@ function SamplePlaybackState({
   }, [sampleId, dispatch]);
 
   const togglePlay = useCallback(() => {
-    if (!sample?.audio_url) return;
+    const url = excerptFor(sampleId)?.url_path;
+    if (!url) return;
     if (!audioRef.current) {
-      const audio = new Audio(sample.audio_url);
-      audio.crossOrigin = 'anonymous';
+      const audio = new Audio(url);
+      audio.preload = 'auto';
       audioRef.current = audio;
       audio.addEventListener('timeupdate', () => {
         if (audio.duration) setProgress(audio.currentTime / audio.duration);
@@ -502,14 +548,31 @@ function SamplePlaybackState({
         setProgress(0);
         setIsPlaying(false);
       });
+      if (webAudio) {
+        // Created inside the press, so the browser lets the context run.
+        try {
+          const Constructor =
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+          const ctx = new Constructor();
+          const source = ctx.createMediaElementSource(audio);
+          const graph = buildBandGraph(ctx, source, ctx.destination);
+          graph.snap(bandEdgesForSelection(bandsRef.current));
+          audioCtxRef.current = ctx;
+          bandGraphRef.current = graph;
+        } catch {
+          // The element plays as it is, unfiltered, so the toggles go: they must never claim a band is isolated.
+          setWebAudio(false);
+        }
+      }
     }
     if (isPlaying) {
       audioRef.current.pause();
       setIsPlaying(false);
     } else {
-      // Only report "playing" once play() resolves (it rejects for an expired
-      // presigned URL, CORS failure or autoplay policy).
+      // Only report "playing" once play() resolves (it rejects for a missing file or an autoplay block).
       setPlayError(false);
+      if (audioCtxRef.current?.state === 'suspended') void audioCtxRef.current.resume();
       audioRef.current
         .play()
         .then(() => setIsPlaying(true))
@@ -519,7 +582,7 @@ function SamplePlaybackState({
           setPlayError(true);
         });
     }
-  }, [sample, isPlaying]);
+  }, [sampleId, webAudio, isPlaying]);
 
   // Cleanup audio on unmount
   useEffect(() => {
@@ -528,6 +591,12 @@ function SamplePlaybackState({
         audioRef.current.pause();
         audioRef.current = null;
       }
+      bandGraphRef.current?.disconnect();
+      bandGraphRef.current = null;
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        void audioCtxRef.current.close();
+      }
+      audioCtxRef.current = null;
     };
   }, []);
 
@@ -598,7 +667,7 @@ function SamplePlaybackState({
             </div>
 
             {/* Play button + progress */}
-            {sample.audio_url && (
+            {playUrl && (
               <div className="flex items-center gap-4">
                 <button
                   onClick={togglePlay}
@@ -620,11 +689,33 @@ function SamplePlaybackState({
                   </p>
                   {playError && (
                     <p className="text-[10px] mt-1" role="alert" style={{ color: 'var(--text-muted)' }}>
-                      This recording could not be played (the link may have expired). Reload the page to try again.
+                      This recording could not be played. Reload the page to try again.
                     </p>
                   )}
                 </div>
               </div>
+            )}
+
+            {/* Bands (07-11): the cited band table, or one line when this browser has no Web Audio */}
+            {playUrl && (
+              webAudio ? (
+                <LegacyBandToggles selected={bands} onToggle={toggleBand} />
+              ) : (
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }} data-legacy-no-web-audio="">
+                  {NO_WEB_AUDIO_NOTE}
+                </p>
+              )
+            )}
+
+            {excerpt && (
+              <p
+                className="text-xs"
+                style={{ color: 'var(--text-muted)' }}
+                data-source-line=""
+                data-site={excerpt.site_id}
+              >
+                {sourceLineText(excerpt)}
+              </p>
             )}
 
             {/* Actions */}

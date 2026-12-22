@@ -233,3 +233,71 @@ test.describe('Legacy location compare bands and sources (07-11)', () => {
     await keepOnlyHigh(page);
   });
 });
+
+test.describe('Legacy sample view bands and source (07-11)', () => {
+  const SAMPLE_URL = '/experience/?sample=aus_D1_20230208_120000';
+  const SAMPLE_PATH = '/audio/marrs/aus_D1_20230208_120000.wav';
+
+  test('/experience?sample: cited toggles and a source line, nothing plays before a press, then the committed path plays through the bands', async ({ page }) => {
+    await mockApi(page);
+    const audioRequests = await trackAudioRequests(page);
+    await page.goto(SAMPLE_URL);
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    await expectCitedToggles(page);
+    await expectSourceFacts(page, 1);
+    await expectBandsNamedByFrequency(page);
+    await expect(page.locator('body')).not.toContainText('Hz)');
+
+    // Nothing is requested or played before a press.
+    await page.waitForTimeout(500);
+    expect(audioRequests).toHaveLength(0);
+
+    const audioRequest = page.waitForRequest(/\/audio\/marrs\/aus_D1_20230208_120000\.wav$/);
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    const request = await audioRequest;
+    expect(new URL(request.url()).pathname).toBe(SAMPLE_PATH);
+    await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible({ timeout: 15000 });
+    await keepOnlyHigh(page);
+  });
+
+  test('/experience?sample without Web Audio: the plain element plays, no band toggles, one honest line', async ({ page }) => {
+    await page.addInitScript(() => {
+      const scope = window as unknown as Record<string, unknown>;
+      delete scope.AudioContext;
+      delete scope.webkitAudioContext;
+      Object.defineProperty(window, 'AudioContext', { value: undefined, configurable: true });
+      Object.defineProperty(window, 'webkitAudioContext', { value: undefined, configurable: true });
+    });
+    await mockApi(page);
+    const audioRequests = await trackAudioRequests(page);
+    await page.goto(SAMPLE_URL);
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    await expect(page.locator('[data-legacy-band-toggles]')).toHaveCount(0);
+    await expect(page.locator('[data-legacy-no-web-audio]')).toHaveText(
+      'This browser has no Web Audio, so bands and level matching are off. The recording plays unfiltered, at its original level.',
+    );
+    await expectSourceFacts(page, 1);
+
+    await page.waitForTimeout(500);
+    expect(audioRequests).toHaveLength(0);
+    const audioRequest = page.waitForRequest(/\/audio\/marrs\/aus_D1_20230208_120000\.wav$/);
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await audioRequest;
+  });
+
+  test('/experience?sample when the audio context cannot start: plays unfiltered and says so, with no band toggles', async ({ page }) => {
+    await page.addInitScript(() => {
+      const Refuses = function () {
+        throw new Error('no audio context available');
+      };
+      Object.defineProperty(window, 'AudioContext', { value: Refuses, configurable: true });
+      Object.defineProperty(window, 'webkitAudioContext', { value: Refuses, configurable: true });
+    });
+    await mockApi(page);
+    await page.goto(SAMPLE_URL);
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('[data-legacy-band-toggles]')).toHaveCount(0);
+    await expect(page.locator('[data-legacy-no-web-audio]')).toBeVisible();
+  });
+});
