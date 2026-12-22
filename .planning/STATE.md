@@ -4,16 +4,16 @@ milestone: v2
 current_phase: 7
 current_phase_name: Listening Bench
 status: executing
-stopped_at: Completed 07-24-PLAN.md
-last_updated: "2026-12-22T18:45:37.051Z"
+stopped_at: Completed 07-10-PLAN.md
+last_updated: "2026-12-22T18:59:36.944Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 7 execution started
-state_head: e888ec6304ad05fff2b026a58491e0e63ce0109f
+state_head: 6ac79e249ee9db6f712c1c33d5d2b00bd5fd7120
 progress:
   total_phases: 17
   completed_phases: 4
   total_plans: 135
-  completed_plans: 119
+  completed_plans: 120
 milestone_name: Reef Soundscape Research Instrument
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 ## Current Position
 
 Phase: 7 (Listening Bench) — EXECUTING
-Plan: 13 of 28
+Plan: 14 of 28
 Status: Ready to execute
 Last activity: 2026-12-18 — Phase 7 execution started
 
@@ -137,6 +137,7 @@ Progress: [████████████████████] 20/20 p
 | Phase 07 P09 | about 1 h | 2 tasks | 9 files |
 | Phase 07 P23 | 45 min | 2 tasks | 8 files |
 | Phase 07 P24 | 25 min | 2 tasks | 10 files |
+| Phase 07 P10 | 50 min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -260,6 +261,7 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-23: Choose a recording lists all twelve committed excerpts (nine reference plus three ladder clips marked 'Ladder clip'); clip and cmp accept ladder excerpt ids; bare site ids resolve to a reference excerpt
 - [Phase 07]: 07-23: /listen URL cleanup is one replace on first mount; the dropped-id notice lives in a small external store (useSyncExternalStore), FEATURED_EXCERPT_ID is defined in url-state.ts
 - [Phase 07]: 07-24: the explore compare dialog's separate attribution line is replaced by a SourceLine under every row; confounds place is compared by label when every clip has one, else by country, and unknown values (dataset, distance) are said in words
+- [Phase 07]: 07-10: segment accessible names ('Low, 50 to 800 Hz') come from an aria-label built from the band table, because a hidden comma span reads as 'Low , 50 to 800 Hz'; new BandToggle lines are opt-in through BandControls so fixtures baselines stay
 
 ### Pending Todos
 
@@ -304,6 +306,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-22T18:45:36.817Z
-Stopped at: Completed 07-24-PLAN.md
+Last session: 2026-12-22T18:59:36.707Z
+Stopped at: Completed 07-10-PLAN.md
 Resume file: None
