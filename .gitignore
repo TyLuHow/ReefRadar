@@ -45,6 +45,7 @@ Thumbs.db
 !dashboard-next/public/audio/*.wav
 !dashboard-next/public/audio/compare/**/*.wav
 !dashboard-next/public/audio/marrs/*.wav
+!dashboard-next/public/audio/ladder/*.wav
 
 # Lambda deployment zips
 *.zip

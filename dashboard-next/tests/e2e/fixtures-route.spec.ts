@@ -841,11 +841,14 @@ test.describe('/dev/fixtures command palette and provenance (04-12)', () => {
     }
   ).sites;
   // tests/e2e -> tests -> dashboard-next: the audio manifest the clips group is built from.
+  // Ladder-flagged excerpts are not palette clips (allExcerpts() skips them), so they are filtered out here too.
   const CLIP_IDS = (
     JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'data', 'audio-manifest.json'), 'utf8')) as {
-      excerpts: { excerpt_id: string }[];
+      excerpts: { excerpt_id: string; surface?: string }[];
     }
-  ).excerpts.map((excerpt) => excerpt.excerpt_id);
+  ).excerpts
+    .filter((excerpt) => excerpt.surface !== 'ladder')
+    .map((excerpt) => excerpt.excerpt_id);
   const METHOD_NAMES = ['Model card', 'Frequency bands', 'Datasets', 'Limitations'];
   const PALETTE_TITLES = [...SITE_DATA.map((site) => site.site_id), ...CLIP_IDS, ...METHOD_NAMES];
   const matches = (query: string) => PALETTE_TITLES.filter((title) => title.toLowerCase().includes(query.toLowerCase())).length;
