@@ -4,16 +4,16 @@ milestone: v2
 current_phase: 7
 current_phase_name: Listening Bench
 status: executing
-stopped_at: Completed 07-03-PLAN.md
-last_updated: "2026-12-22T02:23:44.047Z"
+stopped_at: Completed 07-04-PLAN.md
+last_updated: "2026-12-22T02:31:35.234Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 7 execution started
-state_head: 9cc320392bc2817748d204216a5d7754e8540787
+state_head: c0a476552b2ba9e7e92ef22d1db2342f5a3dc700
 progress:
   total_phases: 17
   completed_phases: 4
   total_plans: 135
-  completed_plans: 110
+  completed_plans: 111
 milestone_name: Reef Soundscape Research Instrument
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 ## Current Position
 
 Phase: 7 (Listening Bench) — EXECUTING
-Plan: 4 of 28
+Plan: 5 of 28
 Status: Ready to execute
 Last activity: 2026-12-18 — Phase 7 execution started
 
@@ -128,6 +128,7 @@ Progress: [████████████████████] 20/20 p
 | Phase 07 P01 | 30 min | 2 tasks | 13 files |
 | Phase 07 P02 | 25 min | 2 tasks | 10 files |
 | Phase 07 P03 | 20 min | 2 tasks | 7 files |
+| Phase 07 P04 | 15 min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -238,6 +239,8 @@ Recent decisions affecting current work:
 - [Phase 07]: Manifest keyed by excerpt_id in the extraction script; surface:ladder entries are labelled but skipped by gallery, compare, allExcerpts() and compareLocations()
 - [Phase 07]: 07-03: region notes are keyed by a region id from the site-id prefix and never depend on a contract display name; a frequency figure must cite a source read in full; preprints, agency articles, conference abstracts and theses are labelled not peer reviewed
 - [Phase 07]: 07-03: the copy-claims exception for region-sources.ts is one file-scoped ALLOW entry per banned phrase the file uses (snapping shrimp, parrotfish, damselfish, grouper); BANNED unchanged
+- [Phase 07]: 07-04: useTransport keys its engine on clip ids and durations (not buffers) so the AudioContext a press creates survives the bytes arriving; a press before the bytes primes the engine and queues the play
+- [Phase 07]: 07-04: every useTransport claims one page-wide now-playing owner; blocked sound is detected one second after a press by a still-suspended context and reported, never retried
 
 ### Pending Todos
 
@@ -282,6 +285,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-22T02:23:40.707Z
-Stopped at: Completed 07-03-PLAN.md
+Last session: 2026-12-22T02:31:35.014Z
+Stopped at: Completed 07-04-PLAN.md
 Resume file: None
