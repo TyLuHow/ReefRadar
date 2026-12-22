@@ -508,6 +508,43 @@ html:has([data-surface='instrument']) body {
   color: var(--dir-ink);
 }
 
+/* Phase 7 listen scope (UI-SPEC A-18). Inside [data-listen] the role sizes map to four steps, 12, 16, 24
+   and 40 px, and outside it every Phase 4 and Phase 6 size is unchanged. data-listen is always set on the
+   surface root itself, so each selector names both attributes (the scoping test wants the surface). The @theme inline block inlines
+   the role values into the utilities, so a scoped variable cannot remap them; these unlayered rules beat
+   the utilities layer instead (their values are written out because @theme inline emits no --text-*
+   variable at runtime). Only role sizes and line heights are named here: no colour, font or radius.
+   Small becomes the body size; Title becomes the Lead size (this also takes the medium Transport readout
+   to 24); the h1 display tiers become a fixed 40; the CompareRow slot letter (data-slot-letter) becomes 40.
+   The large Transport readout is Title on a phone and h2 (40) from sm, so the sm rule gives the h2 size back. */
+[data-surface='instrument'][data-listen] .text-small {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+[data-surface='instrument'][data-listen] .text-title {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+@media (min-width: 40rem) {
+  [data-surface='instrument'][data-listen] [data-transport-size='large'] .text-title {
+    font-size: 2.5rem;
+    line-height: 1.1;
+  }
+}
+
+[data-surface='instrument'][data-listen] .text-display-xl,
+[data-surface='instrument'][data-listen] .text-display-l {
+  font-size: 2.5rem;
+  line-height: var(--display-leading);
+}
+
+[data-surface='instrument'][data-listen] [data-slot-letter] {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
 /* Continuity motion through <ViewTransition> (04-21). The two classes are set on the transition
    elements in the Motion fixtures: motion-morph moves a reordered row (transform only, the
    --duration-morph token) and motion-view crossfades a content swap (the --duration-view token). The

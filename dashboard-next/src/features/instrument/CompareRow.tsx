@@ -167,6 +167,7 @@ export function CompareRow({
       aria-pressed={isFocus}
       onPress={onFocusRow}
       {...forcedFocus}
+      data-slot-letter=""
       className={clsx(
         letterClass,
         'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-control px-1',
@@ -176,7 +177,7 @@ export function CompareRow({
       {slot}
     </RacButton>
   ) : (
-    <span aria-hidden="true" className={clsx(letterClass, 'inline-flex px-1')}>
+    <span aria-hidden="true" data-slot-letter="" className={clsx(letterClass, 'inline-flex px-1')}>
       {slot}
     </span>
   );
