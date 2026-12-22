@@ -48,12 +48,15 @@ export function FeaturedPlayer() {
   const observeRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set(ALL_BAND_IDS));
 
-  const { buffer, samples, sampleRate } = clip;
+  // The clip is always handed over, with the manifest's length and a null buffer until the bytes arrive, so
+  // Play is enabled at once: a press before the bytes primes the audio engine, shows Loading and plays the
+  // moment the recording is decoded (07-04, LISTEN-01 and LISTEN-09).
+  const buffer = clip.buffer ?? null;
   const clips = useMemo<TransportClip[]>(
-    () => (buffer && samples && sampleRate ? [{ id: excerpt.excerpt_id, buffer, durationS: samples.length / sampleRate }] : []),
-    [excerpt.excerpt_id, buffer, samples, sampleRate],
+    () => [{ id: excerpt.excerpt_id, buffer, durationS: excerpt.duration_s }],
+    [excerpt.excerpt_id, excerpt.duration_s, buffer],
   );
-  const transport = useTransport({ clips, wells: [wellRef], observe: observeRef, band: bandEdgesForSelection(selected) });
+  const transport = useTransport({ clips, wells: [wellRef], observe: observeRef, band: bandEdgesForSelection(selected), pressBeforeBytes: true });
 
   const caption = useMemo<SpectrogramCaption>(
     () => ({
@@ -69,7 +72,8 @@ export function FeaturedPlayer() {
 
   const failed = clip.status === 'error';
   const waiting = clip.status !== 'ready';
-  const status = failed ? 'error' : waiting ? 'loading' : transport.status;
+  // The Transport shows the transport's own status; only a recording that failed to load overrides it.
+  const status = failed ? 'error' : transport.status;
   const playingBand = transport.band === null ? 'all' : `${transport.band.lowHz}-${transport.band.highHz}`;
 
   return (

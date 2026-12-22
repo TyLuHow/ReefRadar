@@ -17,6 +17,12 @@
  *    chain disconnected. The band graph is built only once a band is first asked for, so a player that
  *    never filters keeps the plain source -> gain -> destination path.
  *
+ * Priming (07-04, LISTEN-09): `prime()` does only the gesture-bound part of a play (create the context and
+ * start resuming it, synchronously) so a press that arrives before the recording's bytes still satisfies
+ * the autoplay rule; the decode and the start can follow later. `play` primes first, before it checks that
+ * a recording is loaded, so even a rejected play has satisfied the gesture rule. `contextState()` reports
+ * what the browser did with it ("suspended" means the browser blocked the sound).
+ *
  * `load` keeps a private copy of the bytes (decodeAudioData detaches the buffer it is given, and the
  * caller's copy belongs to useClipSpectrogram). Decoding happens at the first `play`, once the
  * context exists, and is cached per id.
@@ -224,6 +230,13 @@ export interface PlayOptions {
 }
 
 export interface AudioEngine {
+  /**
+   * Creates the AudioContext if there is none and starts resuming it if it is suspended, synchronously and
+   * without awaiting. Call inside a user gesture. Idempotent. Starts no sound.
+   */
+  prime: () => void;
+  /** The AudioContext's state, or "none" before the first prime or play (and after dispose). */
+  contextState: () => AudioContextState | 'none';
   /** Keeps a private copy of a real recording's bytes. Decoded at the first play. */
   load: (id: string, arrayBuffer: ArrayBuffer) => void;
   /**
@@ -391,16 +404,29 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
     playing = true;
   }
 
+  /** The gesture-bound part of a play: make the context and start resuming it, synchronously. */
+  function primeContext(): { context: AudioContext; resume: Promise<void> } {
+    const context = ctx ?? (ctx = createContext());
+    const resume = context.state === 'suspended' ? context.resume() : Promise.resolve();
+    // A refused resume is reported through contextState (still "suspended"), and a play that throws before it
+    // awaits the resume must not leave it unhandled.
+    resume.catch(() => undefined);
+    return { context, resume };
+  }
+
+  function prime(): void {
+    primeContext();
+  }
+
   async function play({ ids, offset: requested, gains }: PlayOptions): Promise<boolean> {
+    // Synchronous, before any await or check: the user gesture must still be live here.
+    const { context, resume } = primeContext();
     if (ids.length === 0) throw new Error('Nothing to play.');
     for (const id of ids) {
       if (!raw.has(id) && !decoded.has(id)) throw new Error(`No recording is loaded for "${id}".`);
     }
     if (playing) return true;
 
-    // Synchronous, before any await: the user gesture must still be live here.
-    const context = ctx ?? (ctx = createContext());
-    const resume = context.state === 'suspended' ? context.resume() : Promise.resolve();
     const myToken = ++token;
     if (gains) Object.assign(gainValues, gains);
 
@@ -511,6 +537,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): AudioEngine
   }
 
   return {
+    prime,
+    contextState: () => (ctx ? ctx.state : 'none'),
     load: (id, arrayBuffer) => {
       raw.set(id, arrayBuffer.slice(0));
       decoded.delete(id);

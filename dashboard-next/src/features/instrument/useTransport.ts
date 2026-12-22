@@ -16,6 +16,14 @@ import type { SpectrogramHandle } from './Spectrogram';
  * re-render anything. The only React state is `positionS` for the time readout, and it changes at
  * most once per whole second, or at once on seek, pause, end and when the clock resumes.
  *
+ * Press before bytes (07-04, LISTEN-01 and LISTEN-09): with `pressBeforeBytes` a clip may arrive with a
+ * null buffer (its bytes are still loading) and Play is already enabled. A press then primes the engine
+ * (creates and resumes the AudioContext synchronously, inside the press), shows Loading and queues the
+ * play; once the last buffer has been loaded into the engine the queued play runs by itself. Only a press
+ * ever queues anything, so nothing starts on load, on a clip change or on a URL restore. A second press
+ * while queued cancels the queue. The engine is keyed on the clip ids and durations, not on buffer
+ * identity, so the context the press created survives the bytes arriving.
+ *
  * Under reduced motion the clock steps once per second (no frame loop). The clock runs only while
  * playing, while the document is visible and, when `observe` is given, while that element is on
  * screen. Going off-screen pauses the clock, not the audio.
@@ -23,8 +31,11 @@ import type { SpectrogramHandle } from './Spectrogram';
 
 export interface TransportClip {
   id: string;
-  /** The recording's bytes (useClipSpectrogram's `buffer`). The engine keeps its own copy. */
-  buffer: ArrayBuffer;
+  /**
+   * The recording's bytes (useClipSpectrogram's `buffer`). The engine keeps its own copy. Null means the
+   * bytes are still loading; it is only playable early with `pressBeforeBytes`.
+   */
+  buffer: ArrayBuffer | null;
   durationS: number;
 }
 
@@ -48,6 +59,14 @@ export interface UseTransportOptions {
    * the unfiltered recording. Keep it in step with the BandToggle selection (`bandEdgesForSelection`).
    */
   band?: BandEdges | null;
+  /**
+   * 07-04 (LISTEN-01): Play is enabled before the clips' bytes arrive; a press then primes the engine, shows
+   * Loading and plays by itself once they are decoded. Default false: the Bench and the compare deck keep
+   * a Transport that is not pressable until every buffer is there.
+   */
+  pressBeforeBytes?: boolean;
+  /** Test seam: builds the AudioContext (passed to `createAudioEngine`). Keep it stable. */
+  contextFactory?: () => AudioContext;
 }
 
 /** What `useTransport` returns. (Named apart from the `Transport` component.) */
@@ -83,6 +102,11 @@ function fresh(engine: AudioEngine): View {
   return { engine, status: 'idle', positionS: 0, error: null };
 }
 
+/** What an engine is keyed on: the ordered ids and durations to 1 ms, never the buffers. */
+function engineKeyFor(clips: TransportClip[]): string {
+  return clips.map((clip) => `${clip.id}@${Math.round(clip.durationS * 1000)}`).join('|');
+}
+
 function sameClips(a: TransportClip[], b: TransportClip[]): boolean {
   return a.length === b.length && a.every((clip, index) => clip.id === b[index].id && clip.buffer === b[index].buffer && clip.durationS === b[index].durationS);
 }
@@ -101,7 +125,7 @@ function mixGains(clips: TransportClip[], x: number, levelGainsDb?: number[]): R
 
 const noopSubscribe = () => () => undefined;
 
-export function useTransport({ clips, wells, observe, levelGainsDb, band = null }: UseTransportOptions): TransportController {
+export function useTransport({ clips, wells, observe, levelGainsDb, band = null, pressBeforeBytes = false, contextFactory }: UseTransportOptions): TransportController {
   const reduced = useReducedMotion(observe);
   const supported = useSyncExternalStore(noopSubscribe, isAudioSupported, () => true);
 
@@ -109,7 +133,10 @@ export function useTransport({ clips, wells, observe, levelGainsDb, band = null 
   const [stableClips, setStableClips] = useState(clips);
   if (!sameClips(stableClips, clips)) setStableClips(clips);
 
-  const engine = useMemo(() => createAudioEngine(), [stableClips]);
+  const engineKey = engineKeyFor(stableClips);
+  // The key is the dependency on purpose: a new buffer for the same ids and durations keeps the engine.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const engine = useMemo(() => createAudioEngine(contextFactory ? { contextFactory } : {}), [engineKey, contextFactory]);
   const [view, setView] = useState<View>(() => fresh(engine));
   const current = view.engine === engine ? view : fresh(engine);
 
@@ -130,11 +157,18 @@ export function useTransport({ clips, wells, observe, levelGainsDb, band = null 
   useEffect(() => {
     levelsRef.current = levelGainsDb;
   });
+  const clipsRef = useRef(stableClips);
+  useEffect(() => {
+    clipsRef.current = stableClips;
+  });
   const gainsRef = useRef<Record<string, number> | undefined>(undefined);
   const lastReadout = useRef(-1);
+  /** True between a press that arrived before the bytes and the moment the queued play starts. */
+  const queuedRef = useRef(false);
+  /** The buffers already handed to the current engine, by id. */
+  const loadedRef = useRef(new Map<string, ArrayBuffer>());
 
   const durationS = stableClips[0]?.durationS ?? 0;
-  const ids = useMemo(() => stableClips.map((clip) => clip.id), [stableClips]);
 
   /** Writes the position to every well (no React render) and, when due, to the readout state. */
   const apply = useCallback(
@@ -149,11 +183,13 @@ export function useTransport({ clips, wells, observe, levelGainsDb, band = null 
     [patch],
   );
 
-  // Load the clips into this engine; dispose it when the clips change or the component goes away.
+  // One engine per set of clip ids and durations: reset the view and dispose the engine when that changes
+  // or the component goes away. The bytes are loaded separately below, so they can arrive later.
   useEffect(() => {
     if (!supported) return;
-    for (const clip of stableClips) engine.load(clip.id, clip.buffer);
-    gainsRef.current = mixGains(stableClips, 0, levelsRef.current);
+    loadedRef.current = new Map();
+    queuedRef.current = false;
+    gainsRef.current = mixGains(clipsRef.current, 0, levelsRef.current);
     lastReadout.current = -1;
     for (const well of wellsRef.current) well.current?.setPlayhead(0);
     const unsubscribe = engine.onEnded(() => {
@@ -161,10 +197,42 @@ export function useTransport({ clips, wells, observe, levelGainsDb, band = null 
       apply(engine.position(), true);
     });
     return () => {
+      queuedRef.current = false;
       unsubscribe();
       engine.dispose();
     };
-  }, [engine, stableClips, supported, patch, apply]);
+  }, [engine, supported, patch, apply]);
+
+  const allLoaded = stableClips.every((clip) => clip.buffer !== null);
+  const ids = useMemo(() => stableClips.map((clip) => clip.id), [stableClips]);
+
+  /** Starts the engine and reports the outcome; used for a press with every buffer present and for a queued play. */
+  const startEngine = useCallback(() => {
+    // engine.play creates and resumes the AudioContext synchronously (a no-op when a press already primed it).
+    engine.play({ ids, gains: gainsRef.current }).then(
+      (started) => {
+        if (started) patch({ status: 'playing' });
+      },
+      (error: unknown) => {
+        patch({ status: 'error', error: error instanceof Error ? error : new Error('The recording could not be played.') });
+      },
+    );
+  }, [engine, ids, patch]);
+
+  // Load each buffer into the engine as it arrives; a play queued by an early press runs once the last one is in.
+  useEffect(() => {
+    if (!supported) return;
+    for (const clip of stableClips) {
+      if (clip.buffer && loadedRef.current.get(clip.id) !== clip.buffer) {
+        engine.load(clip.id, clip.buffer);
+        loadedRef.current.set(clip.id, clip.buffer);
+      }
+    }
+    if (queuedRef.current && stableClips.every((clip) => clip.buffer !== null)) {
+      queuedRef.current = false;
+      startEngine();
+    }
+  }, [engine, supported, stableClips, startEngine]);
 
   // The band follows the option: applied to the engine, and read back from it, so what is reported is what is playing.
   const bandLowHz = band?.lowHz;
@@ -201,25 +269,33 @@ export function useTransport({ clips, wells, observe, levelGainsDb, band = null 
     return () => clock.stop();
   }, [playing, inView, reduced, engine, apply]);
 
+  /** Play is pressable once every buffer is here, or at once with pressBeforeBytes (given every clip has a length). */
+  const pressable = allLoaded || (pressBeforeBytes && stableClips.every((clip) => clip.durationS > 0));
+
   const playPause = useCallback(() => {
     if (!supported) return;
     if (current.status === 'playing' || current.status === 'loading') {
+      // A press while loading cancels the queued play; engine.pause cancels a decode in flight.
+      queuedRef.current = false;
       engine.pause();
       patch({ status: 'idle' });
       apply(engine.position(), true);
       return;
     }
+    if (!pressable) return;
     patch({ status: 'loading', error: null });
-    // engine.play creates and resumes the AudioContext synchronously, inside this press.
-    engine.play({ ids, gains: gainsRef.current }).then(
-      (started) => {
-        if (started) patch({ status: 'playing' });
-      },
-      (error: unknown) => {
+    if (!allLoaded) {
+      // The bytes are not here yet: satisfy the autoplay rule now, inside the press, and play when they arrive.
+      try {
+        engine.prime();
+        queuedRef.current = true;
+      } catch (error) {
         patch({ status: 'error', error: error instanceof Error ? error : new Error('The recording could not be played.') });
-      },
-    );
-  }, [supported, current.status, engine, ids, patch, apply]);
+      }
+      return;
+    }
+    startEngine();
+  }, [supported, current.status, pressable, allLoaded, engine, patch, apply, startEngine]);
 
   const seek = useCallback(
     (seconds: number) => {
@@ -247,7 +323,7 @@ export function useTransport({ clips, wells, observe, levelGainsDb, band = null 
   );
 
   return {
-    status: supported ? current.status : 'unsupported',
+    status: !supported ? 'unsupported' : current.status === 'idle' && !pressable ? 'loading' : current.status,
     positionS: current.positionS,
     durationS,
     error: current.error,
