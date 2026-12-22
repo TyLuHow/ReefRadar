@@ -4,16 +4,16 @@ milestone: v2
 current_phase: 7
 current_phase_name: Listening Bench
 status: executing
-stopped_at: Completed 07-22-PLAN.md
-last_updated: "2026-12-22T17:46:00.959Z"
+stopped_at: Completed 07-09-PLAN.md
+last_updated: "2026-12-22T18:27:01.373Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 7 execution started
-state_head: 8a54a7c7bcefa1d8e799e5d72d05dc258bf39ff8
+state_head: dc7d2cd2e0474fde8f6d3fcda182f197377468c9
 progress:
   total_phases: 17
   completed_phases: 4
   total_plans: 135
-  completed_plans: 116
+  completed_plans: 117
 milestone_name: Reef Soundscape Research Instrument
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 ## Current Position
 
 Phase: 7 (Listening Bench) — EXECUTING
-Plan: 10 of 28
+Plan: 11 of 28
 Status: Ready to execute
 Last activity: 2026-12-18 — Phase 7 execution started
 
@@ -134,6 +134,7 @@ Progress: [████████████████████] 20/20 p
 | Phase 07 P06 | 15 min | 2 tasks | 11 files |
 | Phase 07 P08 | 12 min | 2 tasks | 8 files |
 | Phase 07 P22 | 20 min | 2 tasks | 10 files |
+| Phase 07 P09 | about 1 h | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -253,6 +254,7 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-08: FeaturedPlayer takes excerptId (null for none) so no hook runs without a clip; SourceLine links open in the same tab so its text is exactly the UI-SPEC sentence; RLabel passes data attributes through
 - [Phase 07]: 07-22: setMixGains clamps to [0,1] and mixGainsN(2,x) equals equalPowerGains(x), so mixing never exceeds original level and two-clip behaviour is unchanged
 - [Phase 07]: 07-22: without Web Audio the Bench drops the Transport for NativeAudioFallback (imported by module path until 07-10 adds the barrel export)
+- [Phase 07]: 07-09: compare deck mix is derived from a focus slot and a blended position; keys 1, 2, 3 name slot letters; a two-point crossfader names its ends from the playable slots
 
 ### Pending Todos
 
@@ -297,6 +299,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-22T17:46:00.710Z
-Stopped at: Completed 07-22-PLAN.md
+Last session: 2026-12-22T18:27:00.187Z
+Stopped at: Completed 07-09-PLAN.md
 Resume file: None
