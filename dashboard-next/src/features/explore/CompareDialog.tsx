@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import type { ContractSite } from '@/features/contract';
-import { CompareDeck, type CompareSlot } from '@/features/instrument';
+import { CompareDeck, ConfoundsBlock, type CompareSlot } from '@/features/instrument';
 import { Button, Dialog } from '@/features/ui';
 import { excerptCitationId } from '@/lib/audio-manifest';
 import { compareRemovedAnnouncement } from './compare';
@@ -31,12 +31,14 @@ function CompareBody({ ids, sites }: { ids: readonly string[]; sites: readonly C
     setCompareOpen(true);
     return () => setCompareOpen(false);
   }, [setCompareOpen]);
-  const { rows, clips } = useCompareClips(ids, sites);
+  const { rows, clips, facts } = useCompareClips(ids, sites);
   const { toggleCompare } = useExploreActions();
   const announce = useExploreStore((state) => state.announce);
 
   return (
     <div className="flex flex-col gap-4">
+      {/* What differs between the recordings, always visible and directly above the first row (07-24). */}
+      <ConfoundsBlock facts={facts} />
       <CompareDeck
         rows={rows}
         clips={clips}

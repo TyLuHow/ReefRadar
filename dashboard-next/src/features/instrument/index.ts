@@ -113,3 +113,8 @@ export { INSTRUMENT_DESTINATIONS, INSTRUMENT_HREFS, InstrumentHeader, contractCh
 export type { InstrumentDestination, InstrumentHeaderProps } from './InstrumentHeader';
 export { AttributionFooter } from './AttributionFooter';
 export type { AttributionFooterProps } from './AttributionFooter';
+// 07-24: the confounds of a comparison (LISTEN-07), one pure diff and one block for every compare surface.
+export { CLOSING_LINE, TIMEZONE_LINE, confoundLines, countryForSite, diffClips, formatDistance } from './confounds';
+export type { ClipFacts, ConfoundDimension, ConfoundLine, ConfoundsResult } from './confounds';
+export { ConfoundsBlock } from './ConfoundsBlock';
+export type { ConfoundsBlockProps } from './ConfoundsBlock';

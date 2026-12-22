@@ -1,0 +1,126 @@
+import { regionIdForSite, type RegionId } from './region-sources';
+
+/**
+ * Confounds (07-24, LISTEN-07, UI-SPEC "Confounds block", decision A-02): a pure diff of what differs
+ * between the recordings of a comparison, so a difference in sound is never read as a finding about the
+ * reef when place, date, time of day or dataset also differ. Every value in every sentence comes from
+ * the inputs (the manifest excerpt's recorder-clock time, the contract site's country, label, coordinates
+ * and dataset); nothing is typed here.
+ *
+ * Dimensions are listed in one fixed order: Place, Date, Time of day, Dataset. Values follow slot order.
+ */
+
+export type ConfoundSlot = 'A' | 'B' | 'C';
+
+/** What one compared recording says about itself. */
+export interface ClipFacts {
+  slot: ConfoundSlot;
+  /** The manifest excerpt id: rows are keyed by excerpt, never by site, so two excerpts of one site stay two rows. */
+  excerptId: string;
+  siteId: string;
+  country: string;
+  /** The contract's place label, or null before the contract has loaded. */
+  placeLabel: string | null;
+  lat: number | null;
+  lon: number | null;
+  /** Recorder-clock time as `YYYY-MM-DDTHH:MM:SS` (timezone unverified). */
+  recordedAt: string;
+  /** The contract's dataset name, or null before the contract has loaded. */
+  datasetName: string | null;
+}
+
+const COUNTRY_BY_REGION: Record<RegionId, string> = {
+  south_sulawesi: 'Indonesia',
+  great_barrier_reef: 'Australia',
+  mexican_caribbean: 'Mexico',
+  florida_keys: 'USA',
+  society_islands: 'French Polynesia',
+  maldives: 'Maldives',
+  kenya_coast: 'Kenya',
+};
+
+/** The country of a site from its id prefix, for use before the contract has loaded. */
+export function countryForSite(siteId: string): string {
+  return COUNTRY_BY_REGION[regionIdForSite(siteId)];
+}
+
+export interface ConfoundValue {
+  slot: ConfoundSlot;
+  value: string;
+}
+
+export interface ConfoundDimension {
+  differs: boolean;
+  /** False when a value is missing (the contract has not loaded), so "same" and "differs" would both be guesses. */
+  known: boolean;
+  /** One value per clip in slot order. */
+  values: ConfoundValue[];
+}
+
+export interface ConfoundsResult {
+  place: ConfoundDimension & { distanceKm: number | null };
+  date: ConfoundDimension;
+  time: ConfoundDimension;
+  dataset: ConfoundDimension;
+  /** The clips span more than one country. */
+  multiCountry: boolean;
+}
+
+const dateOf = (recordedAt: string) => recordedAt.slice(0, 10);
+const timeOf = (recordedAt: string) => recordedAt.slice(11, 16);
+
+function dimension(facts: readonly ClipFacts[], pick: (fact: ClipFacts) => string | null, show: (fact: ClipFacts) => string = (fact) => pick(fact) ?? ''): ConfoundDimension {
+  const keys = new Set(facts.map(pick));
+  return { differs: keys.size > 1, known: !keys.has(null), values: facts.map((fact) => ({ slot: fact.slot, value: show(fact) })) };
+}
+
+export function diffClips(facts: readonly ClipFacts[]): ConfoundsResult {
+  const countries = new Set(facts.map((fact) => fact.country));
+  const place = dimension(facts, (fact) => fact.placeLabel ?? fact.country, (fact) => (countries.size > 1 ? fact.country : (fact.placeLabel ?? fact.country)));
+  return {
+    place: { ...place, distanceKm: null },
+    date: dimension(facts, (fact) => dateOf(fact.recordedAt)),
+    time: dimension(facts, (fact) => timeOf(fact.recordedAt)),
+    dataset: dimension(facts, (fact) => fact.datasetName),
+    multiCountry: countries.size > 1,
+  };
+}
+
+/** The distance sentence part, "12.4 km". */
+export function formatDistance(km: number): string {
+  return `${km.toFixed(1)} km`;
+}
+
+export type ConfoundLineKey = 'place' | 'date' | 'time' | 'dataset' | 'timezone' | 'closing';
+
+export interface ConfoundLine {
+  key: ConfoundLineKey;
+  text: string;
+}
+
+export const TIMEZONE_LINE = 'Recorder clocks may use different time zones, so the same clock time may not be the same time of day.';
+export const CLOSING_LINE = "Sound can differ for any of these reasons, not only the reef's condition.";
+
+const list = (values: readonly ConfoundValue[]) => values.map(({ slot, value }) => `${slot} ${value}`).join(', ');
+
+/** The sentences the block prints, in order. */
+export function confoundLines(result: ConfoundsResult): ConfoundLine[] {
+  const lines: ConfoundLine[] = [];
+  const { place, date, time, dataset } = result;
+  lines.push({
+    key: 'place',
+    text: place.differs ? `Place differs: ${list(place.values)}.` : `Same place group: ${place.values[0]?.value ?? ''}.`,
+  });
+  lines.push({ key: 'date', text: date.differs ? `Date differs: ${list(date.values)}.` : `Same date: ${date.values[0]?.value ?? ''}.` });
+  lines.push({
+    key: 'time',
+    text: time.differs ? `Time of day differs: ${list(time.values)} (recorder clock).` : `Same time of day: ${time.values[0]?.value ?? ''} on the recorder clock.`,
+  });
+  lines.push({
+    key: 'dataset',
+    text: !dataset.known ? 'Dataset not available.' : dataset.differs ? `Dataset differs: ${list(dataset.values)}.` : `Same dataset: ${dataset.values[0]?.value ?? ''}.`,
+  });
+  if (result.multiCountry) lines.push({ key: 'timezone', text: TIMEZONE_LINE });
+  lines.push({ key: 'closing', text: CLOSING_LINE });
+  return lines;
+}

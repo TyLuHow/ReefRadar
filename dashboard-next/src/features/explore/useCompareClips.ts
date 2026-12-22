@@ -4,7 +4,9 @@ import { useMemo } from 'react';
 import type { ContractSite } from '@/features/contract';
 import {
   SPECTROGRAM_SPEC,
+  countryForSite,
   excerptIdentity,
+  type ClipFacts,
   useClipSpectrogram,
   type ClipSpectrogram,
   type CompareRowData,
@@ -32,6 +34,8 @@ export interface CompareClips {
   rows: CompareRowData[];
   /** The decoded clips for the transport, keyed by excerpt id (the deck matches them to `row.identity.clipId`). */
   clips: TransportClip[];
+  /** What each member says about itself for the confounds block, in slot order; members with no excerpt are left out. */
+  facts: ClipFacts[];
   /** Every member's clip has loaded and every dataset name is known. */
   ready: boolean;
   failed: boolean;
@@ -78,6 +82,23 @@ export function useCompareClips(ids: readonly string[], sites: readonly Contract
     return { slot, identity, matrix: clip.matrix, caption: captionFor(excerpt, dataset) };
   });
 
+  const facts: ClipFacts[] = [];
+  members.forEach((member, index) => {
+    if (member.excerpt === undefined) return;
+    const site = sites.find((candidate) => candidate.site_id === member.siteId);
+    facts.push({
+      slot: compareSlot(index),
+      excerptId: member.excerpt.excerpt_id,
+      siteId: member.siteId,
+      country: site?.country ?? countryForSite(member.siteId),
+      placeLabel: site?.location_label ?? null,
+      lat: site?.latitude ?? null,
+      lon: site?.longitude ?? null,
+      recordedAt: member.excerpt.recorded_at_recorder_clock,
+      datasetName: site?.dataset_name ?? null,
+    });
+  });
+
   const clips = useMemo<TransportClip[]>(() => {
     const out: TransportClip[] = [];
     [a, b, c].forEach((clip, index) => {
@@ -92,6 +113,7 @@ export function useCompareClips(ids: readonly string[], sites: readonly Contract
   return {
     rows,
     clips,
+    facts,
     ready: rows.length > 0 && rows.every((row) => row.state === undefined),
     failed: rows.some((row) => row.state === 'error'),
   };
