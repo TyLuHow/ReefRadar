@@ -68,10 +68,49 @@ export function durationsMatch(durationsS: number[]): boolean {
   return Math.max(...durationsS) - Math.min(...durationsS) <= LENGTH_TOLERANCE_S;
 }
 
+/** The slot letters a two-point crossfader names; a deck whose B failed to load blends A and C. */
+export type MixLetters = readonly [string, string];
+const DEFAULT_LETTERS: MixLetters = ['A', 'B'];
+
 /** The crossfader's words: "30% A, 70% B" for position `x` in [0, 1]. */
-export function formatMix(x: number): string {
+export function formatMix(x: number, letters: MixLetters = DEFAULT_LETTERS): string {
   const b = Math.round(clamp01(Number.isFinite(x) ? x : 0.5) * 100);
-  return `${100 - b}% A, ${b}% B`;
+  return `${100 - b}% ${letters[0]}, ${b}% ${letters[1]}`;
+}
+
+/**
+ * The three-point crossfader's words (07-09): "A only", "B only" and "C only" at the stops (0, 0.5, 1),
+ * "70% A, 30% B" between A and B and "40% B, 60% C" between B and C. A and C are never named together.
+ */
+export function formatMix3(x: number): string {
+  const position = clamp01(Number.isFinite(x) ? x : 0);
+  if (position === 0) return 'A only';
+  if (position === 0.5) return 'B only';
+  if (position === 1) return 'C only';
+  if (position < 0.5) return formatMix(position * 2, ['A', 'B']);
+  return formatMix(position * 2 - 1, ['B', 'C']);
+}
+
+/**
+ * Opacity of the well of clip `index` of `count` for a crossfader position `x` in [0, 1] (07-09). Two clips
+ * are `wellOpacity` exactly. With three, the pair that is blending (A and B below the middle, B and C from it)
+ * follows the two-clip rule on its half of the track, and the clip outside the pair, whose mix gain is 0, sits
+ * at the dimmed opacity. Under reduced motion the dim switches at the middle of each half, with no ramp.
+ */
+export function wellOpacityN(count: number, x: number, index: number, reduced: boolean): number {
+  if (count <= 1) return 1;
+  if (count === 2) return wellOpacity(x, index === 0 ? 'a' : 'b', reduced);
+  const position = Number.isFinite(x) ? clamp01(x) : 0;
+  const lower = position < 0.5 ? 0 : 1;
+  const local = position < 0.5 ? position * 2 : position * 2 - 1;
+  if (index === lower) return wellOpacity(local, 'a', reduced);
+  if (index === lower + 1) return wellOpacity(local, 'b', reduced);
+  return DIMMED_OPACITY;
+}
+
+/** The crossfader position that plays clip `index` of `count` alone: 0 for the first, 1 for the last, 0.5 for the middle of three. */
+export function stopFor(index: number, count: number): number {
+  return count > 1 ? clamp01(index / (count - 1)) : 0;
 }
 
 /** A gain in dB for the level line: a true minus, a plus for a boost, one decimal ("−5.2", "0.0"). */

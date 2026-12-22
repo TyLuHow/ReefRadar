@@ -1,21 +1,21 @@
 'use client';
 
 import clsx from 'clsx';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { EmptyState, useReducedMotion } from '@/features/ui';
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { EmptyState, ToggleGroup, ToggleGroupItem, useReducedMotion } from '@/features/ui';
 import { ColourBar, formatDb } from './ColourBar';
 import { CompareRow, type CompareRowData, type CompareSlot } from './CompareRow';
 import { Crossfader } from './Crossfader';
 import { SPECTROGRAM_SPEC } from './dsp';
-import { durationsMatch, levelMatchGains, specsMatch, wellOpacity } from './compare-math';
+import { durationsMatch, formatGain, levelMatchGains, specsMatch, stopFor, wellOpacityN } from './compare-math';
 import type { SpectrogramHandle } from './Spectrogram';
 import { Transport, type TransportDisplayStatus } from './Transport';
-import { UnequalLengthError } from './audio-engine';
+import { UnequalLengthError, mixGainsN } from './audio-engine';
 import { useTransport, type TransportClip } from './useTransport';
 
 /**
- * CompareDeck (DS-05, DS-06, UI-SPEC "CompareRow and CompareDeck"): two real recordings, A and B
- * (and C, shown but not played), on ONE colour scale, with one shared playhead and one A/B crossfader.
+ * CompareDeck (DS-05, DS-06, UI-SPEC "CompareRow and CompareDeck"): two or three real recordings, A, B and C,
+ * all audible, on ONE colour scale, with one shared playhead and one crossfader.
  *
  * Fair comparison, enforced here and not left to the caller (T-04-16-01, T-04-16-02):
  * - One scale. The wells share the fixed range of the spectrogram spec only when every matrix was
@@ -30,17 +30,23 @@ import { useTransport, type TransportClip } from './useTransport';
  *   A clip with no RMS in the manifest is not matched, and the deck says so.
  * - No auto-gain, no per-clip colour scaling, no model output: only labels the dataset assigned.
  *
- * Audio is `useTransport` over the two clips: one AudioContext, both sources started on the same
- * frame, `setMix` with equal-power gains (cos and sin) multiplied by the level-matching gain, and one
- * playhead clock that writes both wells through their handles (no per-frame React state). The
- * crossfader is also the dim of the well the mix moves away from: continuity motion, a switch at the
- * 50% point with no ramp under reduced motion. The slot letter is the "listening focus": pressing
- * "Listen to B" moves the mix to B alone, marks B with the ink bar and announces "Listening to B";
- * moving the crossfader afterwards clears the mark, because the mix no longer says "B alone".
+ * Audio is `useTransport` over every playable clip: one AudioContext, all sources started on the same
+ * frame, `setMix` with `mixGainsN` gains (two clips: cos and sin; three: neighbours only, so A and C never
+ * sound together) multiplied by ONE level-matching gain per clip, and one playhead clock that writes every
+ * well through its handle (no per-frame React state). The crossfader is also the dim of the wells the mix
+ * moves away from: continuity motion, a switch at the middle of each half with no ramp under reduced motion.
+ *
+ * The "Listening to" switch (07-09, UI-SPEC A-01) and the slot letters ("Listen to B") are the "listening
+ * focus": choosing one cuts to that clip alone (mix 0, 0.5 or 1), marks its row with the ink bar and announces
+ * "Listening to B", without moving the playhead; moving the crossfader afterwards clears the mark, because the
+ * mix no longer says "B alone". While focus is inside the deck the keys 1, 2 and 3 choose A, B and C (A-16,
+ * WCAG 2.1.4: they do nothing elsewhere and the hint says so). The mix is derived, not mirrored: the listening
+ * slot (when set) decides the position, otherwise the blended position does, so the mark and the slider can
+ * never disagree when a row arrives or fails and the number of playable clips changes.
  */
 
 export interface CompareDeckProps {
-  /** Two or three rows, in slot order. Rows A and B must both be playable for the audio to be enabled. */
+  /** Two or three rows, in slot order. At least two must be ready, with their bytes, for the audio to be enabled. */
   rows: CompareRowData[];
   /** The clips' bytes for the audio engine, matched by `id === row.identity.clipId` (never by site: two clips can share one). */
   clips: TransportClip[];
@@ -50,7 +56,14 @@ export interface CompareDeckProps {
   /** Initial crossfader position in [0, 1]. Default 0.5. */
   defaultMix?: number;
   /** Initial listening focus. Absent means none. */
-  defaultListening?: 'A' | 'B';
+  defaultListening?: CompareSlot;
+  /**
+   * 07-09 (LISTEN-05): the line under the deck names the method, the excerpt length and each clip's change in dB
+   * (computed from the manifest RMS) instead of the shorter Phase 4 sentence. Default false.
+   */
+  methodDisclosure?: boolean;
+  /** 07-09: extra controls drawn in the strip after the colour bar (the /listen band toggle). */
+  stripExtras?: ReactNode;
   /** Fixtures page only: draw hover or focus on every row. */
   forcedRowState?: 'hover' | 'focus';
   /** Fixtures page only: draw the deck as playing at this position; the transport then does nothing. */
@@ -60,14 +73,34 @@ export interface CompareDeckProps {
 
 const DIFFERENT_SCALES = 'These recordings use different analysis settings, so they cannot share one colour scale.';
 const DIFFERENT_LENGTHS = 'These recordings are different lengths, so they cannot be played together. Nothing is stretched to fit.';
-const SAME_RECORDING = 'Both slots hold the same recording, so there is nothing to compare by ear. Choose a different recording for one of them.';
+const SAME_RECORDING = 'Two slots hold the same recording, so there is nothing to compare by ear. Choose a different recording for one of them.';
 const DISCLOSURE =
   'Playback levels are matched to the same RMS level so clips can be compared at similar volume. Original recording levels differ and are not shown by loudness.';
 const DISCLOSURE_UNMATCHED =
   'Playback levels are not matched, because a recording has no RMS level in the manifest. Original recording levels differ and are not shown by loudness.';
+const HINT = 'Space play or pause · 1, 2, 3 listen to A, B, C · Left and right arrows move one 5 s window';
 const NOTICE = 'border-s-[3px] border-ink ps-3 text-small font-semibold text-ink';
 
 const isNumber = (value: number | undefined): value is number => typeof value === 'number';
+
+const KEY_SLOT: Record<string, number> = { '1': 0, '2': 1, '3': 2 };
+
+/** "Levels are matched by average (RMS) level over each whole 30 s excerpt. ..." with each clip's change in dB (UI-SPEC "Level disclosure"). */
+function methodText(durationS: number, changes: { slot: string; gainDb: number }[]): string {
+  const change = changes.map((entry) => `${entry.slot} ${formatGain(entry.gainDb)} dB`).join(', ');
+  return (
+    `Levels are matched by average (RMS) level over each whole ${Number(durationS.toFixed(1))} s excerpt. ` +
+    `Each clip is only turned down, to the quietest clip's level. Change: ${change}. ` +
+    "Matching levels does not make clips equally loud to the ear, and the levels are not calibrated sound pressure."
+  );
+}
+
+/** True for a key press that is text entry or belongs to a control that uses digits itself. */
+function isTextEntry(target: EventTarget): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return true;
+  return target instanceof HTMLInputElement && target.type !== 'range' && target.type !== 'checkbox' && target.type !== 'radio';
+}
 
 export function CompareDeck({
   rows,
@@ -77,6 +110,8 @@ export function CompareDeck({
   onRemove,
   defaultMix = 0.5,
   defaultListening,
+  methodDisclosure = false,
+  stripExtras,
   forcedRowState,
   forcedPlaying,
   className,
@@ -88,27 +123,32 @@ export function CompareDeck({
   const wellRefs = useMemo(() => ({ A: refA, B: refB, C: refC }), []);
   const reduced = useReducedMotion(containerRef);
 
-  const [mix, setMix] = useState(defaultMix);
-  const [listening, setListening] = useState<'A' | 'B' | null>(defaultListening ?? null);
+  // The blended position, used while no clip is the listening focus; see the file comment.
+  const [blendX, setBlendX] = useState(defaultMix);
+  const [focusSlot, setFocusSlot] = useState<CompareSlot | null>(defaultListening ?? null);
 
-  // The playable pair: slots A and B, both ready and with their bytes. Otherwise the audio stays off.
+  // The playable clips: every row that is ready with its bytes, in slot order (two or three). A failed or loading
+  // row does not blank the deck: the others stay playable. Otherwise the audio stays off.
   const playable = useMemo(() => {
-    const pick = (slot: 'A' | 'B') => {
-      const row = rows.find((candidate) => candidate.slot === slot);
-      if (!row || row.state || !row.matrix || !row.identity) return null;
+    const entries = rows.flatMap((row) => {
+      if (row.state || !row.matrix || !row.identity) return [];
       const clip = clips.find((candidate) => candidate.id === row.identity?.clipId);
-      return clip ? { row, clip } : null;
-    };
-    const a = pick('A');
-    const b = pick('B');
-    // The same recording in both slots would collapse into one engine id and one gain: not a pair.
-    return a && b && a.clip.id !== b.clip.id ? [a, b] : [];
+      return clip ? [{ row, clip }] : [];
+    });
+    // The same recording twice would collapse into one engine id and one gain: not a set to compare.
+    return entries.length >= 2 && new Set(entries.map((entry) => entry.clip.id)).size === entries.length ? entries : [];
   }, [rows, clips]);
   const sameRecording = useMemo(() => {
-    const idOf = (slot: 'A' | 'B') => rows.find((row) => row.slot === slot && !row.state && row.matrix)?.identity?.clipId;
-    const a = idOf('A');
-    return a !== undefined && a === idOf('B');
+    const ids = rows.flatMap((row) => (!row.state && row.matrix && row.identity ? [row.identity.clipId] : []));
+    return new Set(ids).size < ids.length;
   }, [rows]);
+  const count = playable.length;
+  const slotIndex = (slot: CompareSlot) => playable.findIndex((entry) => entry.row.slot === slot);
+
+  const focusIndex = focusSlot ? slotIndex(focusSlot) : -1;
+  // A listening slot that is not (or no longer) playable is dropped, unless nothing is playable yet (a deck still loading).
+  const listening = focusSlot !== null && (focusIndex >= 0 || count < 2) ? focusSlot : null;
+  const mix = focusIndex >= 0 ? stopFor(focusIndex, count) : blendX;
 
   // Level matching from the manifest RMS, only when every playable clip has one.
   const gainsDb = useMemo(() => {
@@ -125,7 +165,7 @@ export function CompareDeck({
   const matrices = rows.flatMap((row) => (row.matrix && !row.state ? [row.matrix] : []));
   const sameScale = matrices.every((matrix) => specsMatch(matrices[0], matrix));
   const sameLength = durationsMatch(playable.map((entry) => entry.row.matrix?.durationSeconds ?? 0));
-  const ready = sameScale && sameLength && playable.length === 2;
+  const ready = sameScale && sameLength && count >= 2;
 
   // useTransport keeps the previous clips while the content (ids, bytes, durations) is the same, so a fresh array is fine.
   const transportClips = ready ? playable.map((entry) => entry.clip) : [];
@@ -149,9 +189,20 @@ export function CompareDeck({
     ? { onPlayPause: noop, onStep: noop, onSeek: noop, onScrub: undefined }
     : { onPlayPause: transport.playPause, onStep: transport.step, onSeek: transport.seek, onScrub: transport.seek };
 
-  function chooseListening(slot: 'A' | 'B') {
-    setListening(slot);
-    setMix(slot === 'A' ? 0 : 1);
+  // A cut: only the gains move (the engine smooths them over 15 ms); the playhead is untouched.
+  function chooseListening(slot: CompareSlot) {
+    setFocusSlot(slot);
+  }
+
+  // 1, 2 and 3 choose A, B and C only while focus is inside the deck (A-16, WCAG 2.1.4); the deck's root is where they are heard.
+  function onKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || isTextEntry(event.target)) return;
+    const index = KEY_SLOT[event.key];
+    if (index === undefined || !ready || forcedPlaying) return;
+    const entry = playable[index];
+    if (!entry) return;
+    event.preventDefault();
+    chooseListening(entry.row.slot);
   }
 
   const dbMin = matrices[0]?.dbMin ?? SPECTROGRAM_SPEC.dbMin;
@@ -164,7 +215,9 @@ export function CompareDeck({
       ref={containerRef}
       data-compare-deck=""
       data-scale={sameScale ? 'shared' : 'different'}
+      data-listening={listening ?? undefined}
       aria-label="Compare recordings"
+      onKeyDown={onKeyDown}
       className={clsx('flex flex-col gap-6', className)}
     >
       {sameScale ? (
@@ -172,6 +225,7 @@ export function CompareDeck({
           {rows.map((row, index) => {
             const gainDb = gainByClip.get(row.identity?.clipId ?? '');
             const identity = row.identity && gainDb !== undefined ? { ...row.identity, gainDb } : row.identity;
+            const at = slotIndex(row.slot);
             return (
               <Fragment key={row.slot}>
                 <CompareRow
@@ -179,9 +233,10 @@ export function CompareDeck({
                   identity={identity}
                   wellRef={wellRefs[row.slot]}
                   playheadSeconds={forcedPlaying?.positionS}
-                  dimmed={row.slot === 'A' ? wellOpacity(mix, 'a', reduced) : row.slot === 'B' ? wellOpacity(mix, 'b', reduced) : undefined}
+                  dimmed={at >= 0 ? wellOpacityN(count, mix, at, reduced) : undefined}
                   isFocus={listening === row.slot}
-                  onFocusRow={row.slot === 'C' || !ready || forcedPlaying ? undefined : () => chooseListening(row.slot as 'A' | 'B')}
+                  mixGain={ready && at >= 0 ? (mixGainsN(count, mix)[at] ?? 0).toFixed(3) : undefined}
+                  onFocusRow={at < 0 || !ready || forcedPlaying ? undefined : () => chooseListening(row.slot)}
                   onScrub={controls.onScrub}
                   forcedState={forcedRowState}
                   onAdd={onAdd ? () => onAdd(row.slot) : undefined}
@@ -200,19 +255,43 @@ export function CompareDeck({
                       onStep={controls.onStep}
                       onSeek={controls.onSeek}
                       onRetry={controls.onPlayPause}
-                      playLabel="Play both"
-                      pauseLabel="Pause both"
+                      playLabel={count > 2 ? 'Play all' : 'Play both'}
+                      pauseLabel={count > 2 ? 'Pause all' : 'Pause both'}
                     />
+                    {count >= 2 ? (
+                      <ToggleGroup
+                        aria-label="Listening to"
+                        selectionMode="single"
+                        disallowEmptySelection
+                        selectedKeys={listening ? [listening] : []}
+                        onSelectionChange={(keys) => {
+                          const next = [...keys][0];
+                          const entry = playable.find((candidate) => candidate.row.slot === next);
+                          if (entry) chooseListening(entry.row.slot);
+                        }}
+                        isDisabled={!ready && !forcedPlaying}
+                      >
+                        {playable.map((entry) => (
+                          <ToggleGroupItem key={entry.row.slot} id={entry.row.slot} className="flex-col gap-0 px-4 py-1">
+                            <span className="type-display text-title leading-none">{entry.row.slot}</span>
+                            <span className="font-data text-eyebrow">{entry.row.identity?.siteId}</span>
+                          </ToggleGroupItem>
+                        ))}
+                      </ToggleGroup>
+                    ) : null}
                     <Crossfader
                       value={mix}
                       onChange={(next) => {
-                        setMix(next);
-                        setListening(null);
+                        setBlendX(next);
+                        setFocusSlot(null);
                       }}
                       isDisabled={!ready && !forcedPlaying}
+                      points={count === 3 ? 3 : 2}
+                      letters={count === 2 ? [playable[0].row.slot, playable[1].row.slot] : undefined}
                       className="min-w-64 flex-1"
                     />
                     <ColourBar orientation="horizontal" length={140} labels="ends" tone="surface" />
+                    {stripExtras}
                   </div>
                 ) : null}
               </Fragment>
@@ -221,8 +300,10 @@ export function CompareDeck({
           <p data-scale-caption="" className="text-small text-muted">
             {scaleCaption}
           </p>
-          {rows.length > 2 ? (
-            <p className="text-small text-muted">The crossfader mixes A and B. The other recording is shown on the same scale and playhead but is not played.</p>
+          {ready ? (
+            <p data-hint="" className="font-data text-eyebrow text-muted [@media(pointer:coarse)]:hidden">
+              {HINT}
+            </p>
           ) : null}
           {sameRecording ? (
             <p role="status" data-notice="same-recording" className={NOTICE}>
@@ -235,7 +316,14 @@ export function CompareDeck({
             </p>
           ) : null}
           <p data-disclosure="" className="text-small text-muted">
-            {gainsDb !== undefined || playable.length === 0 ? DISCLOSURE : DISCLOSURE_UNMATCHED}
+            {gainsDb !== undefined && methodDisclosure && count >= 2
+              ? methodText(
+                  playable[0].row.matrix?.durationSeconds ?? 0,
+                  playable.map((entry, index) => ({ slot: entry.row.slot, gainDb: gainsDb[index] })),
+                )
+              : gainsDb !== undefined || count === 0
+                ? DISCLOSURE
+                : DISCLOSURE_UNMATCHED}
           </p>
         </>
       ) : (

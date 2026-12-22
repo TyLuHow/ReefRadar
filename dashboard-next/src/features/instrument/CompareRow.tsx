@@ -79,6 +79,8 @@ export interface CompareRowProps extends CompareRowData {
   dimmed?: number;
   /** This row is the listening focus: a 3 px ink bar on the start edge. */
   isFocus?: boolean;
+  /** The row's current mix gain as the deck sends it to the engine (three decimals); drawn as `data-mix-gain` for tests and tooling. */
+  mixGain?: string;
   /** Makes the slot letter a button; called when it is pressed. */
   onFocusRow?: () => void;
   onScrub?: (seconds: number) => void;
@@ -149,6 +151,7 @@ export function CompareRow({
   playheadSeconds,
   dimmed,
   isFocus = false,
+  mixGain,
   onFocusRow,
   onScrub,
   onAdd,
@@ -187,6 +190,7 @@ export function CompareRow({
       data-compare-row=""
       data-slot={slot}
       data-listening={isFocus ? 'true' : undefined}
+      data-mix-gain={mixGain}
       {...(state ? { 'data-state': state } : {})}
       className={clsx('relative grid items-start gap-x-8 gap-y-4 ps-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]', className)}
     >

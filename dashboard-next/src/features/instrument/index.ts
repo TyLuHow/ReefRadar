@@ -92,7 +92,8 @@ export type { LegendEvidence, LegendProps, LegendState } from './Legend';
 export { StatusBand } from './StatusBand';
 export type { StatusBandProps, StatusBandState } from './StatusBand';
 // 04-16: comparison maths and the A/B crossfader.
-export { DIMMED_OPACITY, LENGTH_TOLERANCE_S, dbToLinear, durationsMatch, formatGain, formatMix, levelMatchGains, specsMatch, wellOpacity } from './compare-math';
+export { DIMMED_OPACITY, LENGTH_TOLERANCE_S, dbToLinear, durationsMatch, formatGain, formatMix, formatMix3, levelMatchGains, specsMatch, stopFor, wellOpacity, wellOpacityN } from './compare-math';
+export type { MixLetters } from './compare-math';
 export { CROSSFADER_PAGE_STEP, CROSSFADER_STEP, Crossfader } from './Crossfader';
 export type { CrossfaderProps } from './Crossfader';
 // 04-16: CompareRow and CompareDeck.
