@@ -47,6 +47,11 @@ export interface BandToggleProps {
   forceDisabled?: { id: string; reason: string };
   /** Fixtures only: draws hover, focus or pressed on one segment. */
   forced?: { id: string; state: 'hover' | 'focus' | 'pressed' };
+  /**
+   * Replaces the default help line ("Playing the selected bands. At least one band stays on.") under the group.
+   * It is the group's description, so give it the line that says what is playing. Absent keeps the default.
+   */
+  help?: ReactNode;
   className?: string;
 }
 
@@ -62,8 +67,16 @@ export function bandLimitReason(nyquistHz: number): string {
   return `Above this recording's ${kHz(nyquistHz)} kHz limit.`;
 }
 
-/** "0 to 2.7 kHz". */
+const hertz = (hz: number) => String(Math.round(hz));
+
+/**
+ * A band's range in words (07-10): a high edge under 1000 Hz prints in hertz ("50 to 800 Hz"); a range
+ * that starts above 0 and under 1000 Hz and ends higher prints each edge in its own unit ("800 Hz to 2 kHz");
+ * everything else keeps the kHz form ("2 to 7 kHz", "0 to 2.7 kHz"), so no range reads "0.1 to 0.8 kHz".
+ */
 export function formatBandRange(lowHz: number, highHz: number): string {
+  if (highHz < 1000) return `${hertz(lowHz)} to ${hertz(highHz)} Hz`;
+  if (lowHz > 0 && lowHz < 1000) return `${hertz(lowHz)} Hz to ${kHz(highHz)} kHz`;
   return `${kHz(lowHz)} to ${kHz(highHz)} kHz`;
 }
 
@@ -133,7 +146,7 @@ const TONE_TEXT: Record<ToggleTone, { label: string; help: string; box: string |
   well: { label: 'text-well-muted', help: 'text-well-muted', box: 'bg-ground p-3 text-ink' },
 };
 
-export function BandToggle({ bands, nyquistHz, selectedKeys, onSelectionChange, tone = 'light', state, forceDisabled, forced, className }: BandToggleProps) {
+export function BandToggle({ bands, nyquistHz, selectedKeys, onSelectionChange, tone = 'light', state, forceDisabled, forced, help, className }: BandToggleProps) {
   const text = TONE_TEXT[tone];
   const helpId = useId();
 
@@ -186,7 +199,15 @@ export function BandToggle({ bands, nyquistHz, selectedKeys, onSelectionChange, 
           const reason = reasons.get(band.id);
           const forceAttribute = forced?.id === band.id ? { [`data-force-${forced.state}`]: '' } : {};
           const item = (
-            <ToggleGroupItem key={band.id} id={band.id} isDisabled={reason !== undefined} className={reason ? 'pointer-events-none' : undefined} {...forceAttribute}>
+            <ToggleGroupItem
+              key={band.id}
+              id={band.id}
+              // The name reads "Low, 50 to 800 Hz": a comma between label and range, which stacked text does not give (07-10).
+              aria-label={`${band.label}, ${formatBandRange(band.lowHz, band.highHz)}${reason ? `. ${reason}` : ''}`}
+              isDisabled={reason !== undefined}
+              className={reason ? 'pointer-events-none' : undefined}
+              {...forceAttribute}
+            >
               <span className="flex flex-col items-center">
                 <span>{band.label}</span>
                 <span className="font-data text-eyebrow">{formatBandRange(band.lowHz, band.highHz)}</span>
@@ -203,9 +224,15 @@ export function BandToggle({ bands, nyquistHz, selectedKeys, onSelectionChange, 
           );
         })}
       </ToggleGroup>
-      <p id={helpId} className={clsx('text-small', text.help)}>
-        Playing the selected bands. At least one band stays on.
-      </p>
+      {help === undefined ? (
+        <p id={helpId} className={clsx('text-small', text.help)}>
+          Playing the selected bands. At least one band stays on.
+        </p>
+      ) : (
+        <div id={helpId} className={clsx('text-body', text.help)}>
+          {help}
+        </div>
+      )}
     </div>
   );
 }

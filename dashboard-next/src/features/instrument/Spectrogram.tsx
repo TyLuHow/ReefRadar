@@ -14,6 +14,7 @@ import {
   type Ref,
 } from 'react';
 import { useReducedMotion } from '@/features/ui';
+import type { BandEdges } from './band-table';
 import { ColourBar, formatDb } from './ColourBar';
 import { SPECTROGRAM_SPEC, dbAt, matrixToImageData, type SpectrogramMatrix } from './dsp';
 import {
@@ -92,6 +93,12 @@ export interface SpectrogramProps {
   selectedWindow?: number;
   /** Frequency bands to draw as dashed hairlines with labels. */
   bands?: SpectrogramBand[];
+  /**
+   * The one band playing (07-10): the frequencies outside it are covered by a well layer at 55 % opacity above the
+   * canvas, so the heard range is the bright part. The picture, its scale and its pixels are not touched.
+   * Null or absent draws nothing and adds nothing to the caption.
+   */
+  playingBand?: BandEdges | null;
   /** Plain-text description of measured content: metadata only. */
   description: string;
   caption?: SpectrogramCaption;
@@ -110,6 +117,11 @@ export interface SpectrogramProps {
   className?: string;
   ref?: Ref<SpectrogramHandle>;
 }
+
+/** The opacity of the layer over the frequencies that are not playing (UI-SPEC, "The playing-range overlay"). */
+export const PLAYING_RANGE_OPACITY = 0.55;
+/** The caption sentence that goes with the overlay. */
+export const DIMMED_CAPTION = 'Dimmed frequencies are not playing.';
 
 const WINDOW_SECONDS = 5;
 const PLAYHEAD_WIDTH = 4;
@@ -183,7 +195,12 @@ function formatClock(seconds: number): string {
 }
 
 /** The caption: the parameters actually used (taken from the matrix when there is one). */
-export function spectrogramCaption(caption: SpectrogramCaption, variant: SpectrogramVariant, matrix?: SpectrogramMatrix): string {
+export function spectrogramCaption(
+  caption: SpectrogramCaption,
+  variant: SpectrogramVariant,
+  matrix?: SpectrogramMatrix,
+  options?: { playingBand?: BandEdges | null },
+): string {
   const [date, time = ''] = caption.recordedAt.split('T');
   const duration = matrix ? matrix.durationSeconds : caption.durationS;
   const sampleRate = matrix ? matrix.sampleRate : caption.sampleRateHz;
@@ -193,7 +210,19 @@ export function spectrogramCaption(caption: SpectrogramCaption, variant: Spectro
     `${caption.siteId}, ${caption.dataset}, recorded ${date} ${time.slice(0, 5)} on the recorder clock (timezone unverified). ` +
     `${formatDuration(duration)} s, 0 to ${formatKhz(sampleRate / 2)} kHz, ${fftSize}-point windows, ` +
     `level in dB re full scale, uncalibrated, shared range ${range}.`;
-  return variant === 'hero' ? `${text} Brighter is louder. Levels are relative, not calibrated sound pressure.` : text;
+  const full = variant === 'hero' ? `${text} Brighter is louder. Levels are relative, not calibrated sound pressure.` : text;
+  return options?.playingBand ? `${full} ${DIMMED_CAPTION}` : full;
+}
+
+/**
+ * The two covered ranges of the overlay as heights in percent of the well (linear axis, 0 at the bottom): from 0 to the
+ * band's low edge, and from its high edge to the top. An edge at or above the Nyquist covers nothing on that side.
+ */
+export function playingRangeCover(band: BandEdges, nyquist: number): { below: number; above: number } {
+  if (!(nyquist > 0)) return { below: 0, above: 0 };
+  const low = clamp(band.lowHz, 0, nyquist);
+  const high = clamp(band.highHz, 0, nyquist);
+  return { below: (low / nyquist) * 100, above: ((nyquist - high) / nyquist) * 100 };
 }
 
 /** "{t} s · {f} kHz · {dB} dB" for the cell at a time and frequency, read from the matrix. */
@@ -304,6 +333,7 @@ export function Spectrogram({
   visibleSeconds,
   selectedWindow,
   bands,
+  playingBand,
   description,
   caption,
   state,
@@ -531,7 +561,8 @@ export function Spectrogram({
   const ready = readyFor === source;
   const hero = variant === 'hero';
   const nyquistLabel = formatKhz(nyquist);
-  const captionText = caption ? spectrogramCaption(caption, variant, source) : null;
+  const captionText = caption ? spectrogramCaption(caption, variant, source, { playingBand }) : null;
+  const cover = playingBand ? playingRangeCover(playingBand, nyquist) : null;
   const label = `Spectrogram${caption ? ` of ${caption.siteId}` : ''}, 0 to ${nyquistLabel} kHz, ${formatDuration(source.durationSeconds)} seconds`;
   const readout = pointer ?? forcePointer ?? null;
   const captionTone = hero ? 'text-on-band-muted' : 'text-muted';
@@ -563,6 +594,26 @@ export function Spectrogram({
         className="absolute inset-0 block h-full w-full"
         style={dimmed === undefined ? undefined : { opacity: dimmed }}
       />
+      {cover ? (
+        // The frequencies not playing: two well layers above the canvas and below the hairlines and chips. The
+        // canvas, its colour scale and its pixels are not changed; this only covers them (07-10).
+        <div aria-hidden="true" data-playing-range-layers="" className="pointer-events-none absolute inset-0 overflow-clip">
+          {cover.below > 0 ? (
+            <div
+              data-playing-range="below"
+              className="absolute inset-x-0 bottom-0 bg-well"
+              style={{ height: `${cover.below}%`, opacity: PLAYING_RANGE_OPACITY }}
+            />
+          ) : null}
+          {cover.above > 0 ? (
+            <div
+              data-playing-range="above"
+              className="absolute inset-x-0 top-0 bg-well"
+              style={{ height: `${cover.above}%`, opacity: PLAYING_RANGE_OPACITY }}
+            />
+          ) : null}
+        </div>
+      ) : null}
       {edges.map((hz) => (
         <div
           key={hz}

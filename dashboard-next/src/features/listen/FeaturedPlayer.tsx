@@ -4,8 +4,10 @@ import { useMemo, useRef, useState } from 'react';
 import { useReferenceSites } from '@/features/contract';
 import {
   BAND_TABLE,
+  BandControls,
   BandSection,
-  BandToggle,
+  NO_WEB_AUDIO_NOTE,
+  NativeAudioFallback,
   ReferenceLabelCluster,
   SPECTROGRAM_SPEC,
   SourceLine,
@@ -13,6 +15,7 @@ import {
   Transport,
   bandEdgesForSelection,
   formatDb,
+  regionIdForSite,
   useClipSpectrogram,
   useTransport,
   type SpectrogramCaption,
@@ -31,6 +34,8 @@ import { FEATURED_EXCERPT_ID, useListenUrl } from './url-state';
 export { FEATURED_EXCERPT_ID };
 
 const ALL_BAND_IDS = BAND_TABLE.map((band) => band.id);
+/** The table as the spectrogram's hairlines (50, 800, 2000 and 7000 Hz, labelled Low and High). */
+const BAND_HAIRLINES = [...BAND_TABLE];
 
 /** The well's metadata-only description: duration, rate and the manifest RMS level, never anything about content. */
 function describeExcerpt(excerpt: AudioExcerpt): string {
@@ -158,7 +163,8 @@ function FeaturedClip({
   const wellRef = useRef<SpectrogramHandle>(null);
   const observeRef = useRef<HTMLDivElement>(null);
   // Absent in the address means both bands (the whole recording).
-  const selected = useMemo<ReadonlySet<string>>(() => new Set(band === null ? ALL_BAND_IDS : [band]), [band]);
+  const selected = useMemo<ReadonlySet<BandId>>(() => new Set(band === null ? ALL_BAND_IDS : [band]), [band]);
+  const regionIds = useMemo(() => [regionIdForSite(excerpt.site_id)], [excerpt.site_id]);
 
   // The clip is always handed over, with the manifest's length and a null buffer until the bytes arrive, so
   // Play is enabled at once: a press before the bytes primes the audio engine, shows Loading and plays the
@@ -187,6 +193,9 @@ function FeaturedClip({
   // The Transport shows the transport's own status; only a recording that failed to load overrides it.
   const status = failed ? 'error' : transport.status;
   const playingBand = transport.band === null ? 'all' : `${transport.band.lowHz}-${transport.band.highHz}`;
+  // Without Web Audio (07-10, LISTEN-09): a native player for the committed clip; no bands, no overlay, no scrub.
+  const noWebAudio = transport.status === 'unsupported';
+  const wells = useMemo(() => [wellRef], []);
 
   return (
     <section aria-label="Featured recording" id="featured" data-testid="featured-player" data-playing-band={playingBand}>
@@ -200,17 +209,21 @@ function FeaturedClip({
         <Notice text={notice} />
         <div ref={observeRef} className="mt-6 flex flex-col gap-6">
           <div className="px-(--gutter)">
-            <Transport
-              size="large"
-              tone="band"
-              status={status}
-              position={transport.positionS}
-              duration={transport.durationS || excerpt.duration_s}
-              onPlayPause={transport.playPause}
-              onStep={transport.step}
-              onSeek={transport.seek}
-              onRetry={() => window.location.reload()}
-            />
+            {noWebAudio ? (
+              <NativeAudioFallback urlPath={excerpt.url_path} label="Play" wells={wells} />
+            ) : (
+              <Transport
+                size="large"
+                tone="band"
+                status={status}
+                position={transport.positionS}
+                duration={transport.durationS || excerpt.duration_s}
+                onPlayPause={transport.playPause}
+                onStep={transport.step}
+                onSeek={transport.seek}
+                onRetry={() => window.location.reload()}
+              />
+            )}
             {transport.blocked ? (
               // The browser kept the sound from starting: said in words, in a status region; never retried by itself.
               <div className="mt-3 bg-ground p-3 text-ink">
@@ -225,20 +238,27 @@ function FeaturedClip({
             description={describeExcerpt(excerpt)}
             caption={caption}
             state={failed ? 'error' : waiting ? 'loading' : undefined}
-            onScrub={transport.seek}
+            bands={noWebAudio ? undefined : BAND_HAIRLINES}
+            playingBand={noWebAudio ? null : bandEdgesForSelection(selected)}
+            onScrub={noWebAudio ? undefined : transport.seek}
           />
           <div className="flex flex-col gap-3 px-(--gutter)">
-            <BandToggle
-              tone="well"
-              bands={[...BAND_TABLE]}
-              nyquistHz={excerpt.sample_rate_hz / 2}
-              selectedKeys={selected}
-              onSelectionChange={(keys) => {
-                // One band alone is kept in the address; both bands (or, never, none) is the whole recording.
-                const only = BAND_TABLE.filter((entry) => keys.has(entry.id));
-                onBandChange(only.length === 1 ? only[0]!.id : null);
-              }}
-            />
+            {noWebAudio ? (
+              <p data-testid="listen-no-web-audio" className="bg-ground p-3 text-ink">
+                {NO_WEB_AUDIO_NOTE}
+              </p>
+            ) : (
+              <BandControls
+                tone="well"
+                selected={selected}
+                nyquistHz={excerpt.sample_rate_hz / 2}
+                regionIds={regionIds}
+                onChange={(next) => {
+                  // One band alone is kept in the address; both bands (or, never, none) is the whole recording.
+                  onBandChange(next.size === 1 ? [...next][0]! : null);
+                }}
+              />
+            )}
           </div>
         </div>
       </BandSection>

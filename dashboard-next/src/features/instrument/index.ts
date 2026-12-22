@@ -34,7 +34,7 @@ export { clearClipCache, isClipPath, loadClip, useClipSpectrogram } from './useC
 export type { ClipSpectrogram, LoadedClip } from './useClipSpectrogram';
 export { ColourBar, formatDb } from './ColourBar';
 export type { ColourBarProps } from './ColourBar';
-export { Spectrogram, spectrogramCaption } from './Spectrogram';
+export { DIMMED_CAPTION, PLAYING_RANGE_OPACITY, Spectrogram, playingRangeCover, spectrogramCaption } from './Spectrogram';
 export type {
   SpectrogramBand,
   SpectrogramCaption,
@@ -65,6 +65,15 @@ export type {
 } from './Transport';
 export { BandToggle, bandLimitReason, formatBandRange, isBandAboveLimit } from './BandToggle';
 export type { BandDefinition, BandToggleProps, BandToggleState } from './BandToggle';
+// 07-10: the band controls every playback surface reuses, the region notes and the no-Web-Audio player.
+export { BAND_LEVEL_NOTE, BAND_NOTES_SUMMARY, BandControls, LAST_BAND_NOTE, bandGapSentence, bandName, playingLine } from './BandControls';
+export type { BandControlsProps } from './BandControls';
+export { RegionNotes } from './RegionNotes';
+export type { RegionNotesProps } from './RegionNotes';
+export { REGION_SOURCES, regionIdForSite } from './region-sources';
+export type { RegionId } from './region-sources';
+export { NO_WEB_AUDIO_NOTE, NativeAudioFallback } from './NativeAudioFallback';
+export type { NativeAudioFallbackProps } from './NativeAudioFallback';
 export {
   WINDOW_DENSE_PX,
   WindowCell,
