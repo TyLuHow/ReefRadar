@@ -4,16 +4,16 @@ milestone: v2
 current_phase: 7
 current_phase_name: Listening Bench
 status: executing
-stopped_at: Completed 07-02-PLAN.md
-last_updated: "2026-12-22T02:12:23.752Z"
+stopped_at: Completed 07-03-PLAN.md
+last_updated: "2026-12-22T02:23:44.047Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 7 execution started
-state_head: 9f1b32011817a5e4ba8f0ff79243b705e309c82e
+state_head: 9cc320392bc2817748d204216a5d7754e8540787
 progress:
   total_phases: 17
   completed_phases: 4
   total_plans: 135
-  completed_plans: 109
+  completed_plans: 110
 milestone_name: Reef Soundscape Research Instrument
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 ## Current Position
 
 Phase: 7 (Listening Bench) — EXECUTING
-Plan: 3 of 28
+Plan: 4 of 28
 Status: Ready to execute
 Last activity: 2026-12-18 — Phase 7 execution started
 
@@ -127,6 +127,7 @@ Progress: [████████████████████] 20/20 p
 | Phase 04 P15 | 3 h | 2 tasks | 15 files |
 | Phase 07 P01 | 30 min | 2 tasks | 13 files |
 | Phase 07 P02 | 25 min | 2 tasks | 10 files |
+| Phase 07 P03 | 20 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -235,6 +236,8 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-01: engine.band() is read back via useSyncExternalStore (AudioEngine.onBandChange); data-playing-band reports engine state, not UI state
 - [Phase 07]: Ladder extraction never re-cuts a committed reference excerpt, and --excerpt-minute requires --surface ladder; 07-06 cuts only ind_D1, ind_R1, ind_H1 because ind_N1_20220907_120000 is already committed
 - [Phase 07]: Manifest keyed by excerpt_id in the extraction script; surface:ladder entries are labelled but skipped by gallery, compare, allExcerpts() and compareLocations()
+- [Phase 07]: 07-03: region notes are keyed by a region id from the site-id prefix and never depend on a contract display name; a frequency figure must cite a source read in full; preprints, agency articles, conference abstracts and theses are labelled not peer reviewed
+- [Phase 07]: 07-03: the copy-claims exception for region-sources.ts is one file-scoped ALLOW entry per banned phrase the file uses (snapping shrimp, parrotfish, damselfish, grouper); BANNED unchanged
 
 ### Pending Todos
 
@@ -279,6 +282,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-22T02:12:23.451Z
-Stopped at: Completed 07-02-PLAN.md
+Last session: 2026-12-22T02:23:40.707Z
+Stopped at: Completed 07-03-PLAN.md
 Resume file: None
