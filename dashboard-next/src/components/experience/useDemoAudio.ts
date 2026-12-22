@@ -1,8 +1,7 @@
 'use client';
 
 import { useRef, useState, useCallback, useEffect } from 'react';
-import type { BandId } from '@/components/spectrogram/FrequencyBands';
-import { ALL_BANDS } from '@/components/spectrogram/FrequencyBands';
+import { BAND_TABLE, bandEdgesForSelection, buildBandGraph, type BandGraph, type BandId } from '@/features/instrument';
 import { demoPair } from '@/lib/audio-manifest';
 
 interface DemoAudioReturn {
@@ -17,19 +16,6 @@ interface DemoAudioReturn {
   activeBands: Set<BandId>;
   toggleBand: (band: BandId) => void;
 }
-
-/**
- * Filter cutoff frequencies based on AUDIO_DIAGNOSIS.md recommendations
- * for 16 kHz source files (8 kHz Nyquist).
- *
- *   Low  (Fish Calls):      lowpass  at 800 Hz
- *   Mid  (Grazing):         bandpass at 2000 Hz, Q = 1.5
- *   High:                   highpass at 3500 Hz
- */
-const FILTER_LOW_FREQ = 800;
-const FILTER_MID_FREQ = 2000;
-const FILTER_MID_Q = 1.5;
-const FILTER_HIGH_FREQ = 3500;
 
 export function useDemoAudio(): DemoAudioReturn {
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -48,17 +34,11 @@ export function useDemoAudio(): DemoAudioReturn {
   // AudioContext and graph (REVIEW CR-02, same stale-closure pattern).
   const initStartedRef = useRef(false);
 
-  // Filter nodes -- parallel branches for each frequency band
-  const lowFilterRef = useRef<BiquadFilterNode | null>(null);
-  const midFilterRef = useRef<BiquadFilterNode | null>(null);
-  const highFilterRef = useRef<BiquadFilterNode | null>(null);
+  // The one band graph (the production buildBandGraph over the cited BAND_TABLE edges). The analyser sits
+  // before it, so the live spectrogram keeps showing the whole recording.
+  const bandGraphRef = useRef<BandGraph | null>(null);
 
-  // Per-band gain nodes (0 = muted, 1 = active)
-  const lowGainRef = useRef<GainNode | null>(null);
-  const midGainRef = useRef<GainNode | null>(null);
-  const highGainRef = useRef<GainNode | null>(null);
-
-  // Merger node to sum filtered branches before analyser
+  // Merger node that sums the two crossfade gains
   const mergerGainRef = useRef<GainNode | null>(null);
 
   const [loadState, setLoadState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -67,7 +47,9 @@ export function useDemoAudio(): DemoAudioReturn {
   const [duration, setDuration] = useState(0);
   const [analyserNode, setAnalyserNode] = useState<AnalyserNode | null>(null);
   const [crossfade, setCrossfadeState] = useState(0);
-  const [activeBands, setActiveBands] = useState<Set<BandId>>(() => new Set(ALL_BANDS));
+  const [activeBands, setActiveBands] = useState<Set<BandId>>(() => new Set(BAND_TABLE.map((band) => band.id)));
+  // Mirrors `activeBands` so the graph, built later, starts on the band already chosen.
+  const activeBandsRef = useRef<Set<BandId>>(new Set(BAND_TABLE.map((band) => band.id)));
 
   const initAudio = useCallback(async () => {
     if (initStartedRef.current) return;
@@ -112,63 +94,18 @@ export function useDemoAudio(): DemoAudioReturn {
       hGain.connect(merger);
       dGain.connect(merger);
 
-      // --- Parallel filter bank ---
-      // Each filter branch: merger -> filter -> bandGain -> analyser -> destination
-      //
-      //                   +--> lowFilter  --> lowGain  --+
-      //   merger -------->+--> midFilter  --> midGain  --+--> analyser --> destination
-      //                   +--> highFilter --> highGain --+
-
-      const lowFilter = ctx.createBiquadFilter();
-      lowFilter.type = 'lowpass';
-      lowFilter.frequency.value = FILTER_LOW_FREQ;
-      lowFilterRef.current = lowFilter;
-
-      const midFilter = ctx.createBiquadFilter();
-      midFilter.type = 'bandpass';
-      midFilter.frequency.value = FILTER_MID_FREQ;
-      midFilter.Q.value = FILTER_MID_Q;
-      midFilterRef.current = midFilter;
-
-      const highFilter = ctx.createBiquadFilter();
-      highFilter.type = 'highpass';
-      highFilter.frequency.value = FILTER_HIGH_FREQ;
-      highFilterRef.current = highFilter;
-
-      const lowGain = ctx.createGain();
-      lowGain.gain.value = 1;
-      lowGainRef.current = lowGain;
-
-      const midGain = ctx.createGain();
-      midGain.gain.value = 1;
-      midGainRef.current = midGain;
-
-      const highGain = ctx.createGain();
-      highGain.gain.value = 1;
-      highGainRef.current = highGain;
-
-      // Wire filters
-      merger.connect(lowFilter);
-      merger.connect(midFilter);
-      merger.connect(highFilter);
-
-      lowFilter.connect(lowGain);
-      midFilter.connect(midGain);
-      highFilter.connect(highGain);
-
-      // Analyser node
+      // --- Analyser, then the band graph ---
+      //   merger --> analyser --> buildBandGraph (bypass, or the cited band-pass) --> destination
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 2048;
       analyser.smoothingTimeConstant = 0.8;
       analyserRef.current = analyser;
       setAnalyserNode(analyser);
 
-      // All band gains merge into the analyser
-      lowGain.connect(analyser);
-      midGain.connect(analyser);
-      highGain.connect(analyser);
-
-      analyser.connect(ctx.destination);
+      merger.connect(analyser);
+      const graph = buildBandGraph(ctx, analyser, ctx.destination);
+      graph.snap(bandEdgesForSelection(activeBandsRef.current));
+      bandGraphRef.current = graph;
 
       setLoadState('ready');
     } catch {
@@ -267,27 +204,18 @@ export function useDemoAudio(): DemoAudioReturn {
   }, []);
 
   const toggleBand = useCallback((band: BandId) => {
-    setActiveBands((prev) => {
-      const next = new Set(prev);
-      if (next.has(band)) next.delete(band);
-      else next.add(band);
-
-      // Map band IDs to their gain node refs
-      const gainMap: Record<BandId, React.RefObject<GainNode | null>> = {
-        low: lowGainRef,
-        mid: midGainRef,
-        high: highGainRef,
-      };
-
-      const gainNode = gainMap[band].current;
-      const ctx = audioCtxRef.current;
-      if (gainNode && ctx) {
-        // Click-free switching via setValueAtTime
-        gainNode.gain.setValueAtTime(next.has(band) ? 1 : 0, ctx.currentTime);
-      }
-
-      return next;
-    });
+    const prev = activeBandsRef.current;
+    const next = new Set(prev);
+    if (next.has(band)) {
+      // At least one band stays on.
+      if (next.size <= 1) return;
+      next.delete(band);
+    } else {
+      next.add(band);
+    }
+    activeBandsRef.current = next;
+    setActiveBands(next);
+    bandGraphRef.current?.setBand(bandEdgesForSelection(next));
   }, []);
 
   useEffect(() => {
@@ -295,6 +223,8 @@ export function useDemoAudio(): DemoAudioReturn {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       try { healthySourceRef.current?.stop(); } catch { /* noop */ }
       try { degradedSourceRef.current?.stop(); } catch { /* noop */ }
+      bandGraphRef.current?.disconnect();
+      bandGraphRef.current = null;
       if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
         audioCtxRef.current.close();
       }

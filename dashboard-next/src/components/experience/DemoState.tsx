@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Play, Pause, ArrowLeft } from 'lucide-react';
 import { GlassPanel, GlassButton } from '@/components/ui/glass';
-import { BANDS, BAND_IDS } from '@/components/spectrogram/FrequencyBands';
+import { LegacyBandToggles } from '@/components/audio/LegacyBandToggles';
+import { sourceLineText } from '@/features/instrument';
 import { CaveatsFooter } from './CaveatsFooter';
 import { useDemoAudio } from './useDemoAudio';
 import { demoPair } from '@/lib/audio-manifest';
@@ -109,24 +110,7 @@ export function DemoState({ onGoLanding, onGoCompare }: DemoStateProps) {
 
           <div className="space-y-2">
             <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>Frequency Bands</p>
-            <div className="flex flex-wrap gap-2">
-              {BAND_IDS.map((id) => {
-                const band = BANDS[id];
-                const active = audio.activeBands.has(id);
-                return (
-                  <button
-                    key={id}
-                    onClick={() => audio.toggleBand(id)}
-                    className={`px-3 py-1.5 rounded-full text-xs border transition-all ${
-                      active ? 'border-current bg-white/5' : 'border-white/10 opacity-40'
-                    }`}
-                    style={{ color: band.color }}
-                  >
-                    {band.label}
-                  </button>
-                );
-              })}
-            </div>
+            <LegacyBandToggles selected={audio.activeBands} onToggle={audio.toggleBand} />
           </div>
         </GlassPanel>
 
@@ -143,19 +127,39 @@ export function DemoState({ onGoLanding, onGoCompare }: DemoStateProps) {
             <div className="space-y-2">
               <div className="flex items-start gap-2">
                 <span className="w-2 h-2 mt-1.5 rounded-full shrink-0" style={{ backgroundColor: '#cd853f' }} />
-                <p>
-                  <span className="text-bone font-medium">{pair.a.site_id}</span> -- recorded{' '}
-                  {healthyDate} {healthyTime} (recorder clock, timezone unverified). Label
-                  &ldquo;{pair.a.label?.label_original}&rdquo; assigned by MARRS: {pair.a.label?.label_definition}
-                </p>
+                <div className="min-w-0">
+                  <p>
+                    <span className="text-bone font-medium">{pair.a.site_id}</span> -- recorded{' '}
+                    {healthyDate} {healthyTime} (recorder clock, timezone unverified). Label
+                    &ldquo;{pair.a.label?.label_original}&rdquo; assigned by MARRS: {pair.a.label?.label_definition}
+                  </p>
+                  <p
+                    className="text-xs mt-1"
+                    style={{ color: 'var(--text-muted)' }}
+                    data-source-line=""
+                    data-site={pair.a.site_id}
+                  >
+                    {sourceLineText(pair.a)}
+                  </p>
+                </div>
               </div>
               <div className="flex items-start gap-2">
                 <span className="w-2 h-2 mt-1.5 rounded-full shrink-0" style={{ backgroundColor: '#c08081' }} />
-                <p>
-                  <span className="text-bone font-medium">{pair.b.site_id}</span> -- recorded{' '}
-                  {degradedDate} {degradedTime} (recorder clock, timezone unverified). Label
-                  &ldquo;{pair.b.label?.label_original}&rdquo; assigned by MARRS: {pair.b.label?.label_definition}
-                </p>
+                <div className="min-w-0">
+                  <p>
+                    <span className="text-bone font-medium">{pair.b.site_id}</span> -- recorded{' '}
+                    {degradedDate} {degradedTime} (recorder clock, timezone unverified). Label
+                    &ldquo;{pair.b.label?.label_original}&rdquo; assigned by MARRS: {pair.b.label?.label_definition}
+                  </p>
+                  <p
+                    className="text-xs mt-1"
+                    style={{ color: 'var(--text-muted)' }}
+                    data-source-line=""
+                    data-site={pair.b.site_id}
+                  >
+                    {sourceLineText(pair.b)}
+                  </p>
+                </div>
               </div>
             </div>
             <p style={{ color: 'var(--text-dim)' }}>

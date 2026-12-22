@@ -142,3 +142,79 @@ test.describe('Location Compare: real files only, no missing audio (Task 3)', ()
     expect(bodyText).not.toContain('5 countries');
   });
 });
+
+/**
+ * 07-11 (LISTEN-04, LISTEN-02): the legacy /experience players filter through the production band graph
+ * over the one cited band table, name their bands by frequency only, cite the studies, and say where each
+ * clip came from.
+ */
+const LOW_TOGGLE = 'Low, 50 to 800 Hz';
+const HIGH_TOGGLE = 'High, 2 to 7 kHz';
+const CITATION_LINE = 'Bands from Lamont et al. 2021 and Williams et al. 2022.';
+
+async function expectCitedToggles(page: Page) {
+  const toggles = page.locator('[data-legacy-band-toggles]');
+  await expect(toggles).toHaveCount(1);
+  await expect(toggles.getByRole('button')).toHaveCount(2);
+  await expect(toggles.getByRole('button', { name: LOW_TOGGLE, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggles.getByRole('button', { name: HIGH_TOGGLE, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggles.locator('[data-legacy-band-playing]')).toHaveText('Playing the whole recording (both bands on).');
+  const citation = toggles.locator('[data-legacy-band-citation]');
+  await expect(citation).toHaveText(CITATION_LINE);
+  const hrefs = await citation.locator('a').evaluateAll((links) => links.map((a) => (a as HTMLAnchorElement).href));
+  expect(hrefs).toHaveLength(2);
+  expect(hrefs[0]).toMatch(/10\.1111\/1365-2664\.14089$/);
+  expect(hrefs[1]).toMatch(/10\.1016\/j\.ecolind\.2022\.108986$/);
+}
+
+async function expectSourceFacts(page: Page, expected: number) {
+  const lines = page.locator('[data-source-line]');
+  await expect(lines).toHaveCount(expected);
+  for (let index = 0; index < expected; index++) {
+    const line = lines.nth(index);
+    const site = await line.getAttribute('data-site');
+    expect(site).toBeTruthy();
+    const text = (await line.innerText()).replace(/\s+/g, ' ');
+    expect(text).toContain(site as string);
+    expect(text).toContain('MARRS');
+    expect(text).toContain('on the recorder clock (timezone unverified)');
+    expect(text).toContain('10.5522/04/29958062');
+    expect(text).toContain('CC BY 4.0');
+  }
+}
+
+async function expectBandsNamedByFrequency(page: Page) {
+  const bodyText = (await page.locator('body').innerText()).toLowerCase();
+  for (const claim of BANNED_CLAIMS) {
+    expect(bodyText, `banned claim "${claim}"`).not.toContain(claim);
+  }
+  expect(bodyText).not.toContain('hz)');
+  expect(bodyText).not.toContain('mid (');
+}
+
+async function keepOnlyHigh(page: Page) {
+  const toggles = page.locator('[data-legacy-band-toggles]');
+  await toggles.getByRole('button', { name: LOW_TOGGLE, exact: true }).click();
+  await expect(toggles.getByRole('button', { name: LOW_TOGGLE, exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(toggles.locator('[data-legacy-band-playing]')).toHaveText(`Playing ${HIGH_TOGGLE} only.`);
+  // The last band cannot be turned off.
+  await toggles.getByRole('button', { name: HIGH_TOGGLE, exact: true }).click();
+  await expect(toggles.getByRole('button', { name: HIGH_TOGGLE, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggles.locator('[data-live-region="legacy-band-refusal"]')).toHaveText('At least one band stays on.');
+  await expect(toggles.locator('[data-legacy-band-playing]')).toHaveText(`Playing ${HIGH_TOGGLE} only.`);
+}
+
+test.describe('Legacy demo bands and sources (07-11)', () => {
+  test('/experience?mode=demo: cited toggles, playing line, citation and one source line per clip', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/experience/?mode=demo');
+    await expect(page.getByRole('button', { name: /^play$/i })).toBeVisible();
+    await expectCitedToggles(page);
+    await expectSourceFacts(page, 2);
+    await expectBandsNamedByFrequency(page);
+
+    await page.getByRole('button', { name: /^play$/i }).click();
+    await expect(page.getByRole('button', { name: /^pause$/i })).toBeVisible({ timeout: 15000 });
+    await keepOnlyHigh(page);
+  });
+});
