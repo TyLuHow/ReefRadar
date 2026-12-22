@@ -86,6 +86,36 @@ This is the single canonical source for every dataset and model-paper citation u
 - **Verified from:** https://sanctsound.ioos.us/
 - **Verification note:** SanctSound issues per-site, per-detection-type DOIs at NCEI (e.g. 10.25921/PF0H-SQ72) rather than one collection-level DOI — confirmed live this session against the NCEI passive-acoustic-data page. No single DOI exists for the project as a whole, so doi is recorded null and the project landing page is used as the canonical url. Underlying archive filenames (NOAA-Navy-SanctSound_*) show the U.S. Navy as a co-contributing data partner alongside NOAA ONMS.
 
+## The sound of recovery: Coral reef restoration success is detectable in the soundscape
+
+- **Id:** `lamont2021`
+- **Kind:** paper
+- **Authors:** T. A. C. Lamont, B. Williams, L. Chapuis, M. E. Prasetya, M. J. Seraphim, H. R. Harding, E. B. May, N. Janetski, J. Jompa, D. J. Smith, A. N. Radford, S. D. Simpson
+- **Year:** 2021
+- **Publisher:** Journal of Applied Ecology
+- **DOI:** [10.1111/1365-2664.14089](https://doi.org/10.1111/1365-2664.14089)
+- **URL:** https://doi.org/10.1111/1365-2664.14089
+- **Licence:** CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- **Short citation:** Lamont et al. 2021
+- **APA:** T. A. C. Lamont, B. Williams, L. Chapuis, M. E. Prasetya, M. J. Seraphim, H. R. Harding, E. B. May, N. Janetski, J. Jompa, D. J. Smith, A. N. Radford, S. D. Simpson (2021). The sound of recovery: Coral reef restoration success is detectable in the soundscape. Journal of Applied Ecology. https://doi.org/10.1111/1365-2664.14089
+- **Verified from:** https://api.crossref.org/works/10.1111/1365-2664.14089
+- **Verification note:** Published online 2021-12-07 (the Crossref issued date) and printed in volume 59, issue 3 (2022), pages 742-756, so the literature review calls it Lamont et al. 2022; the app cites it as 2021, by its issued date, everywhere. Title and author list are from the full-read review (.planning/research/PHASE-7-SOUND-SOURCES.md, reference 1); the licence and dates were checked against Crossref in 07-RESEARCH F13. One of the two studies behind the Low (50 to 800 Hz) and High (2 to 7 kHz) bands in BAND_TABLE.
+
+## Enhancing automated analysis of marine soundscapes using ecoacoustic indices and machine learning
+
+- **Id:** `williams2022`
+- **Kind:** paper
+- **Authors:** B. Williams, T. A. C. Lamont, L. Chapuis, H. R. Harding, E. B. May, M. E. Prasetya, M. J. Seraphim, J. Jompa, D. J. Smith, N. Janetski, A. N. Radford, S. D. Simpson
+- **Year:** 2022
+- **Publisher:** Ecological Indicators
+- **DOI:** [10.1016/j.ecolind.2022.108986](https://doi.org/10.1016/j.ecolind.2022.108986)
+- **URL:** https://doi.org/10.1016/j.ecolind.2022.108986
+- **Licence:** CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- **Short citation:** Williams et al. 2022
+- **APA:** B. Williams, T. A. C. Lamont, L. Chapuis, H. R. Harding, E. B. May, M. E. Prasetya, M. J. Seraphim, J. Jompa, D. J. Smith, N. Janetski, A. N. Radford, S. D. Simpson (2022). Enhancing automated analysis of marine soundscapes using ecoacoustic indices and machine learning. Ecological Indicators. https://doi.org/10.1016/j.ecolind.2022.108986
+- **Verified from:** https://api.crossref.org/works/10.1016/j.ecolind.2022.108986
+- **Verification note:** Ecological Indicators volume 140, article 108986, issued 2022-07. Title and author list are from the full-read review (.planning/research/PHASE-7-SOUND-SOURCES.md, reference 2); the licence and date were checked against Crossref in 07-RESEARCH F13. One of the two studies behind the Low (50 to 800 Hz) and High (2 to 7 kHz) bands in BAND_TABLE.
+
 ---
 
 ## Scope and exclusions

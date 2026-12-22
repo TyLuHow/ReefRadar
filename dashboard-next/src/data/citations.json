@@ -14,6 +14,7 @@
       "licence": "CC BY 4.0",
       "licence_url": "https://creativecommons.org/licenses/by/4.0/",
       "short": "Williams & Jones 2025",
+      "short_name": "MARRS",
       "related": [
         {
           "label": "Williams et al. 2025 — study paper (bioRxiv)",
@@ -112,6 +113,64 @@
       "related": [],
       "verified_from": "https://sanctsound.ioos.us/",
       "verification_note": "SanctSound issues per-site, per-detection-type DOIs at NCEI (e.g. 10.25921/PF0H-SQ72) rather than one collection-level DOI — confirmed live this session against the NCEI passive-acoustic-data page. No single DOI exists for the project as a whole, so doi is recorded null and the project landing page is used as the canonical url. Underlying archive filenames (NOAA-Navy-SanctSound_*) show the U.S. Navy as a co-contributing data partner alongside NOAA ONMS."
+    },
+    "lamont2021": {
+      "id": "lamont2021",
+      "kind": "paper",
+      "title": "The sound of recovery: Coral reef restoration success is detectable in the soundscape",
+      "authors": [
+        "T. A. C. Lamont",
+        "B. Williams",
+        "L. Chapuis",
+        "M. E. Prasetya",
+        "M. J. Seraphim",
+        "H. R. Harding",
+        "E. B. May",
+        "N. Janetski",
+        "J. Jompa",
+        "D. J. Smith",
+        "A. N. Radford",
+        "S. D. Simpson"
+      ],
+      "year": 2021,
+      "publisher": "Journal of Applied Ecology",
+      "doi": "10.1111/1365-2664.14089",
+      "url": "https://doi.org/10.1111/1365-2664.14089",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "short": "Lamont et al. 2021",
+      "related": [],
+      "verified_from": "https://api.crossref.org/works/10.1111/1365-2664.14089",
+      "verification_note": "Published online 2021-12-07 (the Crossref issued date) and printed in volume 59, issue 3 (2022), pages 742-756, so the literature review calls it Lamont et al. 2022; the app cites it as 2021, by its issued date, everywhere. Title and author list are from the full-read review (.planning/research/PHASE-7-SOUND-SOURCES.md, reference 1); the licence and dates were checked against Crossref in 07-RESEARCH F13. One of the two studies behind the Low (50 to 800 Hz) and High (2 to 7 kHz) bands in BAND_TABLE."
+    },
+    "williams2022": {
+      "id": "williams2022",
+      "kind": "paper",
+      "title": "Enhancing automated analysis of marine soundscapes using ecoacoustic indices and machine learning",
+      "authors": [
+        "B. Williams",
+        "T. A. C. Lamont",
+        "L. Chapuis",
+        "H. R. Harding",
+        "E. B. May",
+        "M. E. Prasetya",
+        "M. J. Seraphim",
+        "J. Jompa",
+        "D. J. Smith",
+        "N. Janetski",
+        "A. N. Radford",
+        "S. D. Simpson"
+      ],
+      "year": 2022,
+      "publisher": "Ecological Indicators",
+      "doi": "10.1016/j.ecolind.2022.108986",
+      "url": "https://doi.org/10.1016/j.ecolind.2022.108986",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "short": "Williams et al. 2022",
+      "related": [],
+      "verified_from": "https://api.crossref.org/works/10.1016/j.ecolind.2022.108986",
+      "verification_note": "Ecological Indicators volume 140, article 108986, issued 2022-07. Title and author list are from the full-read review (.planning/research/PHASE-7-SOUND-SOURCES.md, reference 2); the licence and date were checked against Crossref in 07-RESEARCH F13. One of the two studies behind the Low (50 to 800 Hz) and High (2 to 7 kHz) bands in BAND_TABLE."
     }
   }
 }

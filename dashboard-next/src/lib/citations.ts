@@ -26,6 +26,8 @@ export interface CitationRecord {
   licence: string;
   licence_url: string | null;
   short: string;
+  /** The dataset's own name for source lines (for example "MARRS"); absent when the short citation is the name. */
+  short_name?: string;
   related: RelatedCitation[];
   verified_from: string;
   verification_note: string | null;
@@ -39,7 +41,7 @@ interface CitationsFile {
 
 const data = citationsData as unknown as CitationsFile;
 
-/** All canonical citation records, keyed by id (marrs, surfperch, irma, coralsoundexplorer, sanctsound). */
+/** All canonical citation records, keyed by id (marrs, surfperch, irma, coralsoundexplorer, sanctsound, lamont2021, williams2022). */
 export const CITATIONS: Record<string, CitationRecord> = data.citations;
 
 /** Look up a citation record by id. Throws if the id is unknown. */

@@ -33,7 +33,7 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 const CITATIONS_JSON_PATH = path.join(REPO_ROOT, 'dashboard-next', 'src', 'data', 'citations.json');
 const CITATIONS_MD_PATH = path.join(REPO_ROOT, 'docs', 'CITATIONS.md');
 
-const EXPECTED_IDS = ['marrs', 'surfperch', 'irma', 'coralsoundexplorer', 'sanctsound'];
+const EXPECTED_IDS = ['marrs', 'surfperch', 'irma', 'coralsoundexplorer', 'sanctsound', 'lamont2021', 'williams2022'];
 const REQUIRED_FIELDS = ['id', 'title', 'authors', 'year', 'licence'];
 
 // --- Banned patterns -------------------------------------------------------
