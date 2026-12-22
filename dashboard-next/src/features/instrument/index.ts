@@ -98,7 +98,7 @@ export { CROSSFADER_PAGE_STEP, CROSSFADER_STEP, Crossfader } from './Crossfader'
 export type { CrossfaderProps } from './Crossfader';
 // 04-16: CompareRow and CompareDeck.
 export { CompareRow, levelLine, recordedLine } from './CompareRow';
-export type { CompareRowData, CompareRowIdentity, CompareRowProps, CompareRowState, CompareSlot } from './CompareRow';
+export type { CompareRowData, CompareRowDiffers, CompareRowIdentity, CompareRowProps, CompareRowState, CompareSlot } from './CompareRow';
 export { CompareDeck } from './CompareDeck';
 export type { CompareDeckProps } from './CompareDeck';
 // 06-12: manifest excerpt -> CompareRow identity (moved from the fixtures parts).
@@ -115,6 +115,6 @@ export { AttributionFooter } from './AttributionFooter';
 export type { AttributionFooterProps } from './AttributionFooter';
 // 07-24: the confounds of a comparison (LISTEN-07), one pure diff and one block for every compare surface.
 export { CLOSING_LINE, TIMEZONE_LINE, confoundLines, countryForSite, diffClips, formatDistance } from './confounds';
-export type { ClipFacts, ConfoundDimension, ConfoundLine, ConfoundsResult } from './confounds';
+export type { ClipFacts, ConfoundDimension, ConfoundLine, ConfoundPlace, ConfoundsResult } from './confounds';
 export { ConfoundsBlock } from './ConfoundsBlock';
 export type { ConfoundsBlockProps } from './ConfoundsBlock';

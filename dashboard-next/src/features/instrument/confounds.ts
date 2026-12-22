@@ -1,3 +1,4 @@
+import { haversineKm } from './geo';
 import { regionIdForSite, type RegionId } from './region-sources';
 
 /**
@@ -57,8 +58,15 @@ export interface ConfoundDimension {
   values: ConfoundValue[];
 }
 
+export interface ConfoundPlace extends ConfoundDimension {
+  /** The one site id when every clip is from the same site (two excerpts of one site are not "different sites"), else null. */
+  site: string | null;
+  /** The largest distance between any two clips' sites, from haversineKm; null when any clip has no coordinates. */
+  distanceKm: number | null;
+}
+
 export interface ConfoundsResult {
-  place: ConfoundDimension & { distanceKm: number | null };
+  place: ConfoundPlace;
   date: ConfoundDimension;
   time: ConfoundDimension;
   dataset: ConfoundDimension;
@@ -74,11 +82,31 @@ function dimension(facts: readonly ClipFacts[], pick: (fact: ClipFacts) => strin
   return { differs: keys.size > 1, known: !keys.has(null), values: facts.map((fact) => ({ slot: fact.slot, value: show(fact) })) };
 }
 
+function largestDistanceKm(facts: readonly ClipFacts[]): number | null {
+  const points: { lat: number; lon: number }[] = [];
+  for (const fact of facts) {
+    if (fact.lat === null || fact.lon === null) return null;
+    points.push({ lat: fact.lat, lon: fact.lon });
+  }
+  let largest = 0;
+  for (let i = 0; i < points.length; i += 1) {
+    for (let j = i + 1; j < points.length; j += 1) largest = Math.max(largest, haversineKm(points[i]!, points[j]!));
+  }
+  return largest;
+}
+
 export function diffClips(facts: readonly ClipFacts[]): ConfoundsResult {
   const countries = new Set(facts.map((fact) => fact.country));
-  const place = dimension(facts, (fact) => fact.placeLabel ?? fact.country, (fact) => (countries.size > 1 ? fact.country : (fact.placeLabel ?? fact.country)));
+  // Place labels are compared only when every clip has one; otherwise all are compared by country, never half and half.
+  const labelled = facts.every((fact) => fact.placeLabel !== null);
+  const place = dimension(
+    facts,
+    (fact) => (labelled ? fact.placeLabel : fact.country),
+    (fact) => (countries.size > 1 || !labelled ? fact.country : (fact.placeLabel ?? fact.country)),
+  );
+  const sites = new Set(facts.map((fact) => fact.siteId));
   return {
-    place: { ...place, distanceKm: null },
+    place: { ...place, site: sites.size === 1 ? (facts[0]?.siteId ?? null) : null, distanceKm: largestDistanceKm(facts) },
     date: dimension(facts, (fact) => dateOf(fact.recordedAt)),
     time: dimension(facts, (fact) => timeOf(fact.recordedAt)),
     dataset: dimension(facts, (fact) => fact.datasetName),
@@ -86,9 +114,17 @@ export function diffClips(facts: readonly ClipFacts[]): ConfoundsResult {
   };
 }
 
-/** The distance sentence part, "12.4 km". */
+const GROUPED = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
+const GROUPED_ONE_DECIMAL = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/**
+ * The distance between sites as it is printed: under 2 km in metres rounded to 10 m ("1,060 m"), from 2 km
+ * in kilometres with one decimal ("12.4 km"). Rounding to 10 m can reach 2,000 m (1.999 km); that is still
+ * metres, because the unit is chosen from the unrounded distance.
+ */
 export function formatDistance(km: number): string {
-  return `${km.toFixed(1)} km`;
+  if (km < 2) return `${GROUPED.format(Math.round(km * 100) * 10)} m`;
+  return `${GROUPED_ONE_DECIMAL.format(km)} km`;
 }
 
 export type ConfoundLineKey = 'place' | 'date' | 'time' | 'dataset' | 'timezone' | 'closing';
@@ -103,14 +139,19 @@ export const CLOSING_LINE = "Sound can differ for any of these reasons, not only
 
 const list = (values: readonly ConfoundValue[]) => values.map(({ slot, value }) => `${slot} ${value}`).join(', ');
 
+function placeText(place: ConfoundPlace): string {
+  if (place.differs) return `Place differs: ${list(place.values)}.`;
+  if (place.site !== null) return `Same site: ${place.site}.`;
+  const group = place.values[0]?.value ?? '';
+  if (place.distanceKm === null) return `Same place group: ${group}. Distance not available.`;
+  return `Same place group: ${group}. Different sites, up to ${formatDistance(place.distanceKm)} apart.`;
+}
+
 /** The sentences the block prints, in order. */
 export function confoundLines(result: ConfoundsResult): ConfoundLine[] {
   const lines: ConfoundLine[] = [];
   const { place, date, time, dataset } = result;
-  lines.push({
-    key: 'place',
-    text: place.differs ? `Place differs: ${list(place.values)}.` : `Same place group: ${place.values[0]?.value ?? ''}.`,
-  });
+  lines.push({ key: 'place', text: placeText(place) });
   lines.push({ key: 'date', text: date.differs ? `Date differs: ${list(date.values)}.` : `Same date: ${date.values[0]?.value ?? ''}.` });
   lines.push({
     key: 'time',

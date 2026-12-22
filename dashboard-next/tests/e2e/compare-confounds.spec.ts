@@ -41,4 +41,42 @@ test.describe('confounds block in the compare dialog', () => {
     }, '[data-compare-row]');
     expect(above).toBe(true);
   });
+
+  test('rows set the differing date in semibold and each row carries its own source line', async ({ page }) => {
+    await openExplore(page, `?site=${HEALTHY}&cmp=${HEALTHY},${OTHER_COUNTRY}`);
+    const bench = page.getByRole('region', { name: 'Listening bench' });
+    await bench.getByRole('button', { name: `Compare ${HEALTHY} and ${OTHER_COUNTRY}`, exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compare recordings' });
+    await expect(dialog.locator('[data-compare-row]')).toHaveCount(2);
+
+    for (const [slot, id, date] of [
+      ['A', HEALTHY, '2022-08-30'],
+      ['B', OTHER_COUNTRY, '2023-02-08'],
+    ] as const) {
+      const row = dialog.locator(`[data-compare-row][data-slot="${slot}"]`);
+      // The date differs, so it is set in semibold (weight, not colour); the time of day is the same, so it is not.
+      const line = row.locator('[data-recorded-line]');
+      await expect(line.locator('.font-semibold')).toHaveText([date]);
+      await expect(line).toContainText(`${date} 12:00 on the recorder clock, timezone unverified`);
+      expect(await line.locator('.font-semibold').evaluate((node) => Number(getComputedStyle(node).fontWeight))).toBeGreaterThanOrEqual(600);
+      // The row's own source line sits under its well.
+      await expect(row.locator('[data-source-line]')).toHaveAttribute('data-site', id);
+    }
+  });
+
+  test('the default trio shares one date and hour, and the block says only the sites differ', async ({ page }) => {
+    const trio = ['ind_H1', 'ind_D1', 'ind_R1'];
+    await openExplore(page, `?site=${trio[0]}&cmp=${trio.join(',')}`);
+    const bench = page.getByRole('region', { name: 'Listening bench' });
+    await bench.getByRole('button', { name: `Compare ${trio[0]}, ${trio[1]} and ${trio[2]}`, exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compare recordings' });
+    await expect(dialog.locator('[data-compare-row]')).toHaveCount(3);
+    const block = dialog.locator('[data-confounds]');
+    await expect(block.locator('[data-confound="place"]')).toContainText(/^Same place group: South Sulawesi, Indonesia\. Different sites, up to [\d,.]+ (m|km) apart\.$/);
+    await expect(block.locator('[data-confound="date"]')).toHaveText('Same date: 2022-08-30.');
+    await expect(block.locator('[data-confound="time"]')).toHaveText('Same time of day: 12:00 on the recorder clock.');
+    // One country: no timezone line.
+    await expect(block.locator('[data-confound="timezone"]')).toHaveCount(0);
+    await expect(block.locator('[data-confound="closing"]')).toBeVisible();
+  });
 });

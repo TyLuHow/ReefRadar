@@ -69,6 +69,19 @@ export interface CompareRowData {
   /** Overrides the metadata-only description the well is given. */
   description?: string;
   state?: CompareRowState;
+  /**
+   * Which facts differ from the other rows of the comparison (07-24): each is set in semibold, in weight and
+   * never in colour alone. `place` marks the site id; `date` and `time` mark their part of the recorded line.
+   */
+  differs?: CompareRowDiffers;
+  /** The row's own source line, drawn under its well (07-24, LISTEN-02). */
+  footer?: ReactNode;
+}
+
+export interface CompareRowDiffers {
+  place?: boolean;
+  date?: boolean;
+  time?: boolean;
 }
 
 export interface CompareRowProps extends CompareRowData {
@@ -110,6 +123,26 @@ export function levelLine(rmsDbfs: number | undefined, gainDb: number | undefine
   return `Level matched: ${formatDb(round1(rmsDbfs))} dB RMS, gain ${formatGain(gainDb)} dB`;
 }
 
+/** The recorded line with the differing date or time in semibold; its text is exactly `recordedLine(recordedAt)`. */
+function RecordedLine({ recordedAt, differs }: { recordedAt: string; differs: CompareRowDiffers | undefined }) {
+  const [date, time = ''] = recordedAt.split('T');
+  // Nothing differs: the one plain sentence, exactly as before (07-24).
+  if (!differs?.date && !differs?.time) {
+    return (
+      <p data-recorded-line="" className="text-small text-muted">
+        {recordedLine(recordedAt)}
+      </p>
+    );
+  }
+  return (
+    <p data-recorded-line="" className="text-small text-muted">
+      <span className={differs?.date ? 'font-semibold' : undefined}>{date}</span>{' '}
+      <span className={differs?.time ? 'font-semibold' : undefined}>{time.slice(0, 5)}</span>
+      {' on the recorder clock, timezone unverified'}
+    </p>
+  );
+}
+
 /** The well's metadata-only description (duration, rate, RMS from the manifest); never about content. */
 function describeWell(identity: CompareRowIdentity | undefined, matrix: SpectrogramMatrix | undefined): string {
   if (!matrix) return identity ? `Recording ${identity.siteId}.` : 'No recording.';
@@ -147,6 +180,8 @@ export function CompareRow({
   caption,
   description,
   state,
+  differs,
+  footer,
   wellRef,
   playheadSeconds,
   dimmed,
@@ -240,7 +275,7 @@ export function CompareRow({
     >
       {letter}
       <div className="min-w-0 flex-1 space-y-3">
-        <p className="font-data text-title text-ink">
+        <p data-site-id="" className={clsx('font-data text-title text-ink', differs?.place && 'font-semibold')}>
           <WrappedId id={identity.siteId} />
         </p>
         <RLabel kind="reference">
@@ -251,7 +286,7 @@ export function CompareRow({
           <p className="mt-1 text-small text-muted">{`“${identity.definition}”`}</p>
           <p className="text-small text-muted">{`Assigned by ${identity.assignedBy}`}</p>
         </RLabel>
-        <p className="text-small text-muted">{recordedLine(identity.recordedAt)}</p>
+        <RecordedLine recordedAt={identity.recordedAt} differs={differs} />
         {level ? <p className="text-small text-muted">{level}</p> : null}
       </div>
     </div>
@@ -299,7 +334,14 @@ export function CompareRow({
   return frame(
     <>
       {identityBlock}
-      {well}
+      {footer ? (
+        <div data-row-footer="" className="min-w-0 space-y-3">
+          {well}
+          {footer}
+        </div>
+      ) : (
+        well
+      )}
     </>,
   );
 }

@@ -1,10 +1,12 @@
 'use client';
 
-import { useMemo } from 'react';
+import { createElement, useMemo } from 'react';
 import type { ContractSite } from '@/features/contract';
 import {
   SPECTROGRAM_SPEC,
+  SourceLine,
   countryForSite,
+  diffClips,
   excerptIdentity,
   type ClipFacts,
   useClipSpectrogram,
@@ -68,20 +70,6 @@ export function useCompareClips(ids: readonly string[], sites: readonly Contract
   const c = useClipSpectrogram(members[2]?.excerpt?.url_path ?? null);
   const loaded: ClipSpectrogram[] = [a, b, c];
 
-  const rows = members.map<CompareRowData>((member, index) => {
-    const slot = compareSlot(index);
-    const clip = loaded[index]!;
-    const { excerpt } = member;
-    // Cannot happen for a sanitised URL (cmp holds only recorded sites); an error row, never another site's audio.
-    if (excerpt === undefined) return { slot, state: 'error' };
-    const identity = excerptIdentity(excerpt);
-    if (clip.status === 'error') return { slot, identity, state: 'error' };
-    // A missing dataset name is still loading: a well without its caption would show the recording with no provenance.
-    const dataset = sites.find((site) => site.site_id === member.siteId)?.dataset_name;
-    if (clip.status !== 'ready' || dataset === undefined) return { slot, state: 'loading' };
-    return { slot, identity, matrix: clip.matrix, caption: captionFor(excerpt, dataset) };
-  });
-
   const facts: ClipFacts[] = [];
   members.forEach((member, index) => {
     if (member.excerpt === undefined) return;
@@ -97,6 +85,27 @@ export function useCompareClips(ids: readonly string[], sites: readonly Contract
       recordedAt: member.excerpt.recorded_at_recorder_clock,
       datasetName: site?.dataset_name ?? null,
     });
+  });
+
+  // The facts that differ between the members mark the same fields in each row (semibold); with fewer than
+  // two members there is nothing to differ from.
+  const diff = facts.length >= 2 ? diffClips(facts) : undefined;
+  const differs = diff && { place: diff.place.differs, date: diff.date.differs, time: diff.time.differs };
+
+  const rows = members.map<CompareRowData>((member, index) => {
+    const slot = compareSlot(index);
+    const clip = loaded[index]!;
+    const { excerpt } = member;
+    // Cannot happen for a sanitised URL (cmp holds only recorded sites); an error row, never another site's audio.
+    if (excerpt === undefined) return { slot, state: 'error' };
+    const identity = excerptIdentity(excerpt);
+    // Each row names its own source (LISTEN-02): dataset, site, recorded time, DOI and licence, under its well.
+    const footer = createElement(SourceLine, { excerpt, withChip: true });
+    if (clip.status === 'error') return { slot, identity, differs, footer, state: 'error' };
+    // A missing dataset name is still loading: a well without its caption would show the recording with no provenance.
+    const dataset = sites.find((site) => site.site_id === member.siteId)?.dataset_name;
+    if (clip.status !== 'ready' || dataset === undefined) return { slot, state: 'loading' };
+    return { slot, identity, matrix: clip.matrix, caption: captionFor(excerpt, dataset), differs, footer };
   });
 
   const clips = useMemo<TransportClip[]>(() => {

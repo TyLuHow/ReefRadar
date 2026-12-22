@@ -44,9 +44,10 @@ describe('CompareRow footer', () => {
     const footer = container.querySelector('[data-row-footer]');
     expect(footer).not.toBeNull();
     expect(footer?.querySelector('[data-source-line]')?.getAttribute('data-site')).toBe(H1.site_id);
-    // The footer follows the well in the same column.
-    const well = container.querySelector('[data-compare-well-state="error"]')!;
-    expect(well.compareDocumentPosition(footer!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The source line follows the well, inside the same column.
+    const well = footer!.querySelector('[data-compare-well-state="error"]')!;
+    const line = footer!.querySelector('[data-source-line]')!;
+    expect(well.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('rows without a footer render no footer wrapper', () => {

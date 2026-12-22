@@ -159,9 +159,14 @@ test.describe('bench', () => {
     const dialog = page.getByRole('dialog', { name: 'Compare recordings' });
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('[data-compare-row]')).toHaveCount(2);
-    // Audio plays here too, over the Bench's own line: the source, DOI and licence are in the dialog.
-    await expect(dialog.getByTestId('compare-attribution')).toContainText(CITATION.doi!);
-    await expect(dialog.getByTestId('compare-attribution')).toContainText(CITATION.licence);
+    // Audio plays here too, over the Bench's own line: each row carries its own source line (07-24) with the DOI and licence.
+    const sourceLines = dialog.locator('[data-compare-row] [data-source-line]');
+    await expect(sourceLines).toHaveCount(2);
+    for (const [index, id] of [HEALTHY, DEGRADED].entries()) {
+      await expect(sourceLines.nth(index)).toHaveAttribute('data-site', id);
+      await expect(sourceLines.nth(index)).toContainText(CITATION.doi!);
+      await expect(sourceLines.nth(index)).toContainText(CITATION.licence);
+    }
     await expect(dialog.locator('[data-spectrogram][data-ready="true"]')).toHaveCount(2);
     await expect(dialog.getByRole('group', { name: 'Playback', exact: true })).toHaveAttribute('data-transport-status', 'idle');
     // Each row is the manifest's own recording of its site, and the dialog is not in the URL.
