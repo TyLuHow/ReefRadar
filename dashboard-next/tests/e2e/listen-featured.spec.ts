@@ -37,3 +37,17 @@ test('listen: the featured source line shows site, dataset, recording time, DOI 
   // The source chip sits beside it, with the dataset and licence.
   await expect(page.getByTestId('featured-facts').getByRole('button', { name: 'MARRS · CC BY 4.0' })).toBeVisible();
 });
+test('listen: the status is shown only inside a reference-label cluster, never as a model reading', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/listen/', { waitUntil: 'load' });
+
+  const cluster = page.getByTestId('featured-facts').locator('[data-rlabel="reference"]');
+  await expect(cluster).toBeVisible();
+  await expect(cluster).toContainText('REFERENCE LABEL');
+  await expect(cluster).toContainText('Assigned by');
+  await expect(cluster).toContainText('MARRS research team');
+  await expect(cluster.locator('[data-status]')).toHaveCount(1);
+
+  await expect(page.getByText('MODEL READING')).toHaveCount(0);
+  await expect(page.locator('[data-rlabel="model"]')).toHaveCount(0);
+});

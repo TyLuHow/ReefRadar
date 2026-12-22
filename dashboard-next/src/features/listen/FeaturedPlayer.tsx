@@ -5,6 +5,7 @@ import {
   BAND_TABLE,
   BandSection,
   BandToggle,
+  ReferenceLabelCluster,
   SPECTROGRAM_SPEC,
   SourceLine,
   Spectrogram,
@@ -157,6 +158,7 @@ function FeaturedClip({ excerptId }: { excerptId: string }) {
       <div data-testid="featured-facts" className="grid gap-6 px-(--gutter) py-6 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
           <SourceLine excerpt={excerpt} tone="ground" withChip />
+          <ReferenceLabelCluster excerpt={excerpt} />
         </div>
       </div>
     </section>

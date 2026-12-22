@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import type { ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 
 /**
  * RLabel (DS-05, UI-SPEC "R-LABEL (assigned versus inferred)").
@@ -12,7 +12,7 @@ import type { ReactNode } from 'react';
 
 export type RLabelKind = 'reference' | 'model';
 
-export interface RLabelProps {
+export interface RLabelProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'className'> {
   kind: RLabelKind;
   children?: ReactNode;
   className?: string;
@@ -23,9 +23,13 @@ const EYEBROW: Record<RLabelKind, string> = {
   model: 'MODEL READING',
 };
 
-export function RLabel({ kind, children, className }: RLabelProps) {
+export function RLabel({ kind, children, className, ...rest }: RLabelProps) {
   return (
-    <div className={clsx('border-s border-ink ps-3 text-start', kind === 'reference' ? 'border-solid' : 'border-dashed', className)}>
+    <div
+      {...rest}
+      data-rlabel={kind}
+      className={clsx('border-s border-ink ps-3 text-start', kind === 'reference' ? 'border-solid' : 'border-dashed', className)}
+    >
       <p className="type-eyebrow text-muted">{EYEBROW[kind]}</p>
       {children}
     </div>

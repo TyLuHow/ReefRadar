@@ -99,7 +99,8 @@ describe('ReferenceLabelCluster', () => {
     expect(cluster).toBeTruthy();
     expect(within(cluster).getByText('REFERENCE LABEL')).toBeTruthy();
     expect(within(cluster).getByText(H1.label!.label_original)).toBeTruthy();
-    expect(within(cluster).getByText(`Assigned by ${H1.label!.label_assigned_by}`)).toBeTruthy();
+    // The line and the label chip both say it.
+    expect(within(cluster).getAllByText(`Assigned by ${H1.label!.label_assigned_by}`).length).toBeGreaterThan(0);
     expect(cluster.querySelector('[data-status]')).toBeTruthy();
     expect(container.querySelector('[data-rlabel="model"]')).toBeNull();
     expect(screen.queryByText('MODEL READING')).toBeNull();
@@ -116,8 +117,8 @@ describe('ReferenceLabelCluster', () => {
   it('keeps the assigner on one wrapping line in the compact form, never truncated', () => {
     const { container } = render(<ReferenceLabelCluster excerpt={H1} compact />);
     const cluster = container.querySelector('[data-rlabel="reference"]') as HTMLElement;
-    const row = cluster.querySelector('[data-compact]') as HTMLElement;
-    expect(row).toBeTruthy();
+    const row = cluster;
+    expect(row.hasAttribute('data-compact')).toBe(true);
     expect(row.className).toContain('flex-wrap');
     expect(within(row).getByText('REFERENCE LABEL')).toBeTruthy();
     const assigner = within(row).getByText(`Assigned by ${H1.label!.label_assigned_by}`);

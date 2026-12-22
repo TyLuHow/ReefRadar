@@ -23,6 +23,8 @@ export { doiUrl, safeHttpsUrl } from './safe-url';
 // 07-08: the source line (LISTEN-02), one component and its pure facts for every audio surface.
 export { NOT_RECORDED, formatRecorderTime, sourceLineFacts, sourceLineFactsFrom, sourceLineText, sourceLineTextFrom, whyPanelDataFromExcerpt } from './source-line';
 export type { SourceLineFacts } from './source-line';
+export { ReferenceLabelCluster } from './ReferenceLabelCluster';
+export type { ReferenceLabelClusterProps } from './ReferenceLabelCluster';
 export { SourceLine } from './SourceLine';
 export type { SourceLineProps, SourceLineTone } from './SourceLine';
 export * from './dsp';
