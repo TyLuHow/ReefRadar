@@ -37,6 +37,12 @@ export interface AudioExcerpt {
   /** Whole-clip RMS level in dB re full scale, as recorded in the manifest (uncalibrated). */
   rms_dbfs?: number;
   label?: AudioLabel;
+  /**
+   * Set on the same-minute recovery-ladder clips (served from /audio/ladder/). A surface-flagged
+   * excerpt repeats a reference site id, so it is absent from allExcerpts(), the gallery and the
+   * compare locations; reach it with getExcerpt() or ladderCandidateExcerpts().
+   */
+  surface?: 'ladder';
 }
 
 interface GallerySample {
@@ -82,9 +88,20 @@ export function getExcerpt(excerptId: string): AudioExcerpt {
   return excerpt;
 }
 
-/** Every committed excerpt, in manifest order (read-only view for fixtures and indexes). */
+/** Every committed reference excerpt (no surface flag), in manifest order (read-only view for fixtures and indexes). */
 export function allExcerpts(): readonly AudioExcerpt[] {
-  return manifest.excerpts;
+  return manifest.excerpts.filter((e) => e.surface === undefined);
+}
+
+/** The four South Sulawesi sites the recovery ladder draws its rungs from. */
+const LADDER_SITE_IDS: ReadonlySet<string> = new Set(['ind_D1', 'ind_N1', 'ind_R1', 'ind_H1']);
+
+/**
+ * Every excerpt, reference and ladder, recorded at one of the four ladder rung sites
+ * (ind_D1, ind_N1, ind_R1, ind_H1), in manifest order. The ladder picks its same-minute clips from here.
+ */
+export function ladderCandidateExcerpts(): readonly AudioExcerpt[] {
+  return manifest.excerpts.filter((e) => LADDER_SITE_IDS.has(e.site_id));
 }
 
 export interface DemoPair {
@@ -150,7 +167,7 @@ export interface CompareLocation {
 export function compareLocations(): CompareLocation[] {
   const byLocation = new Map<string, CompareLocation>();
   for (const excerpt of manifest.excerpts) {
-    if (!excerpt.label) continue;
+    if (!excerpt.label || excerpt.surface !== undefined) continue;
     const locId = excerpt.site_id.split('_')[0];
     const sample = sampleByExcerptId.get(excerpt.excerpt_id);
     const region = sample?.country ?? 'unknown region';

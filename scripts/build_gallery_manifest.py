@@ -15,6 +15,14 @@ Writes two things into data/audio-manifest.json, in place:
     reference a site absent from the reference dataset (TRUTH-04), and no
     sample's category can differ from its site's overlaid status.
 
+Surface flag (Phase 7): an excerpt may carry "surface": "ladder" (the
+same-minute recovery-ladder clips served from dashboard-next/public/audio/ladder/).
+Every excerpt, flagged or not, gets its "label" object, but only excerpts
+WITHOUT a surface flag become gallery samples or gallery story members; a
+ladder excerpt repeats a reference site_id, so it must never be reachable
+through the per-site gallery map (the router would also serve a presigned
+sample URL for a file that was never uploaded).
+
 Deterministic: re-running this script against its own output produces a
 byte-identical data/audio-manifest.json (sorted keys, 2-space indent, LF
 line endings, no non-deterministic ordering or randomness).
@@ -129,6 +137,11 @@ def build_gallery(manifest, sites_by_id, provenance, citations, gallery_stories)
 
         overlay = sp.apply_label_provenance(site, provenance)
         excerpt["label"] = build_label(overlay)
+
+        if excerpt.get("surface") is not None:
+            # Labelled (every excerpt carries its label block) but not a gallery
+            # sample and not a story member: see the module docstring.
+            continue
 
         citation = citations["citations"][overlay["label_source"]]
         samples.append(build_sample(excerpt, site, overlay, citation))

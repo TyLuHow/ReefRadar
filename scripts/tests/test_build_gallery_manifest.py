@@ -7,6 +7,7 @@ carries a "gallery" section to assert against. The idempotency test below
 also re-runs the generator itself.
 """
 
+import copy
 import json
 import pathlib
 import shutil
@@ -20,6 +21,7 @@ REPO_ROOT = SCRIPTS_DIR.parent
 sys.path.insert(0, str(SCRIPTS_DIR))
 import build_gallery_manifest as bgm  # noqa: E402
 import build_api_fixtures as baf  # noqa: E402
+import build_audio_consumers as bac  # noqa: E402
 
 MANIFEST_PATH = REPO_ROOT / "data" / "audio-manifest.json"
 
@@ -54,7 +56,12 @@ def test_gallery_section_present(generated_manifest):
 
 
 def test_one_sample_per_excerpt(generated_manifest):
-    assert len(generated_manifest["gallery"]["samples"]) == len(generated_manifest["excerpts"])
+    # Phase 7: surface-flagged (ladder) excerpts are labelled but are never gallery samples.
+    reference = [e for e in generated_manifest["excerpts"] if "surface" not in e]
+    assert len(generated_manifest["gallery"]["samples"]) == len(reference)
+    assert sorted(s["excerpt_id"] for s in generated_manifest["gallery"]["samples"]) == sorted(
+        e["excerpt_id"] for e in reference
+    )
 
 
 def test_every_excerpt_gained_a_label_object(generated_manifest):
@@ -133,3 +140,66 @@ def test_build_api_fixtures_check_mode_passes():
     baf.write_json(baf.SITES_FIXTURE_PATH, baf.render_sites_fixture())
     baf.write_json(baf.SAMPLES_FIXTURE_PATH, baf.render_samples_fixture())
     assert baf.check() == 0
+
+
+# --- Phase 7: a surface-flagged ladder excerpt changes no reference surface ------
+
+
+def _ladder_entry(manifest):
+    base = next(e for e in manifest["excerpts"] if e["excerpt_id"] == "ind_D1_20220830_120000")
+    entry = copy.deepcopy(base)
+    entry.pop("label", None)
+    entry.update(
+        {
+            "excerpt_id": "ind_D1_20220907_120000",
+            "source_file": "ind_D1_20220907_120000.WAV",
+            "recorded_at_recorder_clock": "2022-09-07T12:00:00",
+            "surface": "ladder",
+            "path": "dashboard-next/public/audio/ladder/ind_D1_20220907_120000.wav",
+            "url_path": "/audio/ladder/ind_D1_20220907_120000.wav",
+        }
+    )
+    return entry
+
+
+def test_ladder_excerpt_is_labelled_but_never_a_gallery_sample_or_compare_location(generated_manifest):
+    manifest = copy.deepcopy(generated_manifest)
+    reference_ids = [e["excerpt_id"] for e in manifest["excerpts"]]
+    reference_label = next(e for e in manifest["excerpts"] if e["excerpt_id"] == "ind_D1_20220830_120000")["label"]
+    ladder = _ladder_entry(manifest)
+    # Sorted by excerpt_id like the extraction script writes them: the ladder entry sorts after the
+    # reference ind_D1 entry, so a last-wins per-site map would pick it.
+    manifest["excerpts"].append(ladder)
+    manifest["excerpts"].sort(key=lambda e: e["excerpt_id"])
+
+    sites_by_id = {s["site_id"]: s for s in bgm.load_json(bgm.SITES_SNAPSHOT_PATH)["sites"]}
+    gallery = bgm.build_gallery(
+        manifest,
+        sites_by_id,
+        bgm.load_json(bgm.PROVENANCE_PATH),
+        bgm.load_json(bgm.CITATIONS_PATH),
+        bgm.load_json(bgm.GALLERY_STORIES_PATH),
+    )
+
+    # The ladder entry gained a label equal to the ind_D1 reference label.
+    assert ladder["label"] == reference_label
+    # Gallery samples and every story name only the nine reference excerpt ids.
+    assert sorted(s["excerpt_id"] for s in gallery["samples"]) == sorted(reference_ids)
+    assert "ind_D1_20220907_120000" not in {s["id"] for s in gallery["samples"]}
+    for story in gallery["stories"].values():
+        assert set(story["sample_ids"]) <= set(reference_ids)
+
+    # The compare manifest still maps ind_D1 to the reference excerpt.
+    compare = bac.build_compare_manifest(manifest, sites_by_id)
+    ind = next(loc for loc in compare["locations"] if loc["id"] == "ind")
+    assert ind["excerpts"]["degraded"]["excerpt_id"] == "ind_D1_20220830_120000"
+    assert ind["files"]["degraded"] == "/audio/marrs/ind_D1_20220830_120000.wav"
+    assert "ind_D1_20220907_120000" not in json.dumps(compare)
+
+    # ATTRIBUTION.md names ladder/ and lists the file only when a ladder entry exists.
+    citation = bgm.load_json(bgm.CITATIONS_PATH)["citations"][generated_manifest["dataset"]["citation_id"]]
+    with_ladder = bac.build_attribution_md(manifest, citation)
+    without_ladder = bac.build_attribution_md(generated_manifest, citation)
+    assert "ladder/" in with_ladder
+    assert "`ind_D1_20220907_120000.wav` -- site ind_D1" in with_ladder
+    assert "ladder/" not in without_ladder

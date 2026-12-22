@@ -1,5 +1,14 @@
-import { describe, it, expect } from 'vitest';
-import { getExcerpt, demoPair, excerptCaption, attributionLine, compareLocations } from '@/lib/audio-manifest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import manifestJson from '@/data/audio-manifest.json';
+import {
+  getExcerpt,
+  demoPair,
+  excerptCaption,
+  attributionLine,
+  compareLocations,
+  allExcerpts,
+  ladderCandidateExcerpts,
+} from '@/lib/audio-manifest';
 
 describe('audio-manifest accessors (01-17, D-05/D-06/D-07)', () => {
   it('getExcerpt returns the matching excerpt and throws on unknown ids', () => {
@@ -50,5 +59,59 @@ describe('audio-manifest accessors (01-17, D-05/D-06/D-07)', () => {
     for (const status of ind!.available) {
       expect(ind!.excerpts[status].site_id.startsWith('ind_')).toBe(true);
     }
+  });
+});
+
+describe('ladder-flagged excerpts (07-02)', () => {
+  it('with the real manifest, allExcerpts() is the nine reference excerpts', () => {
+    expect(allExcerpts()).toHaveLength(9);
+    expect(allExcerpts().every((e) => e.surface === undefined)).toBe(true);
+  });
+
+  describe('with one ladder entry added to the nine committed ones', () => {
+    const LADDER_ID = 'ind_D1_20220907_120000';
+
+    afterEach(() => {
+      vi.doUnmock('@/data/audio-manifest.json');
+      vi.resetModules();
+    });
+
+    async function loadWithLadder() {
+      const real = manifestJson as unknown as { excerpts: Record<string, unknown>[] };
+      const base = real.excerpts.find((e) => e.excerpt_id === 'ind_D1_20220830_120000') as Record<string, unknown>;
+      const ladder = {
+        ...base,
+        excerpt_id: LADDER_ID,
+        surface: 'ladder',
+        path: `dashboard-next/public/audio/ladder/${LADDER_ID}.wav`,
+        url_path: `/audio/ladder/${LADDER_ID}.wav`,
+      };
+      const mocked = { ...real, excerpts: [...real.excerpts, ladder].sort((a, b) => String(a.excerpt_id).localeCompare(String(b.excerpt_id))) };
+      vi.resetModules();
+      vi.doMock('@/data/audio-manifest.json', () => ({ default: mocked }));
+      return import('@/lib/audio-manifest');
+    }
+
+    it('allExcerpts() still has nine, ladderCandidateExcerpts() includes the ladder entry, getExcerpt resolves it', async () => {
+      const mod = await loadWithLadder();
+      expect(mod.allExcerpts()).toHaveLength(9);
+      expect(mod.allExcerpts().map((e) => e.excerpt_id)).not.toContain(LADDER_ID);
+      const candidates = mod.ladderCandidateExcerpts().map((e) => e.excerpt_id);
+      expect(candidates).toContain(LADDER_ID);
+      expect(candidates).toContain('ind_D1_20220830_120000');
+      expect(mod.ladderCandidateExcerpts().every((e) => ['ind_D1', 'ind_N1', 'ind_R1', 'ind_H1'].includes(e.site_id))).toBe(true);
+      expect(mod.getExcerpt(LADDER_ID).url_path).toBe(`/audio/ladder/${LADDER_ID}.wav`);
+    });
+
+    it('compareLocations() is unchanged: the degraded ind slot is still the reference excerpt', async () => {
+      const mod = await loadWithLadder();
+      const ind = mod.compareLocations().find((l) => l.id === 'ind');
+      expect(ind!.excerpts.degraded.excerpt_id).toBe('ind_D1_20220830_120000');
+      expect(mod.compareLocations()).toEqual(compareLocations());
+    });
+  });
+
+  it('ladderCandidateExcerpts() with the real manifest is the four South Sulawesi reference excerpts', () => {
+    expect(ladderCandidateExcerpts().map((e) => e.site_id).sort()).toEqual(['ind_D1', 'ind_H1', 'ind_N1', 'ind_R1']);
   });
 });
