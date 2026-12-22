@@ -6,6 +6,7 @@ import {
   BandSection,
   BandToggle,
   SPECTROGRAM_SPEC,
+  SourceLine,
   Spectrogram,
   Transport,
   bandEdgesForSelection,
@@ -16,8 +17,8 @@ import {
   type SpectrogramHandle,
   type TransportClip,
 } from '@/features/instrument';
-import { ErrorState } from '@/features/ui';
-import { type AudioExcerpt, attributionLine, excerptCaption, excerptCitationId, getExcerpt } from '@/lib/audio-manifest';
+import { EmptyState, ErrorState } from '@/features/ui';
+import { type AudioExcerpt, excerptCitationId, getExcerpt } from '@/lib/audio-manifest';
 import { getCitation } from '@/lib/citations';
 
 /**
@@ -42,8 +43,34 @@ function describeExcerpt(excerpt: AudioExcerpt): string {
  * unfiltered recording when both are on). The section root reports what the engine says it is applying in
  * `data-playing-band`: "all" or "{lowHz}-{highHz}".
  */
-export function FeaturedPlayer() {
-  const excerpt = useMemo(() => getExcerpt(FEATURED_EXCERPT_ID), []);
+export function FeaturedPlayer({ excerptId = FEATURED_EXCERPT_ID }: { excerptId?: string | null } = {}) {
+  // With no clip selected the section says so and renders no player and no source line (07-08).
+  if (excerptId === null) return <FeaturedEmpty />;
+  return <FeaturedClip excerptId={excerptId} />;
+}
+
+function FeaturedEmpty() {
+  return (
+    <section aria-label="Featured recording" id="featured" data-testid="featured-player" data-playing-band="all">
+      <BandSection
+        as="div"
+        eyebrow="A real recording · nothing synthetic"
+        headline="Listen to real reef recordings."
+        headingLevel={1}
+        className="pt-8 pb-8"
+      >
+        <div className="mt-6 px-(--gutter)">
+          <div className="bg-ground p-3 text-ink">
+            <EmptyState title="No recording selected." body="Choose a recording to listen." />
+          </div>
+        </div>
+      </BandSection>
+    </section>
+  );
+}
+
+function FeaturedClip({ excerptId }: { excerptId: string }) {
+  const excerpt = useMemo(() => getExcerpt(excerptId), [excerptId]);
   const clip = useClipSpectrogram(excerpt.url_path);
   const wellRef = useRef<SpectrogramHandle>(null);
   const observeRef = useRef<HTMLDivElement>(null);
@@ -123,11 +150,15 @@ export function FeaturedPlayer() {
               selectedKeys={selected}
               onSelectionChange={setSelected}
             />
-            <p className="text-small text-on-band-muted">{excerptCaption(excerpt)}</p>
-            <p className="text-small text-on-band-muted">{attributionLine()}</p>
           </div>
         </div>
       </BandSection>
+      {/* The facts block on the ground: the clip's source on the left; the right column is kept for the chooser (07-23). */}
+      <div data-testid="featured-facts" className="grid gap-6 px-(--gutter) py-6 lg:grid-cols-2">
+        <div className="flex flex-col gap-4">
+          <SourceLine excerpt={excerpt} tone="ground" withChip />
+        </div>
+      </div>
     </section>
   );
 }

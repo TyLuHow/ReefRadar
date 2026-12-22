@@ -20,6 +20,11 @@ export type { ProvenanceChipKind, ProvenanceChipProps } from './ProvenanceChip';
 export { WhyPanel, WhyPanelBody, WhyPanelContent, WhyPanelSurface, whyPanelDataFromSite } from './WhyPanel';
 export type { WhyPanelBodyProps, WhyPanelData, WhyPanelKind, WhyPanelProps, WhyPanelState, WhyPanelSurfaceProps } from './WhyPanel';
 export { doiUrl, safeHttpsUrl } from './safe-url';
+// 07-08: the source line (LISTEN-02), one component and its pure facts for every audio surface.
+export { NOT_RECORDED, formatRecorderTime, sourceLineFacts, sourceLineFactsFrom, sourceLineText, sourceLineTextFrom, whyPanelDataFromExcerpt } from './source-line';
+export type { SourceLineFacts } from './source-line';
+export { SourceLine } from './SourceLine';
+export type { SourceLineProps, SourceLineTone } from './SourceLine';
 export * from './dsp';
 export { SCROLL_PLAYHEAD_FRACTION, backingStoreSize, frequencyTicks, playheadX, scrollSourceRect, timeTickStep, timeTicks } from './playhead';
 export type { PlayMode, SourceRect } from './playhead';
