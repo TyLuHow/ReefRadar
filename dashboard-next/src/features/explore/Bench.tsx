@@ -18,6 +18,7 @@ import {
   type SpectrogramHandle,
   type TransportClip,
 } from '@/features/instrument';
+import { NO_WEB_AUDIO_NOTE, NativeAudioFallback } from '@/features/instrument/NativeAudioFallback';
 import { Button, EmptyState, STATUS_LABELS, StatusMark } from '@/features/ui';
 import { type AudioExcerpt, excerptCaption, excerptCitationId } from '@/lib/audio-manifest';
 import { CompareChips } from './CompareChips';
@@ -107,6 +108,7 @@ export const BenchBody = memo(function BenchBody({ site, playback }: BenchBodyPr
   const excerptId = excerpt?.excerpt_id;
   const clip = useClipSpectrogram(excerpt?.url_path ?? null);
   const wellRef = useRef<SpectrogramHandle>(null);
+  const wells = useMemo(() => [wellRef], []);
   const observeRef = useRef<HTMLDivElement>(null);
 
   // The clip identity changes with the selection, which disposes the transport's engine (playback stops, the playhead resets).
@@ -115,7 +117,7 @@ export const BenchBody = memo(function BenchBody({ site, playback }: BenchBodyPr
     () => (excerptId !== undefined && buffer && samples && sampleRate ? [{ id: excerptId, buffer, durationS: samples.length / sampleRate }] : []),
     [excerptId, buffer, samples, sampleRate],
   );
-  const transport = useTransport({ clips: transportClips, wells: [wellRef], observe: observeRef });
+  const transport = useTransport({ clips: transportClips, wells, observe: observeRef });
 
   // The compare dialog has its own transport: pause this one while it is open, so two recordings never sound at once.
   // The playhead stays where it was, and nothing resumes by itself.
@@ -157,6 +159,7 @@ export const BenchBody = memo(function BenchBody({ site, playback }: BenchBodyPr
   const failed = clip.status === 'error';
   const waiting = clip.status !== 'ready';
   const status = failed ? 'error' : waiting ? 'loading' : transport.status;
+  const noWebAudio = transport.status === 'unsupported';
 
   return (
     <div ref={observeRef} data-testid="bench-body" className="@container">
@@ -164,16 +167,21 @@ export const BenchBody = memo(function BenchBody({ site, playback }: BenchBodyPr
           (the 1280 px layout gives it about 630 px), the Transport sits above the well instead. */}
       <div className="flex flex-col gap-3 p-4 @min-[700px]:flex-row @min-[700px]:gap-4">
         <div className="shrink-0 @min-[700px]:w-44">
-          <Transport
-            size="compact"
-            status={status}
-            position={transport.positionS}
-            duration={transport.durationS || excerpt.duration_s}
-            onPlayPause={transport.playPause}
-            onStep={transport.step}
-            onSeek={transport.seek}
-            onRetry={() => window.location.reload()}
-          />
+          {noWebAudio ? (
+            // No Web Audio (07-22): the clip plays through a plain audio element and the playhead follows it.
+            <NativeAudioFallback urlPath={excerpt.url_path} label={`Play ${excerpt.site_id}`} wells={wells} />
+          ) : (
+            <Transport
+              size="compact"
+              status={status}
+              position={transport.positionS}
+              duration={transport.durationS || excerpt.duration_s}
+              onPlayPause={transport.playPause}
+              onStep={transport.step}
+              onSeek={transport.seek}
+              onRetry={() => window.location.reload()}
+            />
+          )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <Spectrogram
@@ -183,8 +191,13 @@ export const BenchBody = memo(function BenchBody({ site, playback }: BenchBodyPr
             description={describeExcerpt(excerpt)}
             caption={caption}
             state={failed ? 'error' : waiting ? 'loading' : undefined}
-            onScrub={transport.seek}
+            onScrub={noWebAudio ? undefined : transport.seek}
           />
+          {noWebAudio ? (
+            <p data-testid="bench-no-web-audio" className="text-small text-muted">
+              {NO_WEB_AUDIO_NOTE}
+            </p>
+          ) : null}
           <p className="text-small text-muted">{excerptCaption(excerpt)}</p>
           <p data-testid="bench-attribution" className="text-small text-muted">
             {benchAttribution(excerptCitationId())}

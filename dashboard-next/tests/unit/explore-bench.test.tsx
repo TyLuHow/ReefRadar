@@ -23,6 +23,7 @@ import {
 import { excerptIdentity as fixturesExcerptIdentity, excerptStatus as fixturesExcerptStatus } from '@/features/fixtures/parts/excerptIdentity';
 import citations from '@/data/citations.json';
 import { Bench } from '@/features/explore/Bench';
+import { NO_WEB_AUDIO_NOTE } from '@/features/instrument/NativeAudioFallback';
 import { clusterSlug } from '@/features/explore/ids';
 import { excerptForSite, recordedSiteIds } from '@/features/explore/recordings';
 import { useExploreStore } from '@/features/explore/store';
@@ -305,12 +306,18 @@ describe('Bench', () => {
       expect(screen.getByText('Check your connection, then try again.')).toBeInTheDocument();
     });
 
-    it('shows the unsupported wording and keeps the spectrogram', () => {
+    it('with no Web Audio it keeps the spectrogram, offers a native audio player and says what is off (07-22)', () => {
       stub.forced = 'unsupported';
       const { container } = renderBench(`?site=${A.site_id}`);
-      expect(screen.getByText('This browser cannot play audio.')).toBeInTheDocument();
-      expect(screen.getByText('The spectrogram and readings still work.')).toBeInTheDocument();
       expect(container.querySelector('[data-spectrogram]')).not.toBeNull();
+      const audio = container.querySelector('audio[controls]');
+      expect(audio).not.toBeNull();
+      expect(audio?.getAttribute('preload')).toBe('none');
+      expect(audio?.getAttribute('src')).toBe(excerptForSite(A.site_id)?.url_path);
+      expect(audio?.getAttribute('aria-label')).toBe(`Play ${A.site_id}`);
+      expect(screen.getByTestId('bench-no-web-audio').textContent).toBe(NO_WEB_AUDIO_NOTE);
+      // The Phase 4 Transport is replaced, not shown beside the native player.
+      expect(container.querySelector('[data-transport]')).toBeNull();
     });
   });
 
