@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useReducedMotion } from '@/features/ui';
 import { createAudioEngine, equalPowerGains, isAudioSupported, type AudioEngine } from './audio-engine';
 import type { BandEdges } from './band-table';
 import { dbToLinear } from './compare-math';
+import { nowPlaying } from './now-playing';
 import { createPlayheadClock } from './playhead-clock';
 import type { SpectrogramHandle } from './Spectrogram';
 
@@ -24,7 +25,14 @@ import type { SpectrogramHandle } from './Spectrogram';
  * while queued cancels the queue. The engine is keyed on the clip ids and durations, not on buffer
  * identity, so the context the press created survives the bytes arriving.
  *
- * Under reduced motion the clock steps once per second (no frame loop). The clock runs only while
+ * One player at a time (07-04, UI-SPEC A-06): a press claims the page-wide now-playing owner, and the player
+ * that held it is paused (its playhead stays where it was). The claim is released on pause, end and unmount.
+ *
+ * Blocked sound (07-04, LISTEN-09): one second after a press, if the browser still has the AudioContext
+ * suspended, the transport returns to idle with `blocked: true` ("Sound did not start. Press play again.");
+ * the next press clears it. Nothing ever starts without a press.
+ *
+ * Under reduced motion the clock steps four times a second, every 250 ms (no frame loop, no interpolation). The clock runs only while
  * playing, while the document is visible and, when `observe` is given, while that element is on
  * screen. Going off-screen pauses the clock, not the audio.
  */
@@ -76,7 +84,7 @@ export interface TransportController {
   positionS: number;
   durationS: number;
   error: Error | null;
-  /** RED skeleton: true after a press whose sound the browser blocked (07-04). */
+  /** True after a press whose sound the browser blocked (the context was still suspended a second later); the next press clears it. */
   blocked: boolean;
   /** The band the engine is applying, read back from the engine after each change; null is the unfiltered recording. */
   band: BandEdges | null;
@@ -93,15 +101,19 @@ export interface TransportController {
 
 export const STEP_SECONDS = 5;
 
+/** How long after a press a still-suspended AudioContext counts as blocked sound. */
+export const BLOCKED_AFTER_MS = 1000;
+
 interface View {
   engine: AudioEngine;
   status: Exclude<TransportStatus, 'unsupported'>;
   positionS: number;
   error: Error | null;
+  blocked: boolean;
 }
 
 function fresh(engine: AudioEngine): View {
-  return { engine, status: 'idle', positionS: 0, error: null };
+  return { engine, status: 'idle', positionS: 0, error: null, blocked: false };
 }
 
 /** What an engine is keyed on: the ordered ids and durations to 1 ms, never the buffers. */
@@ -167,6 +179,9 @@ export function useTransport({ clips, wells, observe, levelGainsDb, band = null,
   const lastReadout = useRef(-1);
   /** True between a press that arrived before the bytes and the moment the queued play starts. */
   const queuedRef = useRef(false);
+  /** The one-second check after a press that finds a suspended (blocked) AudioContext. */
+  const blockTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const token = useId();
   /** The buffers already handed to the current engine, by id. */
   const loadedRef = useRef(new Map<string, ArrayBuffer>());
 
@@ -195,15 +210,32 @@ export function useTransport({ clips, wells, observe, levelGainsDb, band = null,
     lastReadout.current = -1;
     for (const well of wellsRef.current) well.current?.setPlayhead(0);
     const unsubscribe = engine.onEnded(() => {
+      nowPlaying.release(token);
+      clearTimeout(blockTimerRef.current);
       patch({ status: 'ended' });
       apply(engine.position(), true);
     });
     return () => {
       queuedRef.current = false;
+      clearTimeout(blockTimerRef.current);
+      nowPlaying.release(token);
       unsubscribe();
       engine.dispose();
     };
-  }, [engine, supported, patch, apply]);
+  }, [engine, supported, token, patch, apply]);
+
+  /**
+   * Holds this player paused where it is: cancels a queued play and the blocked-sound check, pauses the
+   * engine, goes idle and writes the held position to the wells. Used for a press on pause, and when another
+   * player claims the output.
+   */
+  const holdPaused = useCallback(() => {
+    queuedRef.current = false;
+    clearTimeout(blockTimerRef.current);
+    engine.pause();
+    patch({ status: 'idle' });
+    apply(engine.position(), true);
+  }, [engine, patch, apply]);
 
   const allLoaded = stableClips.every((clip) => clip.buffer !== null);
   const ids = useMemo(() => stableClips.map((clip) => clip.id), [stableClips]);
@@ -216,10 +248,11 @@ export function useTransport({ clips, wells, observe, levelGainsDb, band = null,
         if (started) patch({ status: 'playing' });
       },
       (error: unknown) => {
+        nowPlaying.release(token);
         patch({ status: 'error', error: error instanceof Error ? error : new Error('The recording could not be played.') });
       },
     );
-  }, [engine, ids, patch]);
+  }, [engine, ids, token, patch]);
 
   // Load each buffer into the engine as it arrives; a play queued by an early press runs once the last one is in.
   useEffect(() => {
@@ -278,26 +311,36 @@ export function useTransport({ clips, wells, observe, levelGainsDb, band = null,
     if (!supported) return;
     if (current.status === 'playing' || current.status === 'loading') {
       // A press while loading cancels the queued play; engine.pause cancels a decode in flight.
-      queuedRef.current = false;
-      engine.pause();
-      patch({ status: 'idle' });
-      apply(engine.position(), true);
+      holdPaused();
+      nowPlaying.release(token);
       return;
     }
     if (!pressable) return;
-    patch({ status: 'loading', error: null });
+    // This player is about to sound: any other player on the page is paused first.
+    nowPlaying.claim(token, holdPaused);
+    patch({ status: 'loading', error: null, blocked: false });
+    clearTimeout(blockTimerRef.current);
     if (!allLoaded) {
       // The bytes are not here yet: satisfy the autoplay rule now, inside the press, and play when they arrive.
       try {
         engine.prime();
         queuedRef.current = true;
       } catch (error) {
+        nowPlaying.release(token);
         patch({ status: 'error', error: error instanceof Error ? error : new Error('The recording could not be played.') });
+        return;
       }
-      return;
+    } else {
+      startEngine();
     }
-    startEngine();
-  }, [supported, current.status, pressable, allLoaded, engine, patch, apply, startEngine]);
+    // A browser that keeps the context suspended after a press has blocked the sound: say so, never retry alone.
+    blockTimerRef.current = setTimeout(() => {
+      if (engine.contextState() !== 'suspended') return;
+      holdPaused();
+      nowPlaying.release(token);
+      patch({ blocked: true });
+    }, BLOCKED_AFTER_MS);
+  }, [supported, current.status, pressable, allLoaded, engine, token, patch, holdPaused, startEngine]);
 
   const seek = useCallback(
     (seconds: number) => {
@@ -329,7 +372,7 @@ export function useTransport({ clips, wells, observe, levelGainsDb, band = null,
     positionS: current.positionS,
     durationS,
     error: current.error,
-    blocked: false,
+    blocked: current.blocked,
     band: appliedBand,
     playPause,
     step,

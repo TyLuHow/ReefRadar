@@ -46,3 +46,29 @@ test('listen: Play is enabled before the recording arrives; pressing it shows Lo
   expect(await audioContextCount(page)).toBe(1);
   expect(await audioContextState(page, 0)).toBe('running');
 });
+
+test('listen: a browser that keeps the AudioContext suspended gets a notice a second later, and nothing starts', async ({ page }) => {
+  await mockApi(page);
+  await installAudioContextRecorder(page);
+  await page.addInitScript(() => {
+    // What a browser that blocks sound does: the context never leaves "suspended" and resume() never settles.
+    Object.defineProperty(BaseAudioContext.prototype, 'state', { configurable: true, get: () => 'suspended' });
+    AudioContext.prototype.resume = () => new Promise<void>(() => undefined);
+  });
+  await page.goto('/listen/', { waitUntil: 'load' });
+  const featured = page.getByTestId('featured-player');
+  const transport = featured.locator('[data-transport-status]');
+  await expect(featured.locator('[data-spectrogram][data-ready="true"]')).toBeVisible();
+  await expect(transport).toHaveAttribute('data-transport-status', 'idle');
+
+  await transport.getByRole('button', { name: 'Play', exact: true }).click();
+  const notice = featured.getByRole('status').filter({ hasText: 'Sound did not start.' });
+  await expect(notice).toBeVisible({ timeout: 5000 });
+  await expect(notice).toContainText('Press play again.');
+  await expect(transport).toHaveAttribute('data-transport-status', 'idle');
+
+  // The next press clears the notice (the browser blocks it again a second later, which is the same notice).
+  await transport.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(transport).toHaveAttribute('data-transport-status', 'loading');
+  await expect(notice).toHaveCount(0);
+});

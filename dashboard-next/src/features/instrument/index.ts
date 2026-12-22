@@ -45,7 +45,8 @@ export { BAND_TABLE, bandEdgesForSelection } from './band-table';
 export type { BandEdges, BandId, BandTableEntry } from './band-table';
 export { createPlayheadClock } from './playhead-clock';
 export type { PlayheadClock, PlayheadClockOptions } from './playhead-clock';
-export { STEP_SECONDS, useTransport } from './useTransport';
+export { BLOCKED_AFTER_MS, STEP_SECONDS, useTransport } from './useTransport';
+export { nowPlaying, useNowPlaying } from './now-playing';
 export type { TransportClip, TransportController, TransportStatus, UseTransportOptions } from './useTransport';
 export { Transport, formatClock, formatScrubText, transportKeyAction } from './Transport';
 export type {

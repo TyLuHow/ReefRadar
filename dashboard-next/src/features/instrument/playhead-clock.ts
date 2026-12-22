@@ -5,14 +5,14 @@
  *  - Motion allowed: a requestAnimationFrame loop that runs only while started AND the document is
  *    visible. It stops on `visibilitychange` to hidden and resumes (with an immediate tick) on
  *    visible. Nothing runs while paused: there is no idle loop (UI-SPEC "Motion").
- *  - Reduced motion: a 1 Hz setInterval. The playhead steps once per second; there is no frame
- *    loop and no scroll mode. The owner calls `tickNow` on seek and pause so those land at once.
+ *  - Reduced motion: a 4 Hz setInterval. The playhead steps every 250 ms with no interpolation; there
+ *    is no frame loop and no scroll mode (the time readout is the owner's, and changes at most once a second). The owner calls `tickNow` on seek and pause so those land at once.
  *
  * T-04-14-01: both modes are bounded by start/stop and by document visibility.
  */
 
 export interface PlayheadClockOptions {
-  /** True under reduced motion: step once per second instead of per frame. */
+  /** True under reduced motion: step four times a second instead of per frame. */
   reduced: boolean;
   /** Current position in seconds (the audio engine's clock). */
   getPosition: () => number;
@@ -26,7 +26,8 @@ export interface PlayheadClock {
   tickNow: () => void;
 }
 
-const REDUCED_INTERVAL_MS = 1000;
+/** UI-SPEC Motion: steps 4 times a second under reduced motion. */
+const REDUCED_INTERVAL_MS = 250;
 
 function documentHidden(): boolean {
   return typeof document !== 'undefined' && document.visibilityState === 'hidden';

@@ -16,6 +16,7 @@ import {
   type SpectrogramHandle,
   type TransportClip,
 } from '@/features/instrument';
+import { ErrorState } from '@/features/ui';
 import { type AudioExcerpt, attributionLine, excerptCaption, excerptCitationId, getExcerpt } from '@/lib/audio-manifest';
 import { getCitation } from '@/lib/citations';
 
@@ -98,6 +99,12 @@ export function FeaturedPlayer() {
               onSeek={transport.seek}
               onRetry={() => window.location.reload()}
             />
+            {transport.blocked ? (
+              // The browser kept the sound from starting: said in words, in a status region; never retried by itself.
+              <div className="mt-3 bg-ground p-3 text-ink">
+                <ErrorState announce="status" headingLevel={2} title="Sound did not start." body="Press play again." />
+              </div>
+            ) : null}
           </div>
           <Spectrogram
             ref={wellRef}
