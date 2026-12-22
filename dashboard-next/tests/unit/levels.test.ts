@@ -8,7 +8,8 @@ import { CLIP_IDS, readClipBuffer, readManifestExcerpts } from './support/clips'
  * amplitude square and the silent buffer are maths vectors only, never rendered or played.
  */
 
-const manifest = new Map(readManifestExcerpts().map((e) => [e.excerpt_id, e.rms_dbfs]));
+// Reference excerpts only: the same-minute ladder clips (surface: 'ladder') live in public/audio/ladder.
+const manifest = new Map(readManifestExcerpts().filter((e) => !e.surface).map((e) => [e.excerpt_id, e.rms_dbfs]));
 const load = (id: string) => parseWavPcm16(readClipBuffer(id));
 
 describe('rmsDbfs', () => {

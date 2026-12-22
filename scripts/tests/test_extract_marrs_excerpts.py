@@ -132,7 +132,9 @@ def test_merge_keeps_two_excerpts_of_the_same_site():
 
 
 def test_committed_reference_entries_survive_a_ladder_merge_byte_for_byte():
-    committed = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["excerpts"]
+    # Reference entries only: the committed manifest also carries the real ladder entries (07-06),
+    # which a re-extraction at the same minute would legitimately replace.
+    committed = [e for e in json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["excerpts"] if "surface" not in e]
     before = {e["excerpt_id"]: json.dumps(e, sort_keys=True) for e in committed}
     ladder = [{"excerpt_id": f"{s}_{MINUTE}", "site_id": s, "surface": "ladder"} for s in NEW_RUNG_SITES]
     merged = ex.merge_by_excerpt_id(copy.deepcopy(committed), ladder)
@@ -303,9 +305,11 @@ def test_ladder_extraction_end_to_end_keeps_every_committed_entry(monkeypatch, l
     downloads = []
     _fake_zip_world(monkeypatch, {s: [MINUTE, "20220909_120000"] for s in NEW_RUNG_SITES}, downloads)
     manifest = tmp_path / "audio-manifest.json"
-    original_text = MANIFEST_PATH.read_text(encoding="utf-8")
-    manifest.write_text(original_text, encoding="utf-8")
-    committed = json.loads(original_text)
+    # Start from the nine reference entries: the committed manifest also carries the real ladder
+    # entries (07-06), which this faked run at the same minute would replace.
+    committed = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    committed["excerpts"] = [e for e in committed["excerpts"] if "surface" not in e]
+    manifest.write_text(json.dumps(committed, indent=2) + "\n", encoding="utf-8")
 
     monkeypatch.setattr(
         sys,

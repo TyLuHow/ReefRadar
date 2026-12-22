@@ -163,6 +163,10 @@ def _ladder_entry(manifest):
 
 
 def test_ladder_excerpt_is_labelled_but_never_a_gallery_sample_or_compare_location(generated_manifest):
+    # The committed manifest now carries the real ladder entries (07-06), so start from its nine
+    # reference excerpts and add one synthetic ladder entry to them.
+    generated_manifest = copy.deepcopy(generated_manifest)
+    generated_manifest["excerpts"] = [e for e in generated_manifest["excerpts"] if "surface" not in e]
     manifest = copy.deepcopy(generated_manifest)
     reference_ids = [e["excerpt_id"] for e in manifest["excerpts"]]
     reference_label = next(e for e in manifest["excerpts"] if e["excerpt_id"] == "ind_D1_20220830_120000")["label"]

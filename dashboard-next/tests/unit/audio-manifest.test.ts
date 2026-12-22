@@ -111,7 +111,14 @@ describe('ladder-flagged excerpts (07-02)', () => {
     });
   });
 
-  it('ladderCandidateExcerpts() with the real manifest is the four South Sulawesi reference excerpts', () => {
-    expect(ladderCandidateExcerpts().map((e) => e.site_id).sort()).toEqual(['ind_D1', 'ind_H1', 'ind_N1', 'ind_R1']);
+  it('ladderCandidateExcerpts() with the real manifest holds the four rung sites at one shared recorded minute (07-06)', () => {
+    const candidates = ladderCandidateExcerpts();
+    expect(new Set(candidates.map((e) => e.site_id))).toEqual(new Set(['ind_D1', 'ind_H1', 'ind_N1', 'ind_R1']));
+    // One excerpt per rung site at 2022-09-07 12:00:00 (ind_N1 is the committed reference clip, the
+    // other three are the surface-flagged ladder clips); the 30 August reference clips stay candidates.
+    const shared = candidates.filter((e) => e.recorded_at_recorder_clock === '2022-09-07T12:00:00');
+    expect(shared.map((e) => e.site_id).sort()).toEqual(['ind_D1', 'ind_H1', 'ind_N1', 'ind_R1']);
+    expect(shared.filter((e) => e.surface === 'ladder').map((e) => e.site_id).sort()).toEqual(['ind_D1', 'ind_H1', 'ind_R1']);
+    expect(shared.find((e) => e.site_id === 'ind_N1')?.surface).toBeUndefined();
   });
 });

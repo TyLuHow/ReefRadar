@@ -34,7 +34,7 @@ export function readLadderClipBuffer(id: string): ArrayBuffer {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 }
 
-export type ManifestExcerpt = { excerpt_id: string; rms_dbfs: number };
+export type ManifestExcerpt = { excerpt_id: string; rms_dbfs: number; surface?: 'ladder' };
 
 export function readManifestExcerpts(): ManifestExcerpt[] {
   const manifestPath = path.join(DASHBOARD_NEXT_ROOT, 'src', 'data', 'audio-manifest.json');
