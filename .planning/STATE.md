@@ -4,16 +4,16 @@ milestone: v2
 current_phase: 7
 current_phase_name: Listening Bench
 status: executing
-stopped_at: Completed 07-05-PLAN.md
-last_updated: "2026-12-22T02:38:52.142Z"
+stopped_at: Completed 07-07-PLAN.md
+last_updated: "2026-12-22T02:44:56.535Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 7 execution started
-state_head: 1e98cd6727c5fcf7ee14f988d592db93b86c3b1e
+state_head: e0a289db86c62da503321838829c7c58ea2cd598
 progress:
   total_phases: 17
   completed_phases: 4
   total_plans: 135
-  completed_plans: 112
+  completed_plans: 113
 milestone_name: Reef Soundscape Research Instrument
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 ## Current Position
 
 Phase: 7 (Listening Bench) — EXECUTING
-Plan: 6 of 28
+Plan: 7 of 28
 Status: Ready to execute
 Last activity: 2026-12-18 — Phase 7 execution started
 
@@ -130,6 +130,7 @@ Progress: [████████████████████] 20/20 p
 | Phase 07 P03 | 20 min | 2 tasks | 7 files |
 | Phase 07 P04 | 15 min | 2 tasks | 12 files |
 | Phase 07 P05 | 6 min | 3 tasks | 9 files |
+| Phase 07 P07 | 17 min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -244,6 +245,7 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-04: every useTransport claims one page-wide now-playing owner; blocked sound is detected one second after a press by a still-suspended context and reported, never retried
 - [Phase 07]: 07-05: offline filter gate is the guard-band version (guards >= 24 dB down, in-band >= -3 dB), measured at 8192 points; probe applies the band with graph.snap and loads clips through loadClip
 - [Phase 07]: 07-05: Lamont et al. cited as 2021 (Crossref issued date); lamont2021 and williams2022 authors written as initials plus surname
+- [Phase 07]: 07-07: listen scope selectors are [data-surface='instrument'][data-listen] and the h1 remap covers display-xl and display-l; large Transport readout keeps 40 from sm
 
 ### Pending Todos
 
@@ -288,6 +290,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-22T02:38:51.899Z
-Stopped at: Completed 07-05-PLAN.md
+Last session: 2026-12-22T02:44:56.313Z
+Stopped at: Completed 07-07-PLAN.md
 Resume file: None
