@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useReferenceSites } from '@/features/contract';
 import { AttributionFooter, InstrumentHeader } from '@/features/instrument';
-import { FeaturedPlayer } from './FeaturedPlayer';
+import { ListenFeatured } from './FeaturedPlayer';
 
 /**
  * The Listening Bench page (07-01, UI-SPEC "Route: /listen"): the instrument header, the featured real
@@ -38,7 +38,7 @@ export function ListenPage() {
         <InstrumentHeader current="Listen" contractVersion={sites.version} siteCount={sites.data?.length} />
       </div>
       <main className="flex-1">
-        <FeaturedPlayer />
+        <ListenFeatured />
       </main>
       <AttributionFooter className="px-(--gutter) py-6" />
     </div>

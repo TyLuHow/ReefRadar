@@ -15,18 +15,18 @@ import {
   useClipSpectrogram,
   useTransport,
   type SpectrogramCaption,
+  type BandId,
   type SpectrogramHandle,
   type TransportClip,
 } from '@/features/instrument';
 import { EmptyState, ErrorState } from '@/features/ui';
 import { type AudioExcerpt, excerptCitationId, getExcerpt } from '@/lib/audio-manifest';
 import { getCitation } from '@/lib/citations';
+import { LISTEN_EYEBROW, LISTEN_HEADLINE, NO_RECORDING } from './copy';
+import { FEATURED_EXCERPT_ID, useListenUrl } from './url-state';
 
-/**
- * The featured default (UI-SPEC "Default clip"): the least-disturbed reference site's committed excerpt.
- * A fixed constant, not rotated, so the timing test is deterministic.
- */
-export const FEATURED_EXCERPT_ID = 'ind_H1_20220830_120000';
+// The featured default lives with the URL state (its default `clip`); re-exported so existing imports keep working.
+export { FEATURED_EXCERPT_ID };
 
 const ALL_BAND_IDS = BAND_TABLE.map((band) => band.id);
 
@@ -44,25 +44,54 @@ function describeExcerpt(excerpt: AudioExcerpt): string {
  * unfiltered recording when both are on). The section root reports what the engine says it is applying in
  * `data-playing-band`: "all" or "{lowHz}-{highHz}".
  */
-export function FeaturedPlayer({ excerptId = FEATURED_EXCERPT_ID }: { excerptId?: string | null } = {}) {
-  // With no clip selected the section says so and renders no player and no source line (07-08).
-  if (excerptId === null) return <FeaturedEmpty />;
-  return <FeaturedClip excerptId={excerptId} />;
+export interface FeaturedPlayerProps {
+  /** The clip to show; null shows the empty state. Default: the featured constant. */
+  excerptId?: string | null;
+  /** The band selection: one band, or null for both. Controlled together with `onBandsChange`; without it the player keeps its own. */
+  bands?: BandId | null;
+  onBandsChange?: (band: BandId | null) => void;
+  /** A polite notice under the heading (an id dropped from the address), rendered as text. */
+  notice?: string | null;
 }
 
-function FeaturedEmpty() {
+export function FeaturedPlayer({ excerptId = FEATURED_EXCERPT_ID, bands, onBandsChange, notice = null }: FeaturedPlayerProps = {}) {
+  const [localBands, setLocalBands] = useState<BandId | null>(null);
+  const band = onBandsChange === undefined ? localBands : (bands ?? null);
+  const change = onBandsChange ?? setLocalBands;
+  // With no clip selected the section says so and renders no player and no source line (07-08).
+  if (excerptId === null) return <FeaturedEmpty notice={notice} />;
+  return <FeaturedClip excerptId={excerptId} band={band} onBandChange={change} notice={notice} />;
+}
+
+/**
+ * The featured player wired to the address (07-23): the clip and the band selection come from `clip` and
+ * `bands`, the dropped-id notice from the one-time cleanup. The page renders this one.
+ */
+export function ListenFeatured() {
+  const url = useListenUrl();
+  return <FeaturedPlayer excerptId={url.clip} bands={url.bands} onBandsChange={url.setBands} notice={url.notice} />;
+}
+
+/** The notice for an id the address named that has no recording: a polite status, plain text. */
+function Notice({ text }: { text: string | null }) {
+  if (text === null) return null;
+  return (
+    <div className="mt-6 px-(--gutter)">
+      <p role="status" data-testid="listen-notice" className="bg-ground p-3 text-ink">
+        {text}
+      </p>
+    </div>
+  );
+}
+
+function FeaturedEmpty({ notice }: { notice: string | null }) {
   return (
     <section aria-label="Featured recording" id="featured" data-testid="featured-player" data-playing-band="all">
-      <BandSection
-        as="div"
-        eyebrow="A real recording · nothing synthetic"
-        headline="Listen to real reef recordings."
-        headingLevel={1}
-        className="pt-8 pb-8"
-      >
+      <BandSection as="div" eyebrow={LISTEN_EYEBROW} headline={LISTEN_HEADLINE} headingLevel={1} className="pt-8 pb-8">
+        <Notice text={notice} />
         <div className="mt-6 px-(--gutter)">
           <div className="bg-ground p-3 text-ink">
-            <EmptyState title="No recording selected." body="Choose a recording to listen." />
+            <EmptyState title={NO_RECORDING.title} body={NO_RECORDING.body} />
           </div>
         </div>
       </BandSection>
@@ -70,12 +99,23 @@ function FeaturedEmpty() {
   );
 }
 
-function FeaturedClip({ excerptId }: { excerptId: string }) {
+function FeaturedClip({
+  excerptId,
+  band,
+  onBandChange,
+  notice,
+}: {
+  excerptId: string;
+  band: BandId | null;
+  onBandChange: (band: BandId | null) => void;
+  notice: string | null;
+}) {
   const excerpt = useMemo(() => getExcerpt(excerptId), [excerptId]);
   const clip = useClipSpectrogram(excerpt.url_path);
   const wellRef = useRef<SpectrogramHandle>(null);
   const observeRef = useRef<HTMLDivElement>(null);
-  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set(ALL_BAND_IDS));
+  // Absent in the address means both bands (the whole recording).
+  const selected = useMemo<ReadonlySet<string>>(() => new Set(band === null ? ALL_BAND_IDS : [band]), [band]);
 
   // The clip is always handed over, with the manifest's length and a null buffer until the bytes arrive, so
   // Play is enabled at once: a press before the bytes primes the audio engine, shows Loading and plays the
@@ -109,11 +149,12 @@ function FeaturedClip({ excerptId }: { excerptId: string }) {
     <section aria-label="Featured recording" id="featured" data-testid="featured-player" data-playing-band={playingBand}>
       <BandSection
         as="div"
-        eyebrow="A real recording · nothing synthetic"
-        headline="Listen to real reef recordings."
+        eyebrow={LISTEN_EYEBROW}
+        headline={LISTEN_HEADLINE}
         headingLevel={1}
         className="pt-8 pb-8"
       >
+        <Notice text={notice} />
         <div ref={observeRef} className="mt-6 flex flex-col gap-6">
           <div className="px-(--gutter)">
             <Transport
@@ -149,7 +190,11 @@ function FeaturedClip({ excerptId }: { excerptId: string }) {
               bands={[...BAND_TABLE]}
               nyquistHz={excerpt.sample_rate_hz / 2}
               selectedKeys={selected}
-              onSelectionChange={setSelected}
+              onSelectionChange={(keys) => {
+                // One band alone is kept in the address; both bands (or, never, none) is the whole recording.
+                const only = BAND_TABLE.filter((entry) => keys.has(entry.id));
+                onBandChange(only.length === 1 ? only[0]!.id : null);
+              }}
             />
           </div>
         </div>
