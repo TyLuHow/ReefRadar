@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
+import { useReferenceSites } from '@/features/contract';
 import {
   BAND_TABLE,
   BandSection,
@@ -22,7 +23,8 @@ import {
 import { EmptyState, ErrorState } from '@/features/ui';
 import { type AudioExcerpt, excerptCitationId, getExcerpt } from '@/lib/audio-manifest';
 import { getCitation } from '@/lib/citations';
-import { LISTEN_EYEBROW, LISTEN_HEADLINE, NO_RECORDING } from './copy';
+import { LISTEN_EYEBROW, LISTEN_HEADLINE, NO_RECORDING, playbackStopped } from './copy';
+import { RecordingChooser } from './RecordingChooser';
 import { FEATURED_EXCERPT_ID, useListenUrl } from './url-state';
 
 // The featured default lives with the URL state (its default `clip`); re-exported so existing imports keep working.
@@ -52,15 +54,37 @@ export interface FeaturedPlayerProps {
   onBandsChange?: (band: BandId | null) => void;
   /** A polite notice under the heading (an id dropped from the address), rendered as text. */
   notice?: string | null;
+  /** Called with the excerpt id a person picks in the list; giving it adds the Choose a recording list to the facts block. */
+  onChooseClip?: (excerptId: string) => void;
+  /** The contract's place label for a site, for the list's options. */
+  placeOf?: (siteId: string) => string | undefined;
 }
 
-export function FeaturedPlayer({ excerptId = FEATURED_EXCERPT_ID, bands, onBandsChange, notice = null }: FeaturedPlayerProps = {}) {
+export function FeaturedPlayer({ excerptId = FEATURED_EXCERPT_ID, bands, onBandsChange, notice = null, onChooseClip, placeOf }: FeaturedPlayerProps = {}) {
   const [localBands, setLocalBands] = useState<BandId | null>(null);
   const band = onBandsChange === undefined ? localBands : (bands ?? null);
   const change = onBandsChange ?? setLocalBands;
+  // The polite announcement made when choosing a clip stops one that was playing (empty otherwise).
+  const [stopped, setStopped] = useState('');
+
   // With no clip selected the section says so and renders no player and no source line (07-08).
   if (excerptId === null) return <FeaturedEmpty notice={notice} />;
-  return <FeaturedClip excerptId={excerptId} band={band} onBandChange={change} notice={notice} />;
+  return (
+    <>
+      <FeaturedClip
+        excerptId={excerptId}
+        band={band}
+        onBandChange={change}
+        notice={notice}
+        onChooseClip={onChooseClip}
+        placeOf={placeOf}
+        onStopped={setStopped}
+      />
+      <p role="status" data-live-region="clip-changed" className="sr-only">
+        {stopped}
+      </p>
+    </>
+  );
 }
 
 /**
@@ -69,7 +93,20 @@ export function FeaturedPlayer({ excerptId = FEATURED_EXCERPT_ID, bands, onBands
  */
 export function ListenFeatured() {
   const url = useListenUrl();
-  return <FeaturedPlayer excerptId={url.clip} bands={url.bands} onBandsChange={url.setBands} notice={url.notice} />;
+  const sites = useReferenceSites();
+  // The place of each site, from the contract once it has loaded; until then the list names the country.
+  const places = useMemo(() => new Map((sites.data ?? []).map((site) => [site.site_id, site.location_label])), [sites.data]);
+  const placeOf = useMemo(() => (siteId: string) => places.get(siteId), [places]);
+  return (
+    <FeaturedPlayer
+      excerptId={url.clip}
+      bands={url.bands}
+      onBandsChange={url.setBands}
+      notice={url.notice}
+      onChooseClip={url.setClip}
+      placeOf={placeOf}
+    />
+  );
 }
 
 /** The notice for an id the address named that has no recording: a polite status, plain text. */
@@ -104,11 +141,17 @@ function FeaturedClip({
   band,
   onBandChange,
   notice,
+  onChooseClip,
+  placeOf,
+  onStopped,
 }: {
   excerptId: string;
   band: BandId | null;
   onBandChange: (band: BandId | null) => void;
   notice: string | null;
+  onChooseClip: ((excerptId: string) => void) | undefined;
+  placeOf: ((siteId: string) => string | undefined) | undefined;
+  onStopped: (text: string) => void;
 }) {
   const excerpt = useMemo(() => getExcerpt(excerptId), [excerptId]);
   const clip = useClipSpectrogram(excerpt.url_path);
@@ -199,12 +242,23 @@ function FeaturedClip({
           </div>
         </div>
       </BandSection>
-      {/* The facts block on the ground: the clip's source on the left; the right column is kept for the chooser (07-23). */}
+      {/* The facts block on the ground: the clip's source on the left; the right column holds the Choose a recording list (07-23). */}
       <div data-testid="featured-facts" className="grid gap-6 px-(--gutter) py-6 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
           <SourceLine excerpt={excerpt} tone="ground" withChip />
           <ReferenceLabelCluster excerpt={excerpt} />
         </div>
+        {onChooseClip === undefined ? null : (
+          <RecordingChooser
+            selectedId={excerptId}
+            placeOf={placeOf}
+            onChoose={(id) => {
+              // The new clip disposes the engine, so playback stops; say so only when something was playing.
+              onStopped(transport.status === 'playing' ? playbackStopped(id) : '');
+              onChooseClip(id);
+            }}
+          />
+        )}
       </div>
     </section>
   );
