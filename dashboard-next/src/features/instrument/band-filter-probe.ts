@@ -21,7 +21,7 @@
 import { BAND_TABLE, type BandId } from './band-table';
 import { buildBandGraph } from './audio-engine';
 import { frameMagnitudes } from './dsp';
-import { isClipPath } from './useClipSpectrogram';
+import { isClipPath, loadClip } from './useClipSpectrogram';
 
 /** The rate both renderings run at: a typical browser output rate, three times the clips' 16 kHz. */
 const RENDER_RATE_HZ = 48000;
@@ -98,12 +98,11 @@ async function render(buffer: AudioBuffer, bandId: BandId | 'all' | null): Promi
  */
 export async function measureBandFilter(urlPath: string, bandId: BandId | 'all'): Promise<BandFilterReport> {
   if (!isClipPath(urlPath)) throw new Error('Only /audio/ recordings can be measured.');
-  const response = await fetch(urlPath);
-  if (!response.ok) throw new Error(`Could not load ${urlPath} (${response.status}).`);
-  const bytes = await response.arrayBuffer();
+  // The same bytes the app plays: the clip loader's own fetch, and a copy, because decoding detaches its input.
+  const clip = await loadClip(urlPath);
   // Decoded once, at the render rate; both renderings read the same buffer.
   const decoder = new OfflineAudioContext(1, 1, RENDER_RATE_HZ);
-  const buffer = await decoder.decodeAudioData(bytes);
+  const buffer = await decoder.decodeAudioData(clip.buffer.slice(0));
 
   const direct = await render(buffer, null);
   const filtered = await render(buffer, bandId);
