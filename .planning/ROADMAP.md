@@ -484,7 +484,7 @@ Plans:
   4. User can play the South Sulawesi recovery ladder — degraded, restored <3 months, restored 32–53 months, healthy — at one location, with each rung's definition shown and no implied continuous trajectory.
   5. The bench is fully keyboard-operable (play/pause, step by window, band toggles, compare swap) with visible focus, degrades gracefully when Web Audio is unavailable, respects autoplay policy, and passes visual review.
 
-**Plans**: 8/28 plans executed (12 waves)
+**Plans**: 9/28 plans executed (12 waves)
 
 Plans:
 **Wave 1**
@@ -499,7 +499,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [x] 07-08-PLAN.md — Source line and reference-label cluster on the featured player
-- [ ] 07-22-PLAN.md — Native audio fallback (first on the explore Bench) and three- and four-clip gains
+- [x] 07-22-PLAN.md — Native audio fallback (first on the explore Bench) and three- and four-clip gains
 - [x] 07-06-PLAN.md — Owner go-ahead, then the same-minute ladder excerpts (checkpoint; after the 07-05 citations)
 
 **Wave 4** *(blocked on Wave 3 completion)*
@@ -727,7 +727,7 @@ Numeric order (1 → 17) is a valid order. With parallelization, Data & ML phase
 | 4. Design System & Instrument Primitives | 24/24 | In Progress|  |
 | 5. Preprocessing Parity & Grouped Evaluation | 17/17 | Complete    | 2026-10-16 |
 | 6. Instrument Shell & Atlas | 18/18 | In Progress|  |
-| 7. Listening Bench | 8/28 | In Progress | - |
+| 7. Listening Bench | 9/28 | In Progress | - |
 | 8. Guarded Upstream Ingestion | 0/TBD | Not started | - |
 | 9. Analysis Results as Search | 0/TBD | Not started | - |
 | 10. Guarded Public Upload | 0/TBD | Not started | - |
