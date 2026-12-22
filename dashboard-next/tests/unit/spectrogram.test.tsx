@@ -343,7 +343,7 @@ describe('Spectrogram: axes by variant', () => {
     const expected: Record<string, string[]> = {
       panel: ['h-[160px]', 'sm:h-[220px]'],
       hero: ['h-[240px]', 'sm:h-[360px]', 'lg:h-[440px]'],
-      compare: ['h-[160px]', 'sm:h-[200px]', 'lg:h-[230px]'],
+      compare: ['h-[160px]', 'sm:h-[200px]', 'lg:h-(--size-well-compare)'],
       thumb: ['h-[150px]'],
     };
     for (const [variant, classes] of Object.entries(expected)) {

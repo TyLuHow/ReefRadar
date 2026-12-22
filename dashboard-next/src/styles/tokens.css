@@ -255,6 +255,12 @@ html:has([data-surface='instrument']) {
   --size-bench-short: 264px;
   --size-bench-collapsed: 48px;
   --size-atlas-header: 60px;
+
+  /* Phase 7 (07-07): the ladder list column and the compare well's desktop height. The 230 is the value
+     Phases 4 and 6 shipped (off the 4 px grid, kept so their screens and baselines do not move); the
+     listen scope below sets 232. */
+  --size-ladder-list: 360px;
+  --size-well-compare: 230px;
 }
 
 @media (min-width: 640px) {
@@ -543,6 +549,16 @@ html:has([data-surface='instrument']) body {
 [data-surface='instrument'][data-listen] [data-slot-letter] {
   font-size: 2.5rem;
   line-height: 1;
+}
+
+/* Layout (UI-SPEC A-19): the compare well is 232 on the 4 px grid and the compare strip pads 24, inside the
+   scope only. Declared after the surface-root block above, on the same element, so it wins by source order. */
+[data-surface='instrument'][data-listen] {
+  --size-well-compare: 232px;
+}
+
+[data-surface='instrument'][data-listen] [data-compare-strip] {
+  padding: 24px;
 }
 
 /* Continuity motion through <ViewTransition> (04-21). The two classes are set on the transition

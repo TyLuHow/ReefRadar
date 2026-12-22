@@ -118,7 +118,7 @@ const PLAYHEAD_WIDTH = 4;
 const WELL_HEIGHT: Record<SpectrogramVariant, string> = {
   panel: 'h-[160px] sm:h-[220px]',
   hero: 'h-[240px] sm:h-[360px] lg:h-[440px] w-full',
-  compare: 'h-[160px] sm:h-[200px] lg:h-[230px]',
+  compare: 'h-[160px] sm:h-[200px] lg:h-(--size-well-compare)',
   thumb: 'h-[150px]',
 };
 

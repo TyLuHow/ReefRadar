@@ -291,7 +291,11 @@ describe('workspace layout size tokens (06-01)', () => {
     '--size-bench-short': 264,
     '--size-bench-collapsed': 48,
     '--size-atlas-header': 60,
+    '--size-ladder-list': 360,
   };
+  // The compare well's desktop height (07-07): 230 as Phases 4 and 6 shipped it (off the 4 px grid on purpose),
+  // and 232 inside the [data-listen] scope (UI-SPEC A-19), which is the one size token declared twice.
+  const WELL_COMPARE = { name: '--size-well-compare', shipped: 230, listen: 232 };
 
   // The surface-root block is the top-level rule that defines the base --gutter (not a direction block).
   let surfaceRoot: Record<string, string> | undefined;
@@ -324,8 +328,22 @@ describe('workspace layout size tokens (06-01)', () => {
     root.walkDecls((decl) => {
       if (decl.prop.startsWith('--size-')) declaredIn.set(decl.prop, (declaredIn.get(decl.prop) ?? 0) + 1);
     });
-    expect([...declaredIn.keys()].sort()).toEqual(Object.keys(EXPECTED_SIZES).sort());
-    for (const [name, count] of declaredIn) expect(count, `${name} is declared once`).toBe(1);
+    expect([...declaredIn.keys()].sort()).toEqual([...Object.keys(EXPECTED_SIZES), WELL_COMPARE.name].sort());
+    for (const [name, count] of declaredIn) {
+      expect(count, `${name} is declared once`).toBe(name === WELL_COMPARE.name ? 2 : 1);
+    }
+  });
+
+  it('the compare well is 230 on the surface root and 232 only under [data-listen]', () => {
+    expect(surfaceRoot?.[WELL_COMPARE.name]).toBe(`${WELL_COMPARE.shipped}px`);
+    const scoped: Array<{ selector: string; value: string }> = [];
+    root.walkDecls(WELL_COMPARE.name, (decl) => {
+      if (decl.parent?.type === 'rule' && decl.parent !== undefined && (decl.parent as Rule).selector.includes('[data-listen]')) {
+        scoped.push({ selector: (decl.parent as Rule).selector, value: decl.value });
+      }
+    });
+    expect(scoped).toEqual([{ selector: "[data-surface='instrument'][data-listen]", value: `${WELL_COMPARE.listen}px` }]);
+    expect(WELL_COMPARE.listen % 4).toBe(0);
   });
 });
 

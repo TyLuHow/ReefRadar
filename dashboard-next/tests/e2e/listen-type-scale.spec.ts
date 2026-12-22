@@ -60,3 +60,25 @@ test.describe('type scale', () => {
     for (const size of sizes) expect(size).toBe('14px');
   });
 });
+test.describe('layout tokens', () => {
+  const token = (page: Page, name: string) =>
+    page.evaluate((property) => {
+      const root = document.querySelector('[data-surface="instrument"]');
+      if (root === null) throw new Error('no instrument surface root');
+      return getComputedStyle(root).getPropertyValue(property).trim();
+    }, name);
+
+  test('on /listen the ladder list is 360px and the compare well 232px', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/listen/', { waitUntil: 'load' });
+    await expect(page.getByTestId('featured-player')).toBeVisible();
+    expect(await token(page, '--size-ladder-list')).toBe('360px');
+    expect(await token(page, '--size-well-compare')).toBe('232px');
+  });
+
+  test('on /explore the compare well stays 230px', async ({ page }) => {
+    await openExplore(page);
+    expect(await token(page, '--size-ladder-list')).toBe('360px');
+    expect(await token(page, '--size-well-compare')).toBe('230px');
+  });
+});

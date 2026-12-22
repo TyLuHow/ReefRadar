@@ -135,7 +135,7 @@ function WrappedId({ id }: { id: string }) {
   );
 }
 
-const WELL_BOX = 'h-[160px] sm:h-[200px] lg:h-[230px]';
+const WELL_BOX = 'h-[160px] sm:h-[200px] lg:h-(--size-well-compare)';
 const FADE = '[&_canvas]:transition-opacity [&_canvas]:duration-(--duration-fast)';
 
 export function CompareRow({
