@@ -45,17 +45,19 @@ afterEach(() => {
 });
 
 describe('createPlayheadClock, reduced motion', () => {
-  it('ticks once per 1000 ms and never calls requestAnimationFrame', () => {
+  it('ticks every 250 ms (four times a second, UI-SPEC Motion) and never calls requestAnimationFrame', () => {
     const onTick = vi.fn();
     const clock = createPlayheadClock({ reduced: true, getPosition: () => 4, onTick });
     clock.start();
     expect(onTick).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(999);
+    vi.advanceTimersByTime(249);
     expect(onTick).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(onTick).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(750);
     expect(onTick).toHaveBeenCalledTimes(4);
+    vi.advanceTimersByTime(3000);
+    expect(onTick).toHaveBeenCalledTimes(16);
     expect(rafSpy).not.toHaveBeenCalled();
     clock.stop();
   });
@@ -65,9 +67,9 @@ describe('createPlayheadClock, reduced motion', () => {
     const onTick = vi.fn();
     const clock = createPlayheadClock({ reduced: true, getPosition: () => position, onTick });
     clock.start();
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(250);
     position = 2;
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(250);
     expect(onTick.mock.calls.map((call) => call[0])).toEqual([1, 2]);
     clock.stop();
   });
@@ -76,7 +78,7 @@ describe('createPlayheadClock, reduced motion', () => {
     const onTick = vi.fn();
     const clock = createPlayheadClock({ reduced: true, getPosition: () => 0, onTick });
     clock.start();
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(250);
     clock.stop();
     vi.advanceTimersByTime(5000);
     expect(onTick).toHaveBeenCalledTimes(1);
@@ -207,7 +209,7 @@ describe('useTransport', () => {
     return { hook, wellA, wellB, renders: () => renders };
   }
 
-  it('under reduced motion steps the wells once a second with no frame loop, and the readout follows', async () => {
+  it('under reduced motion steps the wells four times a second with no frame loop, and the readout still changes at most once a second', async () => {
     const ctx = stubAudio();
     stubReduced(true);
     const { hook, wellA, wellB } = mount();
@@ -218,13 +220,20 @@ describe('useTransport', () => {
     wellA.current.setPlayhead.mockClear();
     wellB.current.setPlayhead.mockClear();
 
-    ctx.currentTime = 1;
-    await act(async () => {
-      vi.advanceTimersByTime(1000);
-    });
-    expect(wellA.current.setPlayhead).toHaveBeenCalledTimes(1);
-    expect(wellB.current.setPlayhead).toHaveBeenCalledTimes(1);
-    expect(wellA.current.setPlayhead.mock.calls[0][0]).toBeCloseTo(1, 6);
+    // One second of play, one 250 ms step at a time: the wells move on every step, the readout only on a whole second.
+    const readouts: number[] = [];
+    for (const time of [0.25, 0.5, 0.75, 1]) {
+      ctx.currentTime = time;
+      await act(async () => {
+        vi.advanceTimersByTime(250);
+      });
+      readouts.push(hook.result.current.positionS);
+    }
+    expect(wellA.current.setPlayhead).toHaveBeenCalledTimes(4);
+    expect(wellB.current.setPlayhead).toHaveBeenCalledTimes(4);
+    expect(wellA.current.setPlayhead.mock.calls.map((call) => call[0])).toEqual([0.25, 0.5, 0.75, 1]);
+    expect(readouts.slice(0, 3)).toEqual([0, 0, 0]);
+    expect(readouts[3]).toBeCloseTo(1, 6);
     expect(hook.result.current.positionS).toBeCloseTo(1, 6);
     expect(rafSpy).not.toHaveBeenCalled();
     hook.unmount();

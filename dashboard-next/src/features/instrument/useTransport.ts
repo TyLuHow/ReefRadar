@@ -76,6 +76,8 @@ export interface TransportController {
   positionS: number;
   durationS: number;
   error: Error | null;
+  /** RED skeleton: true after a press whose sound the browser blocked (07-04). */
+  blocked: boolean;
   /** The band the engine is applying, read back from the engine after each change; null is the unfiltered recording. */
   band: BandEdges | null;
   /** Call from a press handler: the first call creates the AudioContext. */
@@ -327,6 +329,7 @@ export function useTransport({ clips, wells, observe, levelGainsDb, band = null,
     positionS: current.positionS,
     durationS,
     error: current.error,
+    blocked: false,
     band: appliedBand,
     playPause,
     step,
