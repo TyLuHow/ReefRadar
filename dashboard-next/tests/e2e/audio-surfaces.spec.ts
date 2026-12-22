@@ -218,3 +218,18 @@ test.describe('Legacy demo bands and sources (07-11)', () => {
     await keepOnlyHigh(page);
   });
 });
+
+test.describe('Legacy location compare bands and sources (07-11)', () => {
+  test('/experience?mode=compare: cited toggles, playing line, citation and a source line per track', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/experience/?mode=compare');
+    await expect(page.getByText('Compare Locations').first()).toBeVisible();
+    await expectCitedToggles(page);
+    await expectSourceFacts(page, 2);
+    await expectBandsNamedByFrequency(page);
+
+    await page.getByRole('button', { name: /^play$/i }).click();
+    await expect(page.getByRole('button', { name: /^pause$/i })).toBeVisible({ timeout: 15000 });
+    await keepOnlyHigh(page);
+  });
+});

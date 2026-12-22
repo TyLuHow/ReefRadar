@@ -2,7 +2,9 @@
 
 import { Play, Pause, ArrowLeft, MapPin } from 'lucide-react';
 import { GlassPanel, GlassButton } from '@/components/ui/glass';
-import { BANDS, BAND_IDS } from '@/components/spectrogram/FrequencyBands';
+import { LegacyBandToggles } from '@/components/audio/LegacyBandToggles';
+import { sourceLineText } from '@/features/instrument';
+import { getExcerpt } from '@/lib/audio-manifest';
 import { CaveatsFooter } from './CaveatsFooter';
 import { useLocationAudio, HealthStatus, ExcerptMeta } from './useLocationAudio';
 
@@ -45,6 +47,28 @@ function excerptDescription(meta: ExcerptMeta | undefined): string {
   if (!meta) return 'No recording metadata available for this state.';
   const [date] = meta.recorded_at.split('T');
   return `${meta.site_id} — recorded ${date} ${meta.time_of_day} (recorder clock, timezone unverified). ${meta.label_definition}`;
+}
+
+/** The one source line for a track's committed excerpt (dataset, site, recorded time, DOI, licence), or null when the manifest has no such excerpt. */
+function sourceLineFor(meta: ExcerptMeta | undefined): { text: string; site: string } | null {
+  if (!meta) return null;
+  try {
+    const excerpt = getExcerpt(meta.excerpt_id);
+    return { text: sourceLineText(excerpt), site: excerpt.site_id };
+  } catch {
+    return null;
+  }
+}
+
+/** The legacy muted source line under a track's description. */
+function SourceLineText({ meta }: { meta: ExcerptMeta | undefined }) {
+  const line = sourceLineFor(meta);
+  if (line === null) return null;
+  return (
+    <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }} data-source-line="" data-site={line.site}>
+      {line.text}
+    </p>
+  );
 }
 
 function formatTime(s: number): string {
@@ -217,24 +241,7 @@ export function LocationCompare({ onGoLanding, onGoDemo }: LocationCompareProps)
           {/* Frequency band toggles */}
           <div className="space-y-2">
             <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>Frequency Bands</p>
-            <div className="flex flex-wrap gap-2">
-              {BAND_IDS.map((id) => {
-                const band = BANDS[id];
-                const active = audio.activeBands.has(id);
-                return (
-                  <button
-                    key={id}
-                    onClick={() => audio.toggleBand(id)}
-                    className={`px-3 py-1.5 rounded-full text-xs border transition-all ${
-                      active ? 'border-current bg-white/5' : 'border-white/10 opacity-40'
-                    }`}
-                    style={{ color: band.color }}
-                  >
-                    {band.label}
-                  </button>
-                );
-              })}
-            </div>
+            <LegacyBandToggles selected={audio.activeBands} onToggle={audio.toggleBand} />
           </div>
         </GlassPanel>
 
@@ -264,26 +271,32 @@ export function LocationCompare({ onGoLanding, onGoDemo }: LocationCompareProps)
                     className="w-2 h-2 mt-1.5 rounded-full shrink-0"
                     style={{ backgroundColor: STATUS_COLORS[audio.leftTrack] }}
                   />
-                  <p>
-                    <span className="text-bone font-medium">
-                      {STATUS_LABELS[audio.leftTrack]}
-                    </span>
-                    {' -- '}
-                    {excerptDescription(audio.selectedLocation.excerpts?.[audio.leftTrack])}
-                  </p>
+                  <div className="min-w-0">
+                    <p>
+                      <span className="text-bone font-medium">
+                        {STATUS_LABELS[audio.leftTrack]}
+                      </span>
+                      {' -- '}
+                      {excerptDescription(audio.selectedLocation.excerpts?.[audio.leftTrack])}
+                    </p>
+                    <SourceLineText meta={audio.selectedLocation.excerpts?.[audio.leftTrack]} />
+                  </div>
                 </div>
                 <div className="flex items-start gap-2">
                   <span
                     className="w-2 h-2 mt-1.5 rounded-full shrink-0"
                     style={{ backgroundColor: STATUS_COLORS[audio.rightTrack] }}
                   />
-                  <p>
-                    <span className="text-bone font-medium">
-                      {STATUS_LABELS[audio.rightTrack]}
-                    </span>
-                    {' -- '}
-                    {excerptDescription(audio.selectedLocation.excerpts?.[audio.rightTrack])}
-                  </p>
+                  <div className="min-w-0">
+                    <p>
+                      <span className="text-bone font-medium">
+                        {STATUS_LABELS[audio.rightTrack]}
+                      </span>
+                      {' -- '}
+                      {excerptDescription(audio.selectedLocation.excerpts?.[audio.rightTrack])}
+                    </p>
+                    <SourceLineText meta={audio.selectedLocation.excerpts?.[audio.rightTrack]} />
+                  </div>
                 </div>
               </div>
 
