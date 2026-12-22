@@ -4,16 +4,16 @@ milestone: v2
 current_phase: 7
 current_phase_name: Listening Bench
 status: executing
-stopped_at: Completed 07-06-PLAN.md
-last_updated: "2026-12-22T17:32:50.199Z"
+stopped_at: Completed 07-08-PLAN.md
+last_updated: "2026-12-22T17:38:31.713Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 7 execution started
-state_head: 4c219bf9c71c6507b2ee6064049c1ce9b1506fe6
+state_head: d668ed636e1d56600e735a834fc8ccccfff6fbb9
 progress:
   total_phases: 17
   completed_phases: 4
   total_plans: 135
-  completed_plans: 114
+  completed_plans: 115
 milestone_name: Reef Soundscape Research Instrument
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-10-18)
 ## Current Position
 
 Phase: 7 (Listening Bench) — EXECUTING
-Plan: 8 of 28
+Plan: 9 of 28
 Status: Ready to execute
 Last activity: 2026-12-18 — Phase 7 execution started
 
@@ -132,6 +132,7 @@ Progress: [████████████████████] 20/20 p
 | Phase 07 P05 | 6 min | 3 tasks | 9 files |
 | Phase 07 P07 | 17 min | 3 tasks | 9 files |
 | Phase 07 P06 | 15 min | 2 tasks | 11 files |
+| Phase 07 P08 | 12 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -248,6 +249,7 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-05: Lamont et al. cited as 2021 (Crossref issued date); lamont2021 and williams2022 authors written as initials plus surname
 - [Phase 07]: 07-07: listen scope selectors are [data-surface='instrument'][data-listen] and the h1 remap covers display-xl and display-l; large Transport readout keeps 40 from sm
 - [Phase 07]: 07-06: owner approved the ladder download (option approve, 2026-12-22); three same-minute ladder excerpts at 2022-09-07 12:00 committed, fallback not needed
+- [Phase 07]: 07-08: FeaturedPlayer takes excerptId (null for none) so no hook runs without a clip; SourceLine links open in the same tab so its text is exactly the UI-SPEC sentence; RLabel passes data attributes through
 
 ### Pending Todos
 
@@ -292,6 +294,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-22T17:32:49.966Z
-Stopped at: Completed 07-06-PLAN.md
+Last session: 2026-12-22T17:38:31.480Z
+Stopped at: Completed 07-08-PLAN.md
 Resume file: None
