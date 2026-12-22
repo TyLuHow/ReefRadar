@@ -6,6 +6,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { BAND_TABLE } from '@/features/instrument/band-table';
+import { formatBandRange } from '@/features/instrument/BandToggle';
 import { BASIS_TEXT, RegionNotes, noteSentence, referenceLabel } from '@/features/instrument/RegionNotes';
 import {
   CANNOT_SHOW_LINE,
@@ -49,17 +50,19 @@ describe('RegionNotes', () => {
   it('lists the bands Low then High, one sub-heading each', () => {
     render(<RegionNotes regionId="south_sulawesi" />);
     const headings = screen.getAllByRole('heading').map((node) => node.textContent);
-    expect(headings).toEqual(['Sound sources reported for reefs in this region', ...BAND_TABLE.map((band) => `${band.label} band`)]);
-    expect(headings.slice(1)).toEqual(['Low band', 'High band']);
+    expect(headings).toEqual(['Sound sources reported for reefs in this region', ...BAND_TABLE.map((band) => `${band.label}, ${formatBandRange(band.lowHz, band.highHz)}`)]);
+    // "Low, 50 to 800 Hz" and "High, 2 to 7 kHz": the frequencies name the band, with no closing parenthesis after Hz (07-10).
+    expect(headings.slice(1)).toEqual(['Low, 50 to 800 Hz', 'High, 2 to 7 kHz']);
+    for (const heading of headings) expect(heading).not.toMatch(/Hz\)/);
   });
 
   it('sets the heading level and puts the band headings one level lower', () => {
     const { rerender } = render(<RegionNotes regionId="maldives" />);
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Sound sources reported for reefs in this region');
-    expect(screen.getAllByRole('heading', { level: 4 }).map((node) => node.textContent)).toEqual(['Low band', 'High band']);
+    expect(screen.getAllByRole('heading', { level: 4 }).map((node) => node.textContent)).toEqual(['Low, 50 to 800 Hz', 'High, 2 to 7 kHz']);
     rerender(<RegionNotes regionId="maldives" headingLevel={4} />);
     expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent('Sound sources reported for reefs in this region');
-    expect(screen.getAllByRole('heading', { level: 5 }).map((node) => node.textContent)).toEqual(['Low band', 'High band']);
+    expect(screen.getAllByRole('heading', { level: 5 }).map((node) => node.textContent)).toEqual(['Low, 50 to 800 Hz', 'High, 2 to 7 kHz']);
   });
 
   it('says the basis of every note in plain words', () => {
