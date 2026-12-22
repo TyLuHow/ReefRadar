@@ -109,6 +109,8 @@ test('listen: the playing line says what is playing, the overlay dims the rest, 
   await expect(region).toBeVisible();
   await expect(region.getByText('In published studies of reefs in this region, sound in this band has been attributed to').first()).toBeVisible();
   await expect(region.getByTestId('region-cannot-show')).toHaveText('The recording itself cannot show which animal made a sound.');
+  await expect(region.getByRole('heading', { name: 'Low, 50 to 800 Hz' })).toBeVisible();
+  await expect(region.getByRole('heading', { name: 'High, 2 to 7 kHz' })).toBeVisible();
 });
 
 test('listen: without Web Audio a native player and one line replace the band controls and the overlay, and the spectrogram still draws', async ({ page }) => {

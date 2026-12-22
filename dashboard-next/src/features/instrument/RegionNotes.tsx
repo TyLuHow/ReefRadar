@@ -2,6 +2,7 @@
 
 import { useId, type ReactNode } from 'react';
 import { BAND_TABLE } from './band-table';
+import { formatBandRange } from './BandToggle';
 import {
   CANNOT_SHOW_LINE,
   REGION_ATTRIBUTION_LEAD,
@@ -16,7 +17,7 @@ import { doiUrl, safeHttpsUrl } from './safe-url';
 
 /**
  * Region notes (LISTEN-04, 07-03): what published studies attribute sound to in the reefs of a region, per band
- * (Low, then High), each note worded as attribution from the literature and followed by how the source was
+ * (Low, then High; each sub-heading names its frequencies, "Low, 50 to 800 Hz"), each note worded as attribution from the literature and followed by how the source was
  * established and the papers that say so. The section always ends with the line that the recording cannot show
  * which animal made a sound.
  *
@@ -116,7 +117,7 @@ export function RegionNotes({ regionId, headingLevel = 3 }: RegionNotesProps) {
         if (notes.length === 0) return null;
         return (
           <div key={band.id} className="flex flex-col gap-2" data-band={band.id}>
-            <SubHeading className="text-body font-semibold">{`${band.label} band`}</SubHeading>
+            <SubHeading className="text-body font-semibold">{`${band.label}, ${formatBandRange(band.lowHz, band.highHz)}`}</SubHeading>
             <ul className="flex flex-col gap-3">
               {notes.map((note, index) => (
                 <li key={`${band.id}-${index}`} className="flex flex-col gap-1" data-testid="region-note">

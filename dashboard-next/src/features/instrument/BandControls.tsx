@@ -148,7 +148,10 @@ export function BandControls({ selected, onChange, nyquistHz, regionIds, tone = 
         nyquistHz={nyquistHz}
         selectedKeys={selected}
         onSelectionChange={(keys) => {
-          onChange(new Set(BAND_TABLE.filter((band) => keys.has(band.id)).map((band) => band.id)));
+          const next = new Set(BAND_TABLE.filter((band) => keys.has(band.id)).map((band) => band.id));
+          // A refused press (the last band) comes back as the same selection: report nothing.
+          if (next.size === selected.size && [...next].every((id) => selected.has(id))) return;
+          onChange(next);
         }}
         help={
           <p aria-live="polite" data-testid="band-playing-line" className="wrap-anywhere">

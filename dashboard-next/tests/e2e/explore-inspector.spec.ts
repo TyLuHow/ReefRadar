@@ -297,8 +297,8 @@ test.describe('region sound sources', () => {
     // The attribution lead opens every note, and the bands come Low then High.
     const leads = notes.getByText('In published studies of reefs in this region, sound in this band has been attributed to', { exact: false });
     expect(await leads.count()).toBeGreaterThan(1);
-    const bandHeadings = await notes.getByRole('heading', { name: /band$/ }).allTextContents();
-    expect(bandHeadings).toEqual(['Low band', 'High band']);
+    const bandHeadings = await notes.getByRole('heading', { name: /^(Low|High), / }).allTextContents();
+    expect(bandHeadings).toEqual(['Low, 50 to 800 Hz', 'High, 2 to 7 kHz']);
 
     // The band paper's DOI is a real, safe link.
     const link = notes.locator('a[href$="10.1111/1365-2664.14089"]').first();
