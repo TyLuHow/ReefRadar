@@ -121,7 +121,7 @@ export function RegionNotes({ regionId, headingLevel = 3 }: RegionNotesProps) {
               {notes.map((note, index) => (
                 <li key={`${band.id}-${index}`} className="flex flex-col gap-1" data-testid="region-note">
                   <p className="text-body wrap-anywhere">{noteSentence(note)}</p>
-                  <p className="text-small text-muted wrap-anywhere">
+                  <p className="text-small text-muted wrap-anywhere" data-inline-links="">
                     {`${BASIS_TEXT[note.basis]} Sources: `}
                     <Cites ids={note.cites} />
                     {'.'}
