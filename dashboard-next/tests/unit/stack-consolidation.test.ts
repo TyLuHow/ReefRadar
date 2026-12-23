@@ -166,6 +166,9 @@ describe('stack consolidation: Leaflet removal (PLAT-02, 03-10)', () => {
   it('the visual suite hides canvases and MapLibre maps only', () => {
     const spec = fs.readFileSync(path.join(DASHBOARD_NEXT_ROOT, 'tests', 'e2e', 'visual.spec.ts'), 'utf8');
     expect(spec).toContain("'canvas, .maplibregl-map { visibility: hidden !important; }'");
+    // The home page's day picture is drawn from committed images, so it is the one canvas shown again.
+    expect(spec.match(/visibility: visible/g)).toHaveLength(1);
+    expect(spec).toContain('[data-testid="reef-day-picture"] canvas { visibility: visible !important; }');
     expect(spec.toLowerCase()).not.toContain('leaflet');
   });
 });

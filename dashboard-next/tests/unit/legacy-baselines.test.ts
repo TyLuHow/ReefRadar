@@ -5,6 +5,7 @@
  * while the design system lands. This test pins the exact set of file names and the sha256 of
  * every file.
  *
+ * Re-recorded in the level-up of December 2026 (docs/level-up.md), at the owner's request, after each image was looked at.
  * Change the record below only together with an owner-accepted visual review. Never
  * regenerate the baselines as a side effect of a styling change.
  */
@@ -15,71 +16,71 @@ import path from 'node:path';
 
 export const LEGACY_BASELINE_SHA256: Record<string, string> = {
   'about-1024-visual-linux.png':
-    'bc7da15b1a3c742d80e8eac9ffb93386367c7835a5c13afb2fb67f060352784f',
+    '03a0bc8cd6ddafbf1e7774270160c206ee970983a0a9c3d5eeb977cefcfa93a8',
   'about-1440-visual-linux.png':
-    '1024ae623dfcc4b00e98ad45564142756d504b5f63b9f020fee53fe471376b91',
+    '293829d7dede53b40587c8b2255dfee4840e2ddf9aadf27f88432ae36c1186f4',
   'about-390-visual-linux.png':
-    'df3fbb03662e76081ac5888defff6adf53348113780e5dd249d34ee9a430cb16',
+    '9916198ebd1a0aba3430909ba05b571886ed529123ec29a052005a0789e79618',
   'analyze-1024-visual-linux.png':
-    '31f1cc7f2181f0b11391010780f8fcc0e2ba654dd622802c53b642a868fe484a',
+    '02c5e53844ed562f71ea185f547d3e87e11c343e5d51752234f34504641c49c3',
   'analyze-1440-visual-linux.png':
-    '340075ac9cc87645a5a42870c6f30fceedcc7866d9cba1c3d65786feb959996d',
+    '7c5a19608905c8cf423e8ebc815eed41d9d528689cc440a471bff7eb7d6894b5',
   'analyze-390-visual-linux.png':
-    'b4723fa86aeba3dc5b3bac2e06a7d58205f69bd687fcff679a197105090695ba',
+    'b1001c368f9e20abff15426893d7698c0bf05a59b75d9255c996ed2ffa485c75',
   'compare-1024-visual-linux.png':
-    '260687e0d37cd0fabcd5944d97520d1a806ed82eedb91676fb8351f43b0067e5',
+    'f9bc96b8ec9e9ef0d28c620575635f5762b06a3d861ac0ae7409103a4c9646b4',
   'compare-1440-visual-linux.png':
-    'f1c99cb7d5c1bf1ac394f944bedb0cea9d632c6ce22840ac3c1bf524eb93edd6',
+    '1c93628621a929edb4d4cdaa569af3bb7c38555b505b816f1854d1829e6d70dd',
   'compare-390-visual-linux.png':
-    '4b148439e8fb639ddbaa7db534acbe3a0c60432c6062a8ea402c774f3d4bafb2',
+    '3d339d874ccedbdf1759a491a96acf64a259c8af84d7c47faeaff35a88705077',
   'dashboard-1024-visual-linux.png':
-    '38de877c701d9c26b30d917fbe4052eab7af2e2d28d9b451f7ef08a83f17f517',
+    '4147df1b0f7a4d0d641795d7dd5050784e07fceaeb461c798c8901f949e94b5a',
   'dashboard-1440-visual-linux.png':
-    'a7034b287e3fe0e638d81971c90e6a342f59210f268ec15bbb58b506fff803db',
+    '9d3f53d686252294b8e4ac9bb3ed744168a4a782bfc595c7d0899d50537be08d',
   'dashboard-390-visual-linux.png':
-    '059ccc7f565a2da12418566b5b4a7f5c39e0946a5d63f21be13b1f4f49dd5949',
+    'ddeb1a3d8fbd80661ccebc788a4ce76e9a40e60234a761bcfaa579778ab907de',
   'experience-1024-visual-linux.png':
-    '3f075492a76520b89a44c8cc40808437c1deb9bdc51947692716a1e44c9dcb8b',
+    '9a5d806eb1636894d2444f497deb872938bbf016edca0c780786200552b4fc7f',
   'experience-1440-visual-linux.png':
-    '0cc4b946576711da181075c910e21fe063aed0c6bc18ec48145725aeb98d05d0',
+    '9a5d806eb1636894d2444f497deb872938bbf016edca0c780786200552b4fc7f',
   'experience-390-visual-linux.png':
-    '84cee5830c9fa7c4ba7f93823f5be4e320f1a6ebe5f4b83c81a2d207f20d0a6c',
+    'b53cd775f4a12957c6d3339b1fb0881fc5bf9adfd8a47a0647d6736a3c09fabe',
   'experience-compare-1024-visual-linux.png':
-    'a6011f32eb6b6e8018260469fcc59aaf0e93bc34de60d00f1edca332997264a3',
+    '7e9fc838c61c31a0782b11635ca2547d77d1d4c55695e275f3d613f40aee20dc',
   'experience-compare-1440-visual-linux.png':
-    '79135fa690d51b6b1bf5030a35e24a9a73c4d535d673dafc4898e17bafc7a948',
+    'f2383a5d1a0858f1419d4e01da62e07e1c95fb68a81fbee0f68df6c843b33956',
   'experience-compare-390-visual-linux.png':
-    'aa4507d757df133e7c4fee8bafedfa54cd51edc7f5aa4df4dcc51a74ea8b92e5',
+    '7c634e2a36f6ca3a2abc5b8d77650d380da01a2af04e353a547fa339e8a6b8b7',
   'experience-demo-1024-visual-linux.png':
-    '8d7480778cde36bd7382056ebb6aa3308dc4c0263c76018e17fdc8e893a7fcf2',
+    '41d79c3cc64abcbba9342e799e3bb4fd078d706396ae944a202d072e76a476a5',
   'experience-demo-1440-visual-linux.png':
-    'c7c228b9395ebac541e88acc0b2657108eee4f2fc637b4eeb2c8c7f8179e4934',
+    '80f2a82908794ac4876cbeb9c464f33a2d0e41b1cc485e553c00e8dd14ef1eb8',
   'experience-demo-390-visual-linux.png':
-    'f5c5ab48e207ab6a6fb8f0c1ef1d666d9df498ccb7aa29360a7d0b0586ca3323',
+    '9bfe95889e70302632424c6c3af756b3130eb8a9156c64ec41bf08034b635349',
   'experience-sample-1024-visual-linux.png':
-    '21e0932110f8d5af9bbbdb96621144a63736926c1282a2a00bdf20167462ce7f',
+    '14a4047508e1c0435cdfb082704925ce3169430af06149cdca47b95d069c6cec',
   'experience-sample-1440-visual-linux.png':
-    '8cb633a3dc0dc3ee9d5149257accd7123d5dbc67dbd934df068f1476ad6e51d5',
+    '88d6f6c8e291b2547e177a9766b24f709de40844dd8999a4e6aaea5484204475',
   'experience-sample-390-visual-linux.png':
-    'b2e4b411817ca21ad26bbade7f68bab0e252012b6c2fcb4a25d652c80decc568',
+    '7433c501fecd1996d9cae453b65f71daa4160c4ddcbee8bdd9eebced75023c7c',
   'landing-1024-visual-linux.png':
-    '9d2e630f453dd4c1a50ba8bd28cd174cf72ff4ebc9765932b5a198269c419195',
+    '62c1400f259621035adf720599e9e7dd946e82cac42ec0d841e2819124853076',
   'landing-1440-visual-linux.png':
-    '4282957484d7065f72177974ac8bdd30b211eb0d1398a80d157799064272aa61',
+    'f4504c281aea58e5f12aea30f450488f0f13dcaae0e84851d31b29634891ac62',
   'landing-390-visual-linux.png':
-    'e04490a9c50492edb4ad166382a2ecf6e0a35ab48b0f0bdbcf6104db23e67eab',
+    '07ba6716fc57da4e90449682731967d7b4be3375d967601158ad7d1ebc42b0c6',
   'map-1024-visual-linux.png':
-    '8352049c9d4eb72f0fb3658b208ebdb61c8246f85a5ac7e7b45c8b26c0abf6e2',
+    '215ed7cf95da38937d01baa7be53b61d6e2579215feefa24db55b7aa5e39e8ac',
   'map-1440-visual-linux.png':
-    '18ae37ebd624f2f9924a76a5cf7fb19b8b3fe2f5a017c456007b1009b857ac12',
+    '580142876e86b7baab6f8a4e3179de58b13245288ed77c61919acbf93719a46b',
   'map-390-visual-linux.png':
-    '653e8fe631650c3270eaa267830a2d20ab618717a6d03b8ed38ae8a4e484e55d',
+    'aa3d2e378e16190c20a9d43d756bd158f046ceb9fcad4d5af01118d9beff4944',
   'sites-1024-visual-linux.png':
-    'a0f86393f7a3c2da6f20fc08eaf0961546c4eee93314a28586df243c2a432f9e',
+    '006151c5ca92decbb1a396a620f49b0a0e86ac08e35231fda7a9784c56775d7f',
   'sites-1440-visual-linux.png':
-    '619802aca25ae7ca21a10300bcc7e530e4c08ce46a5ae54ab6e06a03f42ad559',
+    '6d11fb8489cbf34838bfbf33f07b9794c8dda7da943e74ade12237b0e37b189f',
   'sites-390-visual-linux.png':
-    'a26357555e98d3944493435780e1ffe67f06d73f5756da9ba3d6ad640091e8c8',
+    '9ca41319d0bbf399926d903bd1616d5c363faa01b193e5654ce9ef9bbb3ac526',
 };
 
 const SNAPSHOT_DIR = path.resolve(__dirname, '../e2e/visual.spec.ts-snapshots');

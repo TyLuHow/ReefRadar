@@ -75,13 +75,15 @@ for (const state of STATES) {
       // Hide (not mask) nondeterministic canvases/maps: a mask paints an opaque block
       // over the whole element, and the fixed full-viewport background canvas would
       // then hide the page content above it. visibility:hidden keeps layout intact.
-      // The home page's day picture is the exception: it is drawn once from committed images, so it is captured.
       await page.addStyleTag({
-        content:
-          'canvas, .maplibregl-map { visibility: hidden !important; } [data-testid="reef-day-picture"] canvas { visibility: visible !important; }',
+        content: 'canvas, .maplibregl-map { visibility: hidden !important; }',
       });
+      // The home page's day picture is the one exception: it is drawn once from committed images, so it is captured.
       if (state.path === '/') {
         await expect(page.getByTestId('reef-day-picture')).toHaveAttribute('data-ready', 'true');
+        await page.addStyleTag({
+          content: '[data-testid="reef-day-picture"] canvas { visibility: visible !important; }',
+        });
       }
 
       await expect(page).toHaveScreenshot(`${state.name}-${w.label}.png`, {
