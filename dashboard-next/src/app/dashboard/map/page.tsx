@@ -8,7 +8,6 @@ import { HealthLegend } from '@/components/map/HealthLegend';
 import { MapControls } from '@/components/map/MapControls';
 import { CaveatsBanner } from '@/components/dashboard/CaveatsBanner';
 import { LoadingReef } from '@/components/ui/LoadingReef';
-import { MapPin } from 'lucide-react';
 import type { RegionBounds } from '@/lib/regions';
 
 // Dynamic import for the MapLibre map (no SSR: needs WebGL2 and the browser)
@@ -21,8 +20,8 @@ const ReefMap = dynamic(
         className="flex items-center justify-center rounded-xl"
         style={{
           height: '600px',
-          background: 'rgba(26, 23, 20, 0.5)',
-          border: '1px solid rgba(229, 225, 219, 0.05)',
+          background: '#12161e',
+          border: '1px solid #2b3240',
         }}
       >
         <LoadingReef size="lg" text="Loading map..." />
@@ -100,22 +99,11 @@ export default function MapPage() {
   }, []);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="mx-auto max-w-[96rem] space-y-8 px-4 py-10 sm:px-6 lg:px-8 xl:px-12">
       {/* Page Header */}
-      <div className="text-center space-y-2">
-        <div className="flex items-center justify-center gap-2">
-          <MapPin className="w-6 h-6" style={{ color: '#e9dcc9' }} />
-          <h1
-            className="text-2xl sm:text-3xl font-bold"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            Monitoring Network
-          </h1>
-        </div>
-        <p
-          className="text-sm max-w-lg mx-auto"
-          style={{ color: 'var(--text-muted)' }}
-        >
+      <div className="space-y-4">
+        <h1 className="hero-text">Monitoring Network</h1>
+        <p className="max-w-2xl text-lg" style={{ color: 'var(--text-secondary)' }}>
           Explore the reference reef monitoring sites across 7 countries.
           Click a site to view details.
         </p>
@@ -127,8 +115,8 @@ export default function MapPage() {
           className="flex items-center justify-center rounded-xl"
           style={{
             height: '600px',
-            background: 'rgba(26, 23, 20, 0.5)',
-            border: '1px solid rgba(229, 225, 219, 0.05)',
+            background: '#12161e',
+            border: '1px solid #2b3240',
           }}
         >
           <LoadingReef size="lg" text="Fetching sites..." />
@@ -138,11 +126,11 @@ export default function MapPage() {
           className="rounded-xl p-8 text-center"
           style={{
             height: '400px',
-            background: 'rgba(26, 23, 20, 0.5)',
-            border: '1px solid rgba(192, 128, 129, 0.2)',
+            background: '#12161e',
+            border: '1px solid rgba(215, 117, 64, 0.2)',
           }}
         >
-          <p style={{ color: '#c08081' }}>
+          <p style={{ color: '#d77540' }}>
             Failed to load sites. Please try refreshing.
           </p>
         </div>

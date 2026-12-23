@@ -10,7 +10,7 @@ interface GlobalErrorProps {
 }
 
 // Tailwind and globals.css are not loaded when the root layout fails: static inline styles only.
-const FOCUS_RING = 'outline:2px solid #cd853f;outline-offset:2px';
+const FOCUS_RING = 'outline:2px solid #96a9ff;outline-offset:2px';
 
 /**
  * Root-layout failure page (PLAT-09, UI-SPEC "Client Error UI"). Replaces the
@@ -38,8 +38,8 @@ export default function GlobalError({ error }: GlobalErrorProps) {
       <body
         style={{
           margin: 0,
-          background: '#1a1714',
-          color: '#e5e1db',
+          background: '#0b0d12',
+          color: '#f6f3ec',
           fontFamily:
             "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
         }}
@@ -53,7 +53,7 @@ export default function GlobalError({ error }: GlobalErrorProps) {
               margin: '0 auto',
               padding: 24,
               background: 'rgba(255,255,255,0.05)',
-              border: '1px solid rgba(229,225,219,0.1)',
+              border: '1px solid #2b3240',
               borderRadius: 16,
             }}
           >
@@ -62,7 +62,7 @@ export default function GlobalError({ error }: GlobalErrorProps) {
               height="32"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="#c08081"
+              stroke="#d77540"
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -75,11 +75,11 @@ export default function GlobalError({ error }: GlobalErrorProps) {
             <h1
               ref={headingRef}
               tabIndex={-1}
-              style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.2, color: '#e5e1db', margin: '16px 0 0' }}
+              style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.2, color: '#f6f3ec', margin: '16px 0 0' }}
             >
               Something went wrong
             </h1>
-            <p style={{ fontSize: 14, fontWeight: 400, lineHeight: 1.5, color: '#a8a29e', margin: '8px 0 0' }}>
+            <p style={{ fontSize: 14, fontWeight: 400, lineHeight: 1.5, color: '#b9becb', margin: '8px 0 0' }}>
               ReefRadar could not load. Reload the page, or try again in a few minutes.
             </p>
             {digest ? (
@@ -87,7 +87,7 @@ export default function GlobalError({ error }: GlobalErrorProps) {
                 style={{
                   fontFamily: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
                   fontSize: 12,
-                  color: '#6b6560',
+                  color: '#7a8492',
                   overflowWrap: 'anywhere',
                   margin: '12px 0 0',
                 }}
@@ -100,8 +100,8 @@ export default function GlobalError({ error }: GlobalErrorProps) {
               onClick={() => window.location.reload()}
               style={{
                 marginTop: 24,
-                background: '#cd853f',
-                color: '#1a1714',
+                background: '#96a9ff',
+                color: '#0b0d12',
                 padding: '8px 16px',
                 borderRadius: 9999,
                 minHeight: 44,

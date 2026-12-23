@@ -1,372 +1,353 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { MAGMA_LUT } from '@/features/instrument';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { StatusMark } from '@/features/ui';
-import {
-  clockX,
-  dayHeight,
-  dayLayout,
-  frequencyY,
-  hourAt,
-  hourLabel,
-  hourWidth,
-  hourX,
-  rowAt,
-  rowY,
-  type DayLayout,
-} from './geometry';
+import { LIGHT_BAR, clockX, dayHeight, dayLayout, frequencyY, hourAt, hourLabel, hourWidth, hourX, minuteX, rowAt, rowY, type DayLayout } from './geometry';
+import { loadLevelImage } from './level-image';
 import type { ReefDayManifest } from './manifest';
 
 /**
- * The reef's day: four real reefs (rows, degraded to healthy) across one day (columns, one real minute
+ * The reef's day: four real reefs (strips, degraded to healthy) across one day (columns, one real minute
  * from the top of each hour), drawn from the quantised levels in the manifest's images with the
- * instrument's one magma scale. Painted once per size; a selection only redraws the hour line. Nothing
- * animates while idle. The canvas is decorative for assistive technology: the slider beside it carries
- * the same choice in words.
+ * instrument's one magma scale. The record runs edge to edge, with its labels set inside it, like an
+ * echo-sounder roll; along the top, a light bar shows the hours of darkness and daylight.
+ *
+ * Painted once per size; moving only redraws the hour line. Nothing animates while idle. The canvases are
+ * decorative for assistive technology: the slider carries the same choice in words.
+ *
+ * Pressing or dragging moves the line at once (`onMove`); letting go, or resting for a moment while
+ * dragging, settles on that hour (`onSettle`), which is when it sounds. A vertical swipe on a touch
+ * screen still scrolls the page and settles nothing.
  */
 export interface ReefDayPictureProps {
   manifest: ReefDayManifest;
   row: number;
   hour: number;
-  /** Hour currently sounding, if any: drawn as a solid stylus; otherwise the selection is an outline. */
   playing: boolean;
-  onSelect: (row: number, hour: number) => void;
+  /** Second of the recorded minute the stylus stands on. */
+  second: number;
+  onMove: (row: number, hour: number) => void;
+  onSettle: (row: number, hour: number) => void;
   /** Enter or Space on the slider. */
   onActivate: () => void;
 }
 
-const STATUS_WORD: Record<string, string> = {
-  degraded: 'Degraded',
-  restored_early: 'Restored, under 3 months',
-  restored_mid: 'Restored, 32 to 53 months',
+/** What each strip is, in the dataset's own terms (its label definitions), shortened. */
+export const REEF_NAMES: Record<string, string> = {
+  degraded: 'Degraded, rubble',
+  restored_early: 'Restored under 3 months',
+  restored_mid: 'Restored 32 to 53 months',
   healthy: 'Healthy',
   unknown: 'Unknown',
 };
+
+/** Dragging this long without moving to another hour counts as settling on it. */
+const DWELL_MS = 220;
 
 function cssVar(el: Element, name: string, fallback: string): string {
   const v = getComputedStyle(el).getPropertyValue(name).trim();
   return v === '' ? fallback : v;
 }
 
-/** Load a site's greyscale level image and paint it with the magma table (level i -> LUT[i]). */
-function useColouredImages(manifest: ReefDayManifest): (HTMLCanvasElement | null)[] {
+/** Loads a reef's greyscale level image and paints it with the magma table (level i becomes LUT[i]). */
+function useColouredImages(manifest: ReefDayManifest): { images: (HTMLCanvasElement | null)[]; failed: boolean } {
   const [images, setImages] = useState<(HTMLCanvasElement | null)[]>(() => manifest.sites.map(() => null));
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let cancelled = false;
     manifest.sites.forEach((site, index) => {
-      const img = new Image();
-      img.decoding = 'async';
-      img.onload = () => {
-        if (cancelled) return;
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0);
-        const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const px = data.data;
-        for (let i = 0; i < px.length; i += 4) {
-          const level = px[i]!;
-          px[i] = MAGMA_LUT[level * 4]!;
-          px[i + 1] = MAGMA_LUT[level * 4 + 1]!;
-          px[i + 2] = MAGMA_LUT[level * 4 + 2]!;
-          px[i + 3] = 255;
-        }
-        ctx.putImageData(data, 0, 0);
-        setImages((prev) => prev.map((p, j) => (j === index ? canvas : p)));
-      };
-      img.src = site.image;
+      loadLevelImage(site.image).then(
+        (canvas) => {
+          if (!cancelled) setImages((prev) => prev.map((p, j) => (j === index ? canvas : p)));
+        },
+        () => {
+          if (!cancelled) setFailed(true);
+        },
+      );
     });
     return () => {
       cancelled = true;
     };
   }, [manifest]);
-  return images;
+  return { images, failed };
 }
 
-function useWidth(ref: React.RefObject<HTMLElement | null>): number {
-  const [width, setWidth] = useState(0);
+/** The frame's width and the first screen's height (a phone's toolbar sliding away changes only the height, which is ignored). */
+function useFrame(ref: RefObject<HTMLElement | null>): { width: number; viewport: number } {
+  const [frame, setFrame] = useState({ width: 0, viewport: 900 });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    setWidth(el.clientWidth);
-    const ro = new ResizeObserver((entries) => setWidth(Math.round(entries[0]!.contentRect.width)));
-    ro.observe(el);
-    return () => ro.disconnect();
+    const read = () => setFrame((prev) => (prev.width === el.clientWidth ? prev : { width: el.clientWidth, viewport: window.innerHeight }));
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [ref]);
-  return width;
+  return frame;
 }
 
-export function ReefDayPicture({ manifest, row, hour, playing, onSelect, onActivate }: ReefDayPictureProps) {
+function prepare(canvas: HTMLCanvasElement, width: number, height: number): CanvasRenderingContext2D | null {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+}
+
+export function ReefDayPicture({ manifest, row, hour, playing, second, onMove, onSettle, onActivate }: ReefDayPictureProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
-  const width = useWidth(frameRef);
-  const images = useColouredImages(manifest);
-  const layout = useMemo<DayLayout | null>(() => (width > 0 ? dayLayout(width, manifest.sites.length) : null), [width, manifest.sites.length]);
+  const { width, viewport } = useFrame(frameRef);
+  const { images, failed } = useColouredImages(manifest);
+  const rows = manifest.sites.length;
+  const layout = useMemo<DayLayout | null>(() => (width > 0 ? dayLayout(width, rows, viewport) : null), [width, rows, viewport]);
   const height = layout ? dayHeight(layout) : 0;
   const { low_hz: lowHz, high_hz: highHz } = manifest.axis.frequency;
   const cols = manifest.axis.time.columns_per_hour;
 
-  // The base: the day itself, the band edges and the ruler. Redrawn only when the size or images change.
+  // The record itself, the ruler and the light bar. Redrawn only when the size or the images change.
   useEffect(() => {
     const canvas = baseRef.current;
     if (!canvas || !layout) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(layout.width * dpr);
-    canvas.height = Math.round(height * dpr);
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const well = cssVar(canvas, '--color-well', '#0b0d12');
-    const ink = cssVar(canvas, '--color-well-ink', '#f4efe6');
-    const muted = cssVar(canvas, '--color-well-muted', '#9a958c');
-    const rule = cssVar(canvas, '--color-well-rule', '#3a3d45');
-    ctx.fillStyle = well;
-    ctx.fillRect(0, 0, layout.width, height);
+    const paint = () => {
+      const ctx = prepare(canvas, layout.width, height);
+      if (!ctx) return;
+      const ink = cssVar(canvas, '--dir-on-band', '#f6f3ec');
+      const muted = cssVar(canvas, '--dir-on-band-muted', '#b9becb');
+      const rule = cssVar(canvas, '--dir-well-rule', '#7a8492');
+      const raised = cssVar(canvas, '--dir-well-raised', '#161a22');
+      const hw = hourWidth(layout);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      manifest.sites.forEach((_, r) => {
+        const image = images[r];
+        for (let h = 0; h < 24; h++) {
+          const x = hourX(layout, h);
+          const y = rowY(layout, r);
+          if (image) ctx.drawImage(image, h * cols, 0, cols, image.height, x, y, hw, layout.rowHeight);
+          else {
+            ctx.fillStyle = raised;
+            ctx.fillRect(x, y, hw, layout.rowHeight);
+          }
+        }
+      });
 
-    const hw = hourWidth(layout);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    manifest.sites.forEach((_, r) => {
-      const image = images[r];
+      const narrow = layout.width < 640;
+      ctx.font = `${narrow ? 12 : 13}px ${cssVar(canvas, '--dir-font-data', 'ui-monospace, monospace')}`;
+      ctx.textBaseline = 'alphabetic';
+      const barY = layout.ruler - LIGHT_BAR - 4;
+
+      // The light bar: open for daylight, solid ground for night, as activity charts in the field draw it.
+      const rise = clockX(layout, manifest.sun.sunrise);
+      const set = clockX(layout, manifest.sun.sunset);
+      if (Number.isFinite(rise) && Number.isFinite(set)) {
+        ctx.fillStyle = raised;
+        ctx.fillRect(0, barY, layout.width, LIGHT_BAR);
+        ctx.fillStyle = ink;
+        ctx.fillRect(rise, barY, set - rise, LIGHT_BAR);
+      }
+
+      const step = narrow ? 6 : 3;
       for (let h = 0; h < 24; h++) {
-        const x = hourX(layout, h);
-        const y = rowY(layout, r);
-        if (image) ctx.drawImage(image, h * cols, 0, cols, image.height, x, y, hw, layout.rowHeight);
-        else {
-          ctx.fillStyle = rule;
-          ctx.globalAlpha = 0.35;
-          ctx.fillRect(x, y, hw, layout.rowHeight);
-          ctx.globalAlpha = 1;
+        const x = Math.round(hourX(layout, h));
+        ctx.fillStyle = rule;
+        ctx.fillRect(x, barY - (h % step === 0 ? 8 : 4), 1, h % step === 0 ? 8 : 4);
+        if (h % step === 0 && !(h === 18 || h === 6)) {
+          ctx.fillStyle = muted;
+          ctx.textAlign = 'left';
+          ctx.fillText(hourLabel(h), x + (h === 0 ? (narrow ? 16 : 24) : 5), barY - 12);
         }
       }
-      // The two cited band edges as hairlines across the whole day.
-      ctx.save();
-      ctx.strokeStyle = ink;
-      ctx.globalAlpha = 0.22;
-      ctx.setLineDash([2, 4]);
-      ctx.lineWidth = 1;
-      for (const hz of [manifest.bands.low.high_hz, manifest.bands.high.low_hz]) {
-        const fy = Math.round(frequencyY(layout, r, hz, lowHz, highHz)) + 0.5;
-        ctx.beginPath();
-        ctx.moveTo(0, fy);
-        ctx.lineTo(layout.width, fy);
-        ctx.stroke();
-      }
-      ctx.restore();
-    });
-
-    // The ruler: an hour tick on every column, a label every 3 hours (every 6 when narrow), and the
-    // sunrise and sunset fix marks, like the fix marks along the top edge of an echo-sounder record.
-    ctx.font = `${layout.width < 640 ? 10 : 11}px ${cssVar(canvas, '--dir-font-data', 'ui-monospace')}`;
-    ctx.textBaseline = 'alphabetic';
-    const step = layout.width < 640 ? 6 : 3;
-    for (let h = 0; h <= 24; h++) {
-      const x = h === 24 ? layout.width - 0.5 : Math.round(hourX(layout, h)) + 0.5;
-      ctx.strokeStyle = rule;
-      ctx.globalAlpha = 1;
-      ctx.beginPath();
-      ctx.moveTo(x, layout.ruler - (h % step === 0 ? 8 : 4));
-      ctx.lineTo(x, layout.ruler);
-      ctx.stroke();
-      if (h % step === 0 && h < 24) {
-        ctx.fillStyle = muted;
-        ctx.textAlign = 'left';
-        ctx.fillText(hourLabel(h), x + 3, layout.ruler - 10);
-      }
-    }
-    for (const [name, clock] of [
-      ['sunrise', manifest.sun.sunrise],
-      ['sunset', manifest.sun.sunset],
-    ] as const) {
-      const x = Math.round(clockX(layout, clock)) + 0.5;
-      if (!Number.isFinite(x)) continue;
-      ctx.strokeStyle = ink;
-      ctx.beginPath();
-      ctx.moveTo(x, layout.ruler - 14);
-      ctx.lineTo(x, layout.ruler);
-      ctx.stroke();
       ctx.fillStyle = ink;
-      ctx.textAlign = name === 'sunrise' ? 'left' : 'right';
-      ctx.fillText(`${name} ${clock}`, name === 'sunrise' ? x + 4 : x - 4, layout.ruler - 22);
-    }
-  }, [layout, height, images, manifest, cols, lowHz, highHz]);
+      ctx.textAlign = 'center';
+      if (Number.isFinite(rise)) ctx.fillText(narrow ? manifest.sun.sunrise : `sunrise ${manifest.sun.sunrise}`, rise, barY - 12);
+      if (Number.isFinite(set)) ctx.fillText(narrow ? manifest.sun.sunset : `sunset ${manifest.sun.sunset}`, set, barY - 12);
+    };
+    paint();
+    // Canvas text does not repaint by itself when the web font arrives.
+    let cancelled = false;
+    void document.fonts?.ready.then(() => {
+      if (!cancelled) paint();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [layout, height, images, manifest, cols]);
 
-  // The overlay: the hour line through every reef and the chosen hour's outline. Cheap to redraw.
+  // The stylus: one line through all four reefs, and the chosen minute framed. Cheap to redraw.
   useEffect(() => {
     const canvas = overlayRef.current;
     if (!canvas || !layout) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(layout.width * dpr);
-    canvas.height = Math.round(height * dpr);
-    const ctx = canvas.getContext('2d');
+    const ctx = prepare(canvas, layout.width, height);
     if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, layout.width, height);
-    const playhead = cssVar(canvas, '--color-playhead', '#f4efe6');
-    const focus = cssVar(canvas, '--color-focus-on-well', '#f4efe6');
+    const line = cssVar(canvas, '--dir-playhead', '#ffffff');
+    const shade = cssVar(canvas, '--dir-band', '#0b0d12');
     const hw = hourWidth(layout);
-    const cx = Math.round(hourX(layout, hour) + hw / 2) + 0.5;
-    ctx.strokeStyle = playhead;
-    ctx.lineWidth = 1;
-    ctx.globalAlpha = 0.9;
-    ctx.beginPath();
-    ctx.moveTo(cx, layout.ruler - 6);
-    ctx.lineTo(cx, height);
-    ctx.stroke();
-    // The stylus: a small solid triangle on the ruler when sounding, hollow when only chosen.
-    ctx.globalAlpha = 1;
-    ctx.beginPath();
-    ctx.moveTo(cx - 5, layout.ruler - 7);
-    ctx.lineTo(cx + 5, layout.ruler - 7);
-    ctx.lineTo(cx, layout.ruler - 1);
-    ctx.closePath();
-    if (playing) {
-      ctx.fillStyle = playhead;
-      ctx.fill();
-    } else {
-      ctx.strokeStyle = playhead;
-      ctx.stroke();
-    }
-    const x = Math.round(hourX(layout, hour)) + 0.5;
-    const y = Math.round(rowY(layout, row)) + 0.5;
-    ctx.strokeStyle = focus;
+    const x = hourX(layout, hour);
+    const y = rowY(layout, row);
+    // The frame: a dark keyline outside a white one, so it reads on bright and dark sound alike.
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = shade;
+    ctx.strokeRect(x - 1, y - 1, hw + 2, layout.rowHeight + 2);
     ctx.lineWidth = 2;
-    ctx.strokeRect(x - 1, y - 1, Math.round(hw) + 1, layout.rowHeight + 1);
-  }, [layout, height, row, hour, playing]);
+    ctx.strokeStyle = line;
+    ctx.strokeRect(x, y, hw, layout.rowHeight);
+    const cx = Math.round(minuteX(layout, hour, second));
+    ctx.fillStyle = shade;
+    ctx.fillRect(cx - 1, layout.ruler, 3, height - layout.ruler);
+    ctx.fillStyle = line;
+    ctx.fillRect(cx, layout.ruler - LIGHT_BAR - 4, 1, height);
+    ctx.beginPath();
+    ctx.moveTo(cx - 6, layout.ruler - LIGHT_BAR - 8);
+    ctx.lineTo(cx + 7, layout.ruler - LIGHT_BAR - 8);
+    ctx.lineTo(cx + 0.5, layout.ruler - 1);
+    ctx.closePath();
+    ctx.fillStyle = shade;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = line;
+    if (playing) {
+      ctx.fillStyle = line;
+      ctx.fill();
+    }
+    ctx.stroke();
+  }, [layout, height, row, hour, playing, second]);
 
-  const dragging = useRef(false);
-  const pick = useCallback(
-    (event: PointerEvent<HTMLDivElement>) => {
-      if (!layout) return;
+  const drag = useRef<{ id: number; touch: boolean; row: number; hour: number; settled: boolean } | null>(null);
+  const dwell = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(dwell.current), []);
+
+  const settle = useCallback(() => {
+    clearTimeout(dwell.current);
+    const d = drag.current;
+    if (!d || d.settled) return;
+    d.settled = true;
+    onSettle(d.row, d.hour);
+  }, [onSettle]);
+
+  const track = useCallback(
+    (event: PointerEvent<HTMLDivElement>, first: boolean) => {
+      const d = drag.current;
+      if (!layout || !d) return;
       const rect = event.currentTarget.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-      const r = rowAt(layout, y);
-      onSelect(r ?? row, hourAt(layout, x));
+      const nextRow = rowAt(layout, event.clientY - rect.top) ?? d.row;
+      const nextHour = hourAt(layout, event.clientX - rect.left);
+      if (!first && nextRow === d.row && nextHour === d.hour) return;
+      d.row = nextRow;
+      d.hour = nextHour;
+      d.settled = false;
+      onMove(nextRow, nextHour);
+      clearTimeout(dwell.current);
+      if (!first) dwell.current = setTimeout(settle, DWELL_MS);
     },
-    [layout, onSelect, row],
+    [layout, onMove, settle],
   );
 
   const site = manifest.sites[row]!;
-  const status = STATUS_WORD[site.status] ?? site.status;
-  const valueText = `${hourLabel(hour)} at ${site.site_id}, ${status}. Sunrise ${manifest.sun.sunrise}, sunset ${manifest.sun.sunset}.`;
+  const valueText = `${hourLabel(hour)}, ${REEF_NAMES[site.status] ?? site.status} reef, ${site.site_id}`;
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    let next: [number, number] | null = null;
-    switch (event.key) {
-      case 'ArrowLeft':
-        next = [row, Math.max(0, hour - 1)];
-        break;
-      case 'ArrowRight':
-        next = [row, Math.min(23, hour + 1)];
-        break;
-      case 'ArrowUp':
-        next = [Math.max(0, row - 1), hour];
-        break;
-      case 'ArrowDown':
-        next = [Math.min(manifest.sites.length - 1, row + 1), hour];
-        break;
-      case 'Home':
-        next = [row, 0];
-        break;
-      case 'End':
-        next = [row, 23];
-        break;
-      case 'PageUp':
-        next = [row, Math.max(0, hour - 3)];
-        break;
-      case 'PageDown':
-        next = [row, Math.min(23, hour + 3)];
-        break;
-      case 'Enter':
-      case ' ':
-        event.preventDefault();
-        onActivate();
-        return;
-      default:
-        return;
+    const to: Record<string, [number, number]> = {
+      ArrowLeft: [row, hour - 1],
+      ArrowRight: [row, hour + 1],
+      ArrowUp: [row - 1, hour],
+      ArrowDown: [row + 1, hour],
+      PageUp: [row, hour - 3],
+      PageDown: [row, hour + 3],
+      Home: [row, 0],
+      End: [row, 23],
+    };
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onActivate();
+      return;
     }
+    const next = to[event.key];
+    if (!next || event.metaKey || event.ctrlKey || event.altKey) return;
     event.preventDefault();
-    onSelect(next[0], next[1]);
+    onMove(Math.min(rows - 1, Math.max(0, next[0])), Math.min(23, Math.max(0, next[1])));
   };
 
   return (
-    <div className="relative grid grid-cols-1 md:grid-cols-[minmax(10rem,13rem)_1fr]" data-testid="reef-day-picture">
-      {/* Row labels: on the left from md, a line above the picture on phones. */}
-      <ol className="hidden md:flex md:flex-col" style={{ paddingTop: layout?.ruler ?? 36 }} aria-hidden="true">
-        {manifest.sites.map((s, r) => (
-          <li
-            key={s.site_id}
-            className="flex flex-col justify-center gap-1 pr-4"
-            style={{ height: layout?.rowHeight ?? 128, marginBottom: r < manifest.sites.length - 1 ? (layout?.rowGap ?? 8) : 0 }}
-          >
-            <span className="flex items-center gap-2 text-on-band">
-              <StatusMark status={s.status} size={16} />
-              <span className={r === row ? 'font-semibold' : undefined}>{STATUS_WORD[s.status] ?? s.status}</span>
-            </span>
-            <span className="type-data text-small text-on-band-muted">{s.site_id}</span>
-          </li>
-        ))}
-      </ol>
-      <div>
-        <p className="mb-2 flex items-center gap-2 text-on-band md:hidden" aria-hidden="true">
-          <StatusMark status={site.status} size={16} />
-          <span className="font-semibold">{status}</span>
-          <span className="type-data text-small text-on-band-muted">{site.site_id}</span>
-        </p>
-        <div
-          ref={frameRef}
-          role="slider"
-          tabIndex={0}
-          aria-label="Hour of the day and reef"
-          aria-valuemin={0}
-          aria-valuemax={23}
-          aria-valuenow={hour}
-          aria-valuetext={valueText}
-          aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End PageUp PageDown Enter Space"
-          data-hour={hour}
-          data-row={row}
-          data-site={site.site_id}
-          onKeyDown={onKeyDown}
-          onPointerDown={(event) => {
-            dragging.current = true;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            pick(event);
-          }}
-          onPointerMove={(event) => {
-            if (dragging.current) pick(event);
-          }}
-          onPointerUp={() => {
-            dragging.current = false;
-          }}
-          onPointerCancel={() => {
-            dragging.current = false;
-          }}
-          className="relative w-full cursor-ew-resize touch-none select-none outline-offset-4 focus-visible:outline-2 focus-visible:outline-(--color-focus-on-well)"
-          style={{ height }}
-        >
-          <canvas ref={baseRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
-          <canvas ref={overlayRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
-          {layout ? (
-            <div aria-hidden="true" className="pointer-events-none absolute right-2 type-data text-small text-on-band-muted" style={{ top: layout.ruler + 4 }}>
-              {Math.round(highHz / 1000)} kHz
-            </div>
-          ) : null}
-          {layout ? (
-            <div
+    <div
+      ref={frameRef}
+      role="slider"
+      tabIndex={0}
+      aria-label="Hour of the day. Up and Down change the reef, Enter plays."
+      aria-orientation="horizontal"
+      aria-valuemin={0}
+      aria-valuemax={23}
+      aria-valuenow={hour}
+      aria-valuetext={valueText}
+      data-testid="reef-day-picture"
+      data-ready={images.every((image) => image !== null) ? 'true' : 'false'}
+      data-hour={hour}
+      data-site={site.site_id}
+      onKeyDown={onKeyDown}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        drag.current = { id: event.pointerId, touch: event.pointerType === 'touch', row, hour, settled: false };
+        event.currentTarget.setPointerCapture(event.pointerId);
+        // A finger may be starting a scroll: the line waits for a sideways move or a lift.
+        if (event.pointerType !== 'touch') track(event, true);
+      }}
+      onPointerMove={(event) => {
+        if (drag.current?.id === event.pointerId) track(event, false);
+      }}
+      onPointerUp={(event) => {
+        const d = drag.current;
+        if (d?.id !== event.pointerId) return;
+        track(event, d.touch && !d.settled);
+        settle();
+        drag.current = null;
+      }}
+      onPointerCancel={() => {
+        clearTimeout(dwell.current);
+        drag.current = null;
+      }}
+      className="relative w-full cursor-pointer touch-pan-y select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--dir-focus-on-well)"
+      style={{ height: height || undefined, minHeight: height ? undefined : 560 }}
+    >
+      <canvas ref={baseRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
+      <canvas ref={overlayRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
+      {layout
+        ? manifest.sites.map((s, r) => (
+            <p
+              key={s.site_id}
               aria-hidden="true"
-              className="pointer-events-none absolute right-2 type-data text-small text-on-band-muted"
-              style={{ top: rowY(layout, 0) + layout.rowHeight - 18 }}
+              className="pointer-events-none absolute left-0 flex items-center gap-2 bg-band py-1 pr-3 pl-4 text-small text-on-band md:pl-6"
+              style={{ top: rowY(layout, r) }}
             >
-              {lowHz} Hz
-            </div>
-          ) : null}
-        </div>
-      </div>
+              <span className="flex bg-on-band p-0.5">
+                <StatusMark status={s.status} size={12} />
+              </span>
+              {REEF_NAMES[s.status] ?? s.status}
+            </p>
+          ))
+        : null}
+      {layout && layout.width >= 640
+        ? [
+            { hz: manifest.bands.high, name: 'high' },
+            { hz: manifest.bands.low, name: 'low' },
+          ].map(({ hz, name }) => (
+            <p
+              key={name}
+              aria-hidden="true"
+              className="pointer-events-none absolute right-0 bg-band px-2 font-data text-small text-on-band-muted"
+              style={{ top: (frequencyY(layout, 0, hz.low_hz, lowHz, highHz) + frequencyY(layout, 0, hz.high_hz, lowHz, highHz)) / 2 - 11 }}
+            >
+              {hz.high_hz >= 1000 ? `${hz.low_hz / 1000} to ${hz.high_hz / 1000} kHz` : `${hz.low_hz} to ${hz.high_hz} Hz`}
+            </p>
+          ))
+        : null}
+      {failed ? (
+        <p role="status" className="absolute inset-x-0 bottom-0 bg-ground p-3 text-ink">
+          Part of the picture did not load. The recordings still play; reload the page to try the picture again.
+        </p>
+      ) : null}
     </div>
   );
 }

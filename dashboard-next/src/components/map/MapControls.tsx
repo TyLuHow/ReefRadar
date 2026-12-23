@@ -2,16 +2,16 @@
 
 import { useState } from 'react';
 import { RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
-import { ReefStatus } from '@/types';
+import { STATUS_COLORS, type ReefStatus } from '@/types';
 import { REGIONS, type RegionBounds } from '@/lib/regions';
 
 const COUNTRIES = ['Indonesia', 'Australia', 'Kenya', 'Maldives', 'Mexico', 'USA', 'French Polynesia'];
 const STATUSES: { value: ReefStatus; label: string; color: string }[] = [
-  { value: 'healthy', label: 'Healthy', color: '#cd853f' },
-  { value: 'degraded', label: 'Degraded', color: '#6b6560' },
-  { value: 'restored_early', label: 'Restored (Early)', color: '#8b7355' },
-  { value: 'restored_mid', label: 'Restored (Mid)', color: '#c08081' },
-  { value: 'unknown', label: 'Unknown', color: '#a8a29e' },
+  { value: 'healthy', label: 'Healthy', color: STATUS_COLORS.healthy },
+  { value: 'degraded', label: 'Degraded', color: STATUS_COLORS.degraded },
+  { value: 'restored_early', label: 'Restored (Early)', color: STATUS_COLORS.restored_early },
+  { value: 'restored_mid', label: 'Restored (Mid)', color: STATUS_COLORS.restored_mid },
+  { value: 'unknown', label: 'Unknown', color: STATUS_COLORS.unknown },
 ];
 
 interface MapControlsProps {
@@ -49,10 +49,9 @@ export function MapControls({
         top: '16px',
         right: '16px',
         zIndex: 10,
-        background: 'rgba(26, 23, 20, 0.85)',
-        backdropFilter: 'blur(8px)',
-        border: '1px solid rgba(229, 225, 219, 0.1)',
-        borderRadius: '10px',
+        background: '#0b0d12',
+        border: '1px solid #2b3240',
+        borderRadius: 0,
         padding: collapsed ? '10px 16px' : '14px 16px',
         width: '200px',
       }}
@@ -61,10 +60,10 @@ export function MapControls({
       <button
         onClick={() => setCollapsed((c) => !c)}
         className="flex items-center justify-between w-full md:hidden"
-        style={{ color: '#e5e1db' }}
+        style={{ color: '#f6f3ec' }}
         aria-label={collapsed ? 'Expand controls' : 'Collapse controls'}
       >
-        <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+        <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
           Map Controls
         </span>
         {collapsed ? (
@@ -80,13 +79,13 @@ export function MapControls({
         {onRegionSelect && (
           <div className="mb-3">
             <p
-              className="text-xs font-semibold mb-2 uppercase tracking-wider hidden md:block"
+              className="text-xs font-semibold mb-2 hidden md:block"
               style={{ color: 'var(--text-muted)' }}
             >
               Jump to Region
             </p>
             <p
-              className="text-xs font-semibold mb-2 mt-2 uppercase tracking-wider md:hidden"
+              className="text-xs font-semibold mb-2 mt-2 md:hidden"
               style={{ color: 'var(--text-muted)' }}
             >
               Jump to Region
@@ -101,9 +100,9 @@ export function MapControls({
                 width: '100%',
                 padding: '6px 8px',
                 fontSize: '12px',
-                color: '#e5e1db',
-                background: 'rgba(26, 23, 20, 0.5)',
-                border: '1px solid rgba(229, 225, 219, 0.15)',
+                color: '#f6f3ec',
+                background: '#12161e',
+                border: '1px solid #2b3240',
                 borderRadius: '6px',
                 outline: 'none',
                 cursor: 'pointer',
@@ -120,8 +119,8 @@ export function MapControls({
                   key={region.id}
                   value={region.id}
                   style={{
-                    background: '#1a1714',
-                    color: '#e5e1db',
+                    background: '#0b0d12',
+                    color: '#f6f3ec',
                   }}
                 >
                   {region.name}
@@ -136,7 +135,7 @@ export function MapControls({
           <div
             style={{
               height: '1px',
-              background: 'rgba(229, 225, 219, 0.08)',
+              background: '#2b3240',
               marginBottom: '12px',
             }}
           />
@@ -144,7 +143,7 @@ export function MapControls({
 
         {/* Country filters */}
         <p
-          className="text-xs font-semibold mb-2 uppercase tracking-wider"
+          className="text-xs font-semibold mb-2"
           style={{ color: 'var(--text-muted)' }}
         >
           Country
@@ -167,12 +166,12 @@ export function MapControls({
                   className="w-3.5 h-3.5 rounded-sm border flex items-center justify-center text-xs transition-colors"
                   style={{
                     borderColor: checked
-                      ? '#cd853f'
-                      : 'rgba(229, 225, 219, 0.2)',
+                      ? '#96a9ff'
+                      : '#2b3240',
                     backgroundColor: checked
-                      ? 'rgba(205, 133, 63, 0.2)'
+                      ? 'rgba(150, 169, 255, 0.2)'
                       : 'transparent',
-                    color: checked ? '#cd853f' : 'transparent',
+                    color: checked ? '#96a9ff' : 'transparent',
                   }}
                 >
                   {checked && '\u2713'}
@@ -190,7 +189,7 @@ export function MapControls({
 
         {/* Status filters */}
         <p
-          className="text-xs font-semibold mb-2 uppercase tracking-wider"
+          className="text-xs font-semibold mb-2"
           style={{ color: 'var(--text-muted)' }}
         >
           Status
@@ -241,7 +240,7 @@ export function MapControls({
           <button
             onClick={onReset}
             className="flex items-center gap-1.5 text-xs w-full px-2 py-1.5 rounded-md transition-colors hover:bg-white/5"
-            style={{ color: '#cd853f' }}
+            style={{ color: '#96a9ff' }}
           >
             <RotateCcw className="w-3 h-3" />
             Reset Filters

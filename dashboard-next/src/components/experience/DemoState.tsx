@@ -1,5 +1,6 @@
 'use client';
 
+import { ClipPicture } from '@/features/reef-day';
 import { useState } from 'react';
 import { Play, Pause, ArrowLeft } from 'lucide-react';
 import { GlassPanel, GlassButton } from '@/components/ui/glass';
@@ -94,7 +95,7 @@ export function DemoState({ onGoLanding, onGoCompare }: DemoStateProps) {
           <div className="space-y-2">
             <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>Crossfade</p>
             <div className="flex items-center gap-3">
-              <span className="text-xs" style={{ color: '#cd853f' }}>H</span>
+              <span className="text-xs" style={{ color: '#95daf7' }}>H</span>
               <input
                 type="range"
                 min="0"
@@ -104,7 +105,7 @@ export function DemoState({ onGoLanding, onGoCompare }: DemoStateProps) {
                 onChange={(e) => audio.setCrossfade(parseFloat(e.target.value))}
                 className="flex-1 accent-ochre"
               />
-              <span className="text-xs" style={{ color: '#c08081' }}>D</span>
+              <span className="text-xs" style={{ color: '#d77540' }}>D</span>
             </div>
           </div>
 
@@ -124,10 +125,10 @@ export function DemoState({ onGoLanding, onGoCompare }: DemoStateProps) {
               been applied, so loudness differences may partly reflect recording conditions,
               not just reef condition.
             </p>
-            <div className="space-y-2">
+            <div className="space-y-6">
               <div className="flex items-start gap-2">
-                <span className="w-2 h-2 mt-1.5 rounded-full shrink-0" style={{ backgroundColor: '#cd853f' }} />
-                <div className="min-w-0">
+                <span className="w-2 h-2 mt-1.5 rounded-full shrink-0" style={{ backgroundColor: '#95daf7' }} />
+                <div className="min-w-0 flex-1">
                   <p>
                     <span className="text-bone font-medium">{pair.a.site_id}</span> -- recorded{' '}
                     {healthyDate} {healthyTime} (recorder clock, timezone unverified). Label
@@ -141,11 +142,14 @@ export function DemoState({ onGoLanding, onGoCompare }: DemoStateProps) {
                   >
                     {sourceLineText(pair.a)}
                   </p>
+                  <div className="mt-3">
+                    <ClipPicture clipId={pair.a.excerpt_id} progress={audio.duration > 0 ? audio.currentTime / audio.duration : 0} />
+                  </div>
                 </div>
               </div>
               <div className="flex items-start gap-2">
-                <span className="w-2 h-2 mt-1.5 rounded-full shrink-0" style={{ backgroundColor: '#c08081' }} />
-                <div className="min-w-0">
+                <span className="w-2 h-2 mt-1.5 rounded-full shrink-0" style={{ backgroundColor: '#d77540' }} />
+                <div className="min-w-0 flex-1">
                   <p>
                     <span className="text-bone font-medium">{pair.b.site_id}</span> -- recorded{' '}
                     {degradedDate} {degradedTime} (recorder clock, timezone unverified). Label
@@ -159,12 +163,15 @@ export function DemoState({ onGoLanding, onGoCompare }: DemoStateProps) {
                   >
                     {sourceLineText(pair.b)}
                   </p>
+                  <div className="mt-3">
+                    <ClipPicture clipId={pair.b.excerpt_id} progress={audio.duration > 0 ? audio.currentTime / audio.duration : 0} />
+                  </div>
                 </div>
               </div>
             </div>
             <p style={{ color: 'var(--text-dim)' }}>
-              Toggle frequency bands to isolate that range of the audio. The moving background
-              is decorative, not a spectrogram or a visualisation of these bands.
+              Toggle frequency bands to isolate that range of the audio. The pictures show each whole
+              recording, brighter where it is stronger, on one fixed scale from 50 Hz up to 8 kHz.
             </p>
           </div>
 

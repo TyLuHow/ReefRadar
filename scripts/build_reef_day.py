@@ -9,13 +9,14 @@ docs/level-up.md) into data/marrs/diel-20220908/.
 Outputs (committed):
 - dashboard-next/public/reef-day/20220908/<site>.png: an 8-bit greyscale image per site, 24 hours side
   by side, HOUR_COLS columns per hour (the whole minute, power-averaged into equal time slices) and ROWS
-  rows on a log frequency axis from F_LOW to F_HIGH Hz (top row highest). Each value is the level in dB
+  rows on a mel (pitch) axis from F_LOW to F_HIGH Hz (top row highest). Each value is the level in dB
   re full scale of the file, quantised onto the instrument's one fixed range (-120 to -50 dB, 255
   steps), computed exactly like the app's spectrogram (1024-point periodic Hann, hop 256, magnitudes
   normalised by 2 / sum(window)), then power-averaged. Uncalibrated: not sound pressure.
 - dashboard-next/public/audio/reef-day/20220908/<site>_<HH>.wav: EXCERPT_S seconds of each hour's
   minute, starting at EXCERPT_OFFSET_S, 16 kHz mono 16-bit, gain 0 (the samples are copied, not
   changed).
+- dashboard-next/public/reef-day/clips/<excerpt_id>.png: the same kind of picture for each gallery clip.
 - dashboard-next/public/reef-day/20220908/manifest.json: sites, labels with who assigned them, every
   hour's source file name, sha256 of the source WAV and of the excerpt, the excerpt's rms, the mean
   power of each band over the whole minute, sunrise and sunset, and the axis definition.
@@ -41,6 +42,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT / "data" / "marrs" / "diel-20220908"
 OUT_DIR = ROOT / "dashboard-next" / "public" / "reef-day" / "20220908"
 AUDIO_DIR = ROOT / "dashboard-next" / "public" / "audio" / "reef-day" / "20220908"
+CLIP_DIR = ROOT / "dashboard-next" / "public" / "reef-day" / "clips"
+CLIP_MANIFEST = ROOT / "dashboard-next" / "src" / "data" / "audio-manifest.json"
+CLIP_COLS = 480
 SITES_JSON = ROOT / "contracts" / "bucket" / "v3" / "sites.json"
 
 DAY = "2022-09-08"
@@ -48,8 +52,8 @@ UTC_OFFSET_H = 8
 SITES = ["ind_D1", "ind_N1", "ind_R1", "ind_H1"]
 FFT, HOP = 1024, 256
 DB_MIN, DB_MAX = -120.0, -50.0
-HOUR_COLS = 60
-ROWS = 160
+HOUR_COLS = 96
+ROWS = 192
 F_LOW, F_HIGH = 50.0, 8000.0
 EXCERPT_OFFSET_S, EXCERPT_S = 25.0, 10.0
 BANDS = {"low": (50.0, 800.0), "high": (2000.0, 7000.0)}
@@ -83,24 +87,29 @@ def power_spectrogram(samples: np.ndarray) -> np.ndarray:
     return mag ** 2
 
 
+def mel(hz):
+    return 2595.0 * np.log10(1.0 + np.asarray(hz, dtype=float) / 700.0)
+
+
 def row_edges() -> np.ndarray:
-    return np.geomspace(F_LOW, F_HIGH, ROWS + 1)
+    """Row edges evenly spaced on the mel (pitch) scale, so both cited bands get room."""
+    return 700.0 * (10 ** (np.linspace(mel(F_LOW), mel(F_HIGH), ROWS + 1) / 2595.0) - 1.0)
 
 
-def hour_tile(power: np.ndarray, rate: int) -> np.ndarray:
-    """ROWS x HOUR_COLS uint8 levels (row 0 = highest frequency)."""
+def hour_tile(power: np.ndarray, rate: int, n_cols: int = HOUR_COLS) -> np.ndarray:
+    """ROWS x n_cols uint8 levels (row 0 = highest frequency)."""
     freqs = np.arange(power.shape[1]) * rate / FFT
-    slices = np.array_split(np.arange(power.shape[0]), HOUR_COLS)
+    slices = np.array_split(np.arange(power.shape[0]), n_cols)
     cols = np.stack([power[s].mean(axis=0) for s in slices])  # HOUR_COLS x bins
     edges = row_edges()
-    tile = np.empty((ROWS, HOUR_COLS))
+    tile = np.empty((ROWS, n_cols))
     for r in range(ROWS):
         lo, hi = edges[r], edges[r + 1]
         sel = (freqs >= lo) & (freqs < hi)
         if sel.any():
             col = cols[:, sel].mean(axis=1)
         else:  # a row narrower than one FFT bin takes the bin whose centre is nearest the row's centre
-            col = cols[:, int(np.argmin(np.abs(freqs - math.sqrt(lo * hi))))]
+            col = cols[:, int(np.argmin(np.abs(freqs - (lo + hi) / 2)))]
         tile[ROWS - 1 - r] = col
     db = 10 * np.log10(np.maximum(tile, 1e-20))
     return np.clip(np.round((db - DB_MIN) / (DB_MAX - DB_MIN) * 255), 0, 255).astype(np.uint8)
@@ -134,7 +143,7 @@ def solar_events(lat: float, lon: float, day: date, utc_offset_h: float) -> dict
     return out
 
 
-def png_gray(path: Path, a: np.ndarray) -> bytes:
+def png_gray(a: np.ndarray) -> bytes:
     h, w = a.shape
     raw = b"".join(b"\x00" + a[y].tobytes() for y in range(h))
 
@@ -160,10 +169,20 @@ def sha256(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
 
+def clip_pictures() -> dict[str, bytes]:
+    """The same picture for each gallery clip already committed under public/audio, whole clip, CLIP_COLS wide."""
+    files = {}
+    for sample in json.loads(CLIP_MANIFEST.read_text())["gallery"]["samples"]:
+        samples, rate, _ = read_wav(ROOT / "dashboard-next" / "public" / sample["audio_path"].lstrip("/"))
+        png = png_gray(hour_tile(power_spectrogram(samples), rate, CLIP_COLS))
+        files[str((CLIP_DIR / f"{sample['id']}.png").relative_to(ROOT))] = png
+    return files
+
+
 def build() -> dict[str, bytes]:
     sites_doc = json.loads(SITES_JSON.read_text())
     by_id = {s["site_id"]: s for s in (sites_doc.get("sites") if isinstance(sites_doc, dict) else sites_doc)}
-    files: dict[str, bytes] = {}
+    files: dict[str, bytes] = clip_pictures()
     manifest_sites = []
     for site in SITES:
         meta = by_id[site]
@@ -193,13 +212,13 @@ def build() -> dict[str, bytes]:
                 "band_mean_db": {k: band_mean_db(power, rate, lo, hi) for k, (lo, hi) in BANDS.items()},
             })
         image = np.concatenate(tiles, axis=1)
-        png = png_gray(OUT_DIR / f"{site}.png", image)
+        png = png_gray(image)
         files[str((OUT_DIR / f"{site}.png").relative_to(ROOT))] = png
         manifest_sites.append({
             "site_id": site,
             "status": meta["status"],
-            "lat": meta["lat"],
-            "lon": meta["lon"],
+            "lat": meta["latitude"],
+            "lon": meta["longitude"],
             "label": {
                 "label_original": meta["label_original"],
                 "label_definition": meta["label_definition"],
@@ -220,7 +239,7 @@ def build() -> dict[str, bytes]:
         "sun": {**solar_events(lat, lon, date(2022, 9, 8), UTC_OFFSET_H), "method": "NOAA solar position equations at the sites' mean position, zenith 90.833 deg"},
         "citation": CITATION,
         "axis": {
-            "frequency": {"scale": "log", "low_hz": F_LOW, "high_hz": F_HIGH, "rows": ROWS, "row_0": "highest"},
+            "frequency": {"scale": "mel", "formula": "2595 log10(1 + f / 700)", "low_hz": F_LOW, "high_hz": F_HIGH, "rows": ROWS, "row_0": "highest"},
             "time": {"hours": 24, "columns_per_hour": HOUR_COLS, "each_hour": "the one minute recorded from HH:00:00, power-averaged into equal slices"},
             "level": {"db_min": DB_MIN, "db_max": DB_MAX, "steps": 255, "unit": "dB re full scale of the file, uncalibrated", "fft": FFT, "hop": HOP, "window": "hann (periodic)"},
         },

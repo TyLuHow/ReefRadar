@@ -219,7 +219,7 @@ export function SpectrogramCanvas({
             position: 'relative',
             flexShrink: 0,
             fontSize: 10,
-            color: '#a8a29e',
+            color: '#b9becb',
             userSelect: 'none',
           }}
         >
@@ -260,7 +260,7 @@ export function SpectrogramCanvas({
         style={{
           flex: 1,
           borderRadius: 4,
-          background: '#0f0d0b',
+          background: '#05070a',
         }}
       />
     </div>

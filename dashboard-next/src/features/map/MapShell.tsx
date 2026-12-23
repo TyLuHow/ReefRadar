@@ -42,10 +42,10 @@ function WebGLFallback({ height, compact = false }: { height: string; compact?: 
         position: 'relative',
         height,
         width: '100%',
-        borderRadius: '12px',
+        borderRadius: 0,
         overflow: 'hidden',
-        background: 'rgba(26, 23, 20, 0.6)',
-        border: '1px solid rgba(229, 225, 219, 0.08)',
+        background: '#12161e',
+        border: '1px solid #2b3240',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -59,7 +59,7 @@ function WebGLFallback({ height, compact = false }: { height: string; compact?: 
         height={compact ? 32 : 48}
         viewBox="0 0 24 24"
         fill="none"
-        stroke="#cd853f"
+        stroke="#96a9ff"
         strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -67,11 +67,11 @@ function WebGLFallback({ height, compact = false }: { height: string; compact?: 
         <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z" />
         <circle cx="12" cy="10" r="3" />
       </svg>
-      <p style={{ color: '#e9dcc9', fontSize: '16px', fontWeight: 500, textAlign: 'center' }}>
+      <p style={{ color: '#f6f3ec', fontSize: '16px', fontWeight: 500, textAlign: 'center' }}>
         WebGL is required for the interactive map
       </p>
       {!compact && (
-        <p style={{ color: '#a8a29e', fontSize: '13px', textAlign: 'center', maxWidth: '360px' }}>
+        <p style={{ color: '#b9becb', fontSize: '13px', textAlign: 'center', maxWidth: '360px' }}>
           Your browser or device does not support WebGL, which is needed to render
           the 3D map. Please try a recent version of Chrome, Edge, or Safari.
         </p>
@@ -90,10 +90,10 @@ function MapFailurePanel({ height }: { height: string }) {
         position: 'relative',
         height,
         width: '100%',
-        borderRadius: '12px',
+        borderRadius: 0,
         overflow: 'hidden',
-        background: 'rgba(26, 23, 20, 0.6)',
-        border: '1px solid rgba(192, 128, 129, 0.15)',
+        background: '#12161e',
+        border: '1px solid rgba(215, 117, 64, 0.15)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -107,7 +107,7 @@ function MapFailurePanel({ height }: { height: string }) {
         height="40"
         viewBox="0 0 24 24"
         fill="none"
-        stroke="#c08081"
+        stroke="#d77540"
         strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -116,10 +116,10 @@ function MapFailurePanel({ height }: { height: string }) {
         <path d="M12 9v4" />
         <path d="M12 17h.01" />
       </svg>
-      <p style={{ color: '#e9dcc9', fontSize: '15px', fontWeight: 500, textAlign: 'center' }}>
+      <p style={{ color: '#f6f3ec', fontSize: '15px', fontWeight: 500, textAlign: 'center' }}>
         Map failed to initialize
       </p>
-      <p style={{ color: '#a8a29e', fontSize: '13px', textAlign: 'center', maxWidth: '360px' }}>
+      <p style={{ color: '#b9becb', fontSize: '13px', textAlign: 'center', maxWidth: '360px' }}>
         The map could not be displayed. This can happen with a blocked network request, certain
         GPU drivers or browser configurations. Try reloading or using a
         different browser.
@@ -238,15 +238,15 @@ export function MapShell({ height, className, ariaLabel, compactFallback = false
           position: 'relative',
           height,
           width: '100%',
-          borderRadius: '12px',
+          borderRadius: 0,
           overflow: 'hidden',
-          background: 'rgba(26, 23, 20, 0.5)',
+          background: '#12161e',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <p style={{ color: '#a8a29e', fontSize: '14px' }}>Initializing map...</p>
+        <p style={{ color: '#b9becb', fontSize: '14px' }}>Initializing map...</p>
       </div>
     );
   }
@@ -277,7 +277,7 @@ export function MapShell({ height, className, ariaLabel, compactFallback = false
             position: 'relative',
             height,
             width: '100%',
-            borderRadius: '12px',
+            borderRadius: 0,
             overflow: 'hidden',
           }}
         >

@@ -102,7 +102,7 @@ describe('app/global-error.tsx (root layout failure)', () => {
     expect(markup).not.toContain('secret');
     expect(markup).not.toContain('x.example');
     // Static values from the UI-SPEC.
-    expect(markup).toContain('#1a1714');
+    expect(markup).toContain('#0b0d12');
     expect(markup).toContain('rgba(255,255,255,0.05)');
   });
 

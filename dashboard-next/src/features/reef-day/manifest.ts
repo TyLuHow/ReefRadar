@@ -44,7 +44,7 @@ export interface ReefDayManifest {
   sun: { sunrise: string; sunset: string; method: string };
   citation: { dataset: string; title: string; authors: string; doi: string; licence: string; licence_url: string };
   axis: {
-    frequency: { scale: 'log'; low_hz: number; high_hz: number; rows: number; row_0: 'highest' };
+    frequency: { scale: 'mel'; formula: string; low_hz: number; high_hz: number; rows: number; row_0: 'highest' };
     time: { hours: number; columns_per_hour: number; each_hour: string };
     level: { db_min: number; db_max: number; steps: number; unit: string; fft: number; hop: number; window: string };
   };
@@ -61,7 +61,8 @@ export function isReefDayManifest(value: unknown): value is ReefDayManifest {
     Array.isArray(v.sites) &&
     v.sites.length > 0 &&
     v.sites.every((s) => Array.isArray(s.hours) && s.hours.length === 24 && typeof s.image === 'string') &&
-    typeof v.axis?.frequency?.rows === 'number' &&
+    v.axis?.frequency?.scale === 'mel' &&
+    typeof v.axis.frequency.rows === 'number' &&
     typeof v.axis?.time?.columns_per_hour === 'number'
   );
 }

@@ -8,7 +8,7 @@ import { SiteFilters } from '@/components/sites';
 import { STATUS_COLORS, Site } from '@/types';
 import { formatStatus } from '@/lib/utils';
 import { deriveSiteStats, formatList } from '@/lib/site-stats';
-import { Map, AlertCircle, Globe, Activity, Layers } from 'lucide-react';
+import { Map, AlertCircle, Globe, Layers } from 'lucide-react';
 
 // Dynamic import for the MapLibre map: it needs the browser (WebGL2), so no SSR
 const WorldMap = dynamic(
@@ -18,7 +18,7 @@ const WorldMap = dynamic(
     loading: () => (
       <div
         className="rounded-lg p-8 text-center h-[400px] flex items-center justify-center"
-        style={{ background: 'rgba(37, 34, 32, 0.5)', border: '1px solid rgba(229, 225, 219, 0.1)' }}
+        style={{ background: '#12161e', border: '1px solid #2b3240' }}
       >
         <div className="animate-pulse">
           <Map className="w-16 h-16 text-ochre mx-auto mb-4 opacity-50" />
@@ -73,15 +73,15 @@ export default function SitesPage() {
   return (
     <div
       className="min-h-screen"
-      style={{ background: 'linear-gradient(180deg, var(--bg-abyss) 0%, var(--bg-depths) 40%, var(--bg-surface) 100%)' }}
+      style={{ background: 'var(--bg-abyss)' }}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="mx-auto max-w-[96rem] px-4 py-10 sm:px-6 lg:px-8 xl:px-12">
         {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold mb-4" style={{ color: 'var(--text-primary)' }}>
+        <div className="mb-10">
+          <h1 className="hero-text mb-4" style={{ color: 'var(--text-primary)' }}>
             Reference Sites
           </h1>
-          <p className="text-lg max-w-2xl mx-auto" style={{ color: 'var(--text-secondary)' }}>
+          <p className="text-lg max-w-2xl" style={{ color: 'var(--text-secondary)' }}>
             Explore the reference reef sites used for acoustic comparison and health
             classification
           </p>
@@ -89,101 +89,34 @@ export default function SitesPage() {
 
         {/* Stats Cards -- every count derived from /sites (D-18); these cards
             (excluding Total) sum to Total, Unknown included. */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
-          <div className="glass-panel p-6">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: 'rgba(205, 133, 63, 0.15)' }}>
-                <Globe className="w-5 h-5 text-ochre" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>{stats.total}</p>
-                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Total Sites</p>
-              </div>
+        <dl className="mb-10 grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
+          {(
+            [
+              ['Total Sites', stats.total, null],
+              ['Healthy', statusCounts.healthy || 0, 'healthy'],
+              ['Degraded', statusCounts.degraded || 0, 'degraded'],
+              ['Restored (Early)', statusCounts.restored_early || 0, 'restored_early'],
+              ['Restored (Mid)', statusCounts.restored_mid || 0, 'restored_mid'],
+              ['Unknown', statusCounts.unknown || 0, 'unknown'],
+            ] as const
+          ).map(([label, value, status]) => (
+            <div key={label} className="flex flex-col-reverse justify-end border-t-4 pt-3" style={{ borderColor: status ? STATUS_COLORS[status] : 'var(--text-primary)' }}>
+              <dt className="text-base" style={{ color: 'var(--text-secondary)' }}>{label}</dt>
+              <dd className="numeral-display">{value}</dd>
             </div>
-          </div>
-
-          <div className="glass-panel p-6">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: 'rgba(205, 133, 63, 0.1)' }}>
-                <Activity className="w-5 h-5 text-status-healthy" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-                  {statusCounts.healthy || 0}
-                </p>
-                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Healthy</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="glass-panel p-6">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: 'rgba(107, 101, 96, 0.15)' }}>
-                <Activity className="w-5 h-5 text-status-degraded" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-                  {statusCounts.degraded || 0}
-                </p>
-                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Degraded</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="glass-panel p-6">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: 'rgba(139, 115, 85, 0.15)' }}>
-                <Activity className="w-5 h-5 text-status-restoring-early" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-                  {statusCounts.restored_early || 0}
-                </p>
-                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Restored (Early)</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="glass-panel p-6">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: 'rgba(192, 128, 129, 0.15)' }}>
-                <Activity className="w-5 h-5 text-status-restoring-mid" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-                  {statusCounts.restored_mid || 0}
-                </p>
-                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Restored (Mid)</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="glass-panel p-6">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: 'rgba(168, 162, 158, 0.15)' }}>
-                <Activity className="w-5 h-5" style={{ color: 'var(--text-dim)' }} />
-              </div>
-              <div>
-                <p className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-                  {statusCounts.unknown || 0}
-                </p>
-                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Unknown</p>
-              </div>
-            </div>
-          </div>
-        </div>
+          ))}
+        </dl>
 
         {/* Interactive Map */}
         <div className="glass-panel p-6 mb-8">
           <h2 className="text-lg font-semibold mb-4 flex items-center" style={{ color: 'var(--text-primary)' }}>
-            <Map className="w-5 h-5 mr-2 text-ochre" />
             Global Distribution
           </h2>
 
           {isLoading ? (
             <div
               className="rounded-lg p-8 text-center h-[400px] flex items-center justify-center"
-              style={{ background: 'rgba(37, 34, 32, 0.5)', border: '1px solid rgba(229, 225, 219, 0.1)' }}
+              style={{ background: '#12161e', border: '1px solid #2b3240' }}
             >
               <div className="animate-pulse">
                 <Map className="w-16 h-16 text-ochre mx-auto mb-4 opacity-50" />
@@ -201,8 +134,8 @@ export default function SitesPage() {
           )}
 
           {/* Map Legend */}
-          <div className="mt-4 pt-4" style={{ borderTop: '1px solid rgba(229, 225, 219, 0.1)' }}>
-            <p className="text-sm text-center" style={{ color: 'var(--text-muted)' }}>
+          <div className="mt-4 pt-4" style={{ borderTop: '1px solid #2b3240' }}>
+            <p className="text-base" style={{ color: 'var(--text-muted)' }}>
               Click on a marker to view site details.{' '}
               {sitesData
                 ? `Reference sites span ${stats.countryCount} countries: ${formatList(stats.countries)}.`
@@ -231,12 +164,12 @@ export default function SitesPage() {
             {error && (
               <div
                 className="rounded-xl p-6 mb-8"
-                style={{ background: 'rgba(192, 128, 129, 0.1)', border: '1px solid rgba(192, 128, 129, 0.3)' }}
+                style={{ background: 'rgba(215, 117, 64, 0.1)', border: '1px solid rgba(215, 117, 64, 0.3)' }}
               >
                 <div className="flex items-start space-x-3">
-                  <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" style={{ color: '#c08081' }} />
+                  <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" style={{ color: '#d77540' }} />
                   <div>
-                    <p className="font-medium" style={{ color: '#c08081' }}>Failed to load sites</p>
+                    <p className="font-medium" style={{ color: '#d77540' }}>Failed to load sites</p>
                     <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
                       {error instanceof Error ? error.message : 'An error occurred'}
                     </p>
@@ -266,7 +199,7 @@ export default function SitesPage() {
                   onClick={() => setViewMode('grid')}
                   className={`p-2 rounded-lg ${
                     viewMode === 'grid'
-                      ? 'bg-ochre text-white'
+                      ? 'bg-ochre text-abyss'
                       : 'text-warm-gray hover:bg-white/5'
                   }`}
                   style={viewMode !== 'grid' ? { background: 'var(--glass-bg)' } : undefined}

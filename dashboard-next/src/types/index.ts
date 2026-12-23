@@ -208,20 +208,20 @@ export interface ApiError {
 
 // Status colors mapping
 export const STATUS_COLORS: Record<ReefStatus, string> = {
-  healthy: '#cd853f',
-  degraded: '#6b6560',
-  restored_early: '#8b7355',
-  restored_mid: '#c08081',
-  unknown: '#a8a29e',
+  healthy: '#95daf7',
+  degraded: '#d77540',
+  restored_early: '#fac06d',
+  restored_mid: '#2c95ca',
+  unknown: '#a1a5ac',
 };
 
 // Status marker colors for map (hex colors)
 export const STATUS_MARKER_COLORS: Record<ReefStatus, string> = {
-  healthy: '#cd853f',
-  degraded: '#6b6560',
-  restored_early: '#8b7355',
-  restored_mid: '#c08081',
-  unknown: '#a8a29e',
+  healthy: '#95daf7',
+  degraded: '#d77540',
+  restored_early: '#fac06d',
+  restored_mid: '#2c95ca',
+  unknown: '#a1a5ac',
 };
 
 // Extended Site interface with region

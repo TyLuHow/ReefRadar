@@ -69,7 +69,7 @@ describe('SitesPage on the contract', () => {
     renderPage();
     const card = async (id: string) => {
       const heading = await screen.findByRole('heading', { level: 3, name: id });
-      return heading.closest('.glass-panel') as HTMLElement;
+      return heading.closest('[data-site-card]') as HTMLElement;
     };
     const ind = await card('ind_H1');
     expect(ind).toHaveTextContent('South Sulawesi, Indonesia');
@@ -87,7 +87,7 @@ describe('SitesPage on the contract', () => {
   it('builds the Google Maps link from numbers only', async () => {
     renderPage();
     const heading = await screen.findByRole('heading', { level: 3, name: 'ind_H1' });
-    const card = heading.closest('.glass-panel') as HTMLElement;
+    const card = heading.closest('[data-site-card]') as HTMLElement;
     fireEvent.click(within(card).getByRole('button', { name: /more details/i }));
     const link = within(card).getByRole('link', { name: /view on google maps/i });
     expect(link).toHaveAttribute('href', 'https://www.google.com/maps?q=-4.9216,119.316922');

@@ -53,7 +53,7 @@ test.describe('landing gallery', () => {
     }
 
     const audioRequest = page.waitForRequest(/\/audio\/marrs\/.*\.wav$/);
-    await page.locator('main button[aria-label="Play"]').first().click();
+    await page.getByTestId('sample-gallery').getByRole('button', { name: 'Play', exact: true }).first().click();
     const request = await audioRequest;
     const response = await request.response();
     expect([200, 206]).toContain(response?.status());
@@ -64,7 +64,7 @@ test.describe('landing gallery', () => {
     await page.goto('/');
     await waitForGalleryLoaded(page);
 
-    const cards = page.locator('main section').first().locator('> div > div.snap-start');
+    const cards = page.getByTestId('sample-gallery').locator('article');
     await expect(cards.first()).toBeVisible();
     const firstCardText = await cards.first().textContent();
     expect(firstCardText).toContain('Reference label:');

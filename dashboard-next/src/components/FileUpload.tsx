@@ -84,11 +84,11 @@ export function FileUpload({
     return (
       <div
         className="rounded-xl p-6"
-        style={{ border: '2px solid #cd853f', background: 'rgba(205, 133, 63, 0.08)' }}
+        style={{ border: '2px solid #96a9ff', background: 'rgba(150, 169, 255, 0.08)' }}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
-            <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{ background: 'rgba(205, 133, 63, 0.15)' }}>
+            <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{ background: 'rgba(150, 169, 255, 0.15)' }}>
               <File className="w-6 h-6 text-ochre" />
             </div>
             <div>
@@ -128,8 +128,8 @@ export function FileUpload({
           error && 'border-dusty-rose'
         )}
         style={{
-          borderColor: isDragging ? '#cd853f' : error ? '#c08081' : 'var(--glass-border)',
-          background: isDragging ? 'rgba(205, 133, 63, 0.08)' : error ? 'rgba(192, 128, 129, 0.08)' : 'transparent',
+          borderColor: isDragging ? '#96a9ff' : error ? '#d77540' : 'var(--glass-border)',
+          background: isDragging ? 'rgba(150, 169, 255, 0.08)' : error ? 'rgba(215, 117, 64, 0.08)' : 'transparent',
         }}
       >
         <input
@@ -146,8 +146,8 @@ export function FileUpload({
               'mx-auto w-16 h-16 rounded-full flex items-center justify-center transition-colors',
             )}
             style={{
-              background: isDragging ? 'rgba(205, 133, 63, 0.3)' : 'var(--glass-bg)',
-              color: isDragging ? '#cd853f' : 'var(--text-dim)',
+              background: isDragging ? 'rgba(150, 169, 255, 0.3)' : 'var(--glass-bg)',
+              color: isDragging ? '#96a9ff' : 'var(--text-dim)',
             }}
           >
             <Upload className="w-8 h-8" />
@@ -171,7 +171,7 @@ export function FileUpload({
       </div>
 
       {error && (
-        <div className="mt-3 flex items-center space-x-2 text-sm" style={{ color: '#c08081' }}>
+        <div className="mt-3 flex items-center space-x-2 text-sm" style={{ color: '#d77540' }}>
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>

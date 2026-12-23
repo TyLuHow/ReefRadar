@@ -51,9 +51,8 @@ export function MapLegend({ statusCounts }: { statusCounts: Record<string, numbe
     <div
       className="absolute bottom-4 right-4 z-10 rounded-lg shadow-lg p-3"
       style={{
-        background: 'rgba(26, 23, 20, 0.85)',
-        backdropFilter: 'blur(8px)',
-        border: '1px solid rgba(229, 225, 219, 0.1)',
+        background: '#0b0d12',
+        border: '1px solid #2b3240',
       }}
     >
       <h4 className="text-xs font-semibold mb-2" style={{ color: 'var(--text-muted)' }}>

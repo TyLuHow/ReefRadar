@@ -15,8 +15,8 @@ export function ProcessingOverlay({ stageLabel, detail }: ProcessingOverlayProps
         <div
           className="absolute inset-0 rounded-full border-2 border-transparent"
           style={{
-            borderTopColor: '#cd853f',
-            borderRightColor: '#cd853f',
+            borderTopColor: '#96a9ff',
+            borderRightColor: '#96a9ff',
             animation: 'spin-clockwise 1.5s linear infinite',
           }}
         />
@@ -24,8 +24,8 @@ export function ProcessingOverlay({ stageLabel, detail }: ProcessingOverlayProps
         <div
           className="absolute inset-3 rounded-full border-2 border-transparent"
           style={{
-            borderTopColor: '#c08081',
-            borderLeftColor: '#c08081',
+            borderTopColor: '#d77540',
+            borderLeftColor: '#d77540',
             animation: 'spin-counter 1.2s linear infinite',
           }}
         />

@@ -2,47 +2,40 @@
 
 import Link from 'next/link';
 import { useLegacySitesResponse } from '@/features/contract';
+import { ReefDay } from '@/features/reef-day';
 import { deriveSiteStats } from '@/lib/site-stats';
 import { SampleGallery } from '@/components/gallery/SampleGallery';
 
+/**
+ * The front door: one real day at four reefs, drawn and playable (docs/level-up.md), then the ways in and
+ * the sample recordings. The instrument surface supplies the type and colour tokens.
+ */
 export default function LandingPage() {
   const { data: sitesData } = useLegacySitesResponse();
   const stats = deriveSiteStats(sitesData);
 
   return (
-    <div className="relative min-h-screen bg-abyss">
-      {/* Content */}
-      <div className="relative z-10">
-        {/* Hero */}
-        <header className="flex flex-col items-center pt-16 pb-12 px-4">
-          <h1 className="hero-text text-bone text-center mb-3">ReefRadar</h1>
-          <p
-            className="text-sm tracking-wide text-center max-w-md"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            Listen to real underwater recordings from reference reefs labelled by the
-            researchers who recorded them, compare sites recorded at the same location,
-            and see which reference recordings your own recording most resembles.
-          </p>
-
-          {/* Quick nav */}
-          <div className="flex items-center gap-6 mt-6 text-xs" style={{ color: 'var(--text-muted)' }}>
-            <Link href="/experience" className="hover:text-bone transition-colors">
-              Skip to analyzer
+    <div data-surface="instrument" className="bg-ground font-body text-ink">
+      <ReefDay headingLevel={1} />
+      <div className="grid gap-x-12 gap-y-6 px-(--gutter) py-12 lg:grid-cols-[1fr_auto] lg:items-center">
+        <p className="max-w-[62ch] text-lead text-pretty">
+          Listen to real underwater recordings from reference reefs labelled by the researchers who recorded them, compare
+          sites recorded at the same location, and see which reference recordings your own recording most resembles.
+        </p>
+        <nav aria-label="Ways in" className="flex flex-col text-body">
+          {[
+            { href: '/experience', label: 'Skip to analyzer' },
+            { href: '/dashboard/map', label: `Explore the reference sites${sitesData ? ` (${stats.total})` : ' (—)'}` },
+            { href: '/about', label: 'About' },
+          ].map(({ href, label }) => (
+            <Link key={href} href={href} className="flex min-h-11 items-center text-accent underline underline-offset-4 hover:decoration-2">
+              {label}
             </Link>
-            <Link href="/dashboard/map" className="hover:text-bone transition-colors">
-              Explore the reference sites{sitesData ? ` (${stats.total})` : ' (—)'}
-            </Link>
-            <Link href="/about" className="hover:text-bone transition-colors">
-              About
-            </Link>
-          </div>
-        </header>
-
-        {/* Gallery */}
-        <main className="max-w-5xl mx-auto px-4 sm:px-6 pb-20">
-          <SampleGallery />
-        </main>
+          ))}
+        </nav>
+      </div>
+      <div className="px-(--gutter) pb-16">
+        <SampleGallery />
       </div>
     </div>
   );

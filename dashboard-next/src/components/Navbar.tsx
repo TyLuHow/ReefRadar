@@ -3,149 +3,85 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  Waves,
-  LayoutDashboard,
-  Upload,
-  MapPin,
-  GitCompare,
-  Compass,
-  Info,
-  Headphones,
-  Menu,
-  X,
-} from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const navItems = [
-  { href: '/experience', label: 'Experience', icon: Headphones },
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/dashboard/analyze', label: 'Analyze', icon: Upload },
-  { href: '/dashboard/map', label: 'Map', icon: MapPin },
-  { href: '/dashboard/compare', label: 'Compare', icon: GitCompare },
-  { href: '/sites', label: 'Sites', icon: Compass },
-  { href: '/about', label: 'About', icon: Info },
+  { href: '/experience', label: 'Experience' },
+  { href: '/dashboard', label: 'Dashboard' },
+  { href: '/dashboard/analyze', label: 'Analyze' },
+  { href: '/dashboard/map', label: 'Map' },
+  { href: '/dashboard/compare', label: 'Compare' },
+  { href: '/sites', label: 'Sites' },
+  { href: '/about', label: 'About' },
 ];
 
 /**
  * PERF-06: the navbar uses a fixed high-contrast palette; do not bind it to dynamic theme tokens.
+ * The wordmark is type, not a logo, and the current page is underlined, as in the instrument header.
  */
+function isCurrent(pathname: string, href: string): boolean {
+  if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/dashboard/';
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Dark theme on all pages
-  const isDark = true;
-
   return (
-    <nav
-      className={cn(
-        'sticky top-0 z-50 border-b transition-colors duration-200',
-        isDark
-          ? 'bg-abyss/80 backdrop-blur-md border-white/5'
-          : 'bg-white border-gray-200',
-      )}
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          {/* Logo and Brand */}
-          <div className="flex items-center">
-            <Link href="/" className="flex items-center space-x-2">
-              <div
+    <nav aria-label="Main" className="sticky top-0 z-50 border-b border-[#2b3240] bg-abyss text-bone">
+      <div className="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8 xl:px-12">
+        <Link href="/" className="font-(family-name:--font-newsreader-roman) text-[1.75rem] leading-none font-semibold text-bone">
+          ReefRadar
+        </Link>
+
+        <div className="hidden items-center gap-6 md:flex">
+          {navItems.map(({ href, label }) => {
+            const current = isCurrent(pathname, href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={current ? 'page' : undefined}
                 className={cn(
-                  'w-10 h-10 rounded-lg flex items-center justify-center',
-                  isDark ? 'bg-ochre/20' : 'bg-ochre',
+                  'inline-flex min-h-11 items-center text-base underline-offset-8 hover:underline',
+                  current ? 'font-semibold text-bone underline decoration-2' : 'text-[#c9ceda] hover:text-bone',
                 )}
               >
-                <Waves className={cn('w-6 h-6', isDark ? 'text-ochre' : 'text-white')} />
-              </div>
-              <span
-                className={cn(
-                  'text-xl font-bold',
-                  isDark ? 'text-white' : 'text-ochre',
-                )}
-              >
-                ReefRadar
-              </span>
-            </Link>
-          </div>
-
-          {/* Desktop Navigation Links */}
-          <div className="hidden md:flex items-center space-x-1">
-            {navItems.map(({ href, label, icon: Icon }) => {
-              const isActive =
-                pathname === href ||
-                (href !== '/' && href !== '/dashboard' && pathname.startsWith(href)) ||
-                (href === '/dashboard' && pathname === '/dashboard');
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  className={cn(
-                    'flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
-                    isDark
-                      ? isActive
-                        ? 'bg-white/10 text-white'
-                        : 'text-white/60 hover:bg-white/5 hover:text-white/90'
-                      : isActive
-                        ? 'bg-muted-tan/20 text-ochre'
-                        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
-                  )}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{label}</span>
-                </Link>
-              );
-            })}
-          </div>
-
-          {/* Mobile hamburger */}
-          <div className="md:hidden flex items-center">
-            <button
-              onClick={() => setMobileOpen(!mobileOpen)}
-              className={cn(
-                'p-2 rounded-lg transition-colors',
-                isDark ? 'text-white/80 hover:bg-white/10' : 'text-gray-600 hover:bg-gray-100',
-              )}
-              aria-label="Toggle menu"
-            >
-              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
+                {label}
+              </Link>
+            );
+          })}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileOpen(!mobileOpen)}
+          className="flex size-11 items-center justify-center text-bone md:hidden"
+          aria-label="Toggle menu"
+          aria-expanded={mobileOpen}
+        >
+          {mobileOpen ? <X className="size-6" /> : <Menu className="size-6" />}
+        </button>
       </div>
 
-      {/* Mobile dropdown */}
       {mobileOpen && (
-        <div
-          className={cn(
-            'md:hidden border-t px-4 pb-4 pt-2 space-y-1',
-            isDark ? 'bg-abyss border-white/5' : 'bg-white border-gray-200',
-          )}
-        >
-          {navItems.map(({ href, label, icon: Icon }) => {
-            const isActive =
-              pathname === href ||
-              (href !== '/' && href !== '/dashboard' && pathname.startsWith(href)) ||
-              (href === '/dashboard' && pathname === '/dashboard');
+        <div className="border-t border-[#2b3240] bg-abyss px-4 pb-4 md:hidden">
+          {navItems.map(({ href, label }) => {
+            const current = isCurrent(pathname, href);
             return (
               <Link
                 key={href}
                 href={href}
                 onClick={() => setMobileOpen(false)}
+                aria-current={current ? 'page' : undefined}
                 className={cn(
-                  'flex items-center space-x-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                  isDark
-                    ? isActive
-                      ? 'bg-white/10 text-white'
-                      : 'text-white/60 hover:bg-white/5 hover:text-white'
-                    : isActive
-                      ? 'bg-muted-tan/20 text-ochre'
-                      : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
+                  'flex min-h-14 items-center border-b border-[#2b3240] text-base underline-offset-8',
+                  current ? 'font-semibold text-bone underline decoration-2' : 'text-[#c9ceda]',
                 )}
               >
-                <Icon className="w-4 h-4" />
-                <span>{label}</span>
+                {label}
               </Link>
             );
           })}

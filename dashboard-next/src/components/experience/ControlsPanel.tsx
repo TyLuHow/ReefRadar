@@ -42,7 +42,7 @@ export function ControlsPanel({
   const classification = analysisData.classification;
   if (!classification) return null;
 
-  const statusColor = STATUS_COLORS[classification.label] || '#a8a29e';
+  const statusColor = STATUS_COLORS[classification.label] || '#b9becb';
   const integerPercentages = toIntegerPercentages(classification.probabilities);
   const topPercentage = integerPercentages[classification.label] ?? 0;
 

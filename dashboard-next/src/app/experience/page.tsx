@@ -178,7 +178,7 @@ function LandingState({ dispatch }: { dispatch: React.Dispatch<ExperienceAction>
 
       <div className="relative z-10 flex-1 flex items-center justify-center px-4">
         <div className="max-w-lg w-full space-y-6 text-center">
-          <h1 className="text-2xl font-light text-bone">Analyze Reef Audio</h1>
+          <h1 className="hero-text text-bone">Analyze Reef Audio</h1>
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
             Upload a WAV recording to classify reef health, or explore demo audio
           </p>
@@ -193,7 +193,7 @@ function LandingState({ dispatch }: { dispatch: React.Dispatch<ExperienceAction>
           </div>
 
           <GlassPanel
-            className={`p-10 border-dashed cursor-pointer w-full ${
+            className={`glass-dialog border-dashed! p-10 cursor-pointer w-full ${
               dragOver ? 'border-ochre/60 bg-ochre/5' : ''
             }`}
             onClick={() => fileInputRef.current?.click()}
@@ -418,7 +418,7 @@ function ErrorState({
       </div>
 
       <div className="relative z-10 flex-1 flex items-center justify-center px-4">
-        <GlassPanel className="p-8 max-w-md w-full text-center space-y-4">
+        <GlassPanel className="glass-dialog p-8 max-w-md w-full text-center space-y-4">
           <h2 className="text-lg font-light text-bone">Something Went Wrong</h2>
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
             {message}
@@ -644,7 +644,7 @@ function SamplePlaybackState({
             {/* Reference label badge + country */}
             <div className="flex items-center justify-between gap-2">
               <span
-                className="text-[10px] font-medium px-2.5 py-1 rounded-full border bg-transparent"
+                className="text-xs font-medium px-2.5 py-1 rounded-full border bg-transparent"
                 style={{ color: badgeColor, borderColor: `color-mix(in srgb, ${badgeColor} 50%, transparent)` }}
                 title="A reference label assigned by the dataset, not a model output"
               >
@@ -661,7 +661,7 @@ function SamplePlaybackState({
               <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
                 {sample.description}
               </p>
-              <p className="text-[10px] mt-2" style={{ color: 'var(--text-dim)' }}>
+              <p className="text-xs mt-2" style={{ color: 'var(--text-dim)' }}>
                 {attributionLine()}
               </p>
             </div>
@@ -684,11 +684,11 @@ function SamplePlaybackState({
                       style={{ width: `${progress * 100}%`, background: badgeColor }}
                     />
                   </div>
-                  <p className="text-[10px] font-mono mt-1" style={{ color: 'var(--text-dim)' }}>
+                  <p className="text-xs font-mono mt-1" style={{ color: 'var(--text-dim)' }}>
                     {sample.duration_seconds} seconds
                   </p>
                   {playError && (
-                    <p className="text-[10px] mt-1" role="alert" style={{ color: 'var(--text-muted)' }}>
+                    <p className="text-xs mt-1" role="alert" style={{ color: 'var(--text-muted)' }}>
                       This recording could not be played. Reload the page to try again.
                     </p>
                   )}

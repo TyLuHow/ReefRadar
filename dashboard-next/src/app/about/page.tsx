@@ -6,7 +6,7 @@ import { useLegacySitesResponse } from '@/features/contract';
 import { getCitation, formatCitation } from '@/lib/citations';
 import { deriveSiteStats, formatList } from '@/lib/site-stats';
 import modelCard from '@/data/model-card.json';
-import { Waves, Server, CheckCircle, AlertTriangle } from 'lucide-react';
+import { Server, CheckCircle, AlertTriangle } from 'lucide-react';
 import { ArchitectureDiagram } from '@/components/about/ArchitectureDiagram';
 
 export default function AboutPage() {
@@ -21,19 +21,13 @@ export default function AboutPage() {
   return (
     <div
       className="min-h-screen"
-      style={{ background: 'linear-gradient(180deg, var(--bg-abyss) 0%, var(--bg-depths) 40%, var(--bg-surface) 100%)' }}
+      style={{ background: 'var(--bg-abyss)' }}
     >
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 xl:px-12">
         {/* Header */}
-        <div className="text-center mb-12">
-          <div
-            className="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4"
-            style={{ background: 'rgba(205, 133, 63, 0.2)' }}
-          >
-            <Waves className="w-8 h-8 text-ochre" />
-          </div>
-          <h1 className="text-4xl font-bold mb-4" style={{ color: 'var(--text-primary)' }}>About ReefRadar</h1>
-          <p className="text-lg max-w-2xl mx-auto" style={{ color: 'var(--text-secondary)' }}>
+        <div className="mb-12">
+          <h1 className="hero-text mb-4" style={{ color: 'var(--text-primary)' }}>About ReefRadar</h1>
+          <p className="text-lg max-w-2xl" style={{ color: 'var(--text-secondary)' }}>
             Listen to coral reef recordings and place your own among labelled references
           </p>
         </div>
@@ -169,13 +163,13 @@ export default function AboutPage() {
         {/* Limitations */}
         <div
           className="rounded-xl p-6 mb-8"
-          style={{ background: 'rgba(184, 134, 11, 0.1)', border: '1px solid rgba(184, 134, 11, 0.3)' }}
+          style={{ background: 'rgba(250, 192, 109, 0.1)', border: '1px solid rgba(250, 192, 109, 0.3)' }}
         >
-          <h3 className="text-lg font-semibold mb-4 flex items-center" style={{ color: '#b8860b' }}>
+          <h3 className="text-lg font-semibold mb-4 flex items-center" style={{ color: '#fac06d' }}>
             <AlertTriangle className="w-5 h-5 mr-2" />
             Current Limitations
           </h3>
-          <ul className="space-y-2 text-sm" style={{ color: 'rgba(184, 134, 11, 0.85)' }}>
+          <ul className="space-y-2 text-sm" style={{ color: '#fac06d' }}>
             <li>Results are based on acoustic similarity only -- combine with visual surveys for definitive assessment</li>
             <li>
               Classifier version {modelCard.model_version}, trained on {modelCard.training_rows} recordings

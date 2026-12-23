@@ -33,9 +33,9 @@ const OPEN_STYLE: CSSProperties = {
   maxHeight: '60%',
   maxWidth: '280px',
   overflowY: 'auto',
-  background: 'rgba(26, 23, 20, 0.95)',
-  border: '1px solid rgba(229, 225, 219, 0.15)',
-  borderRadius: '8px',
+  background: '#0b0d12',
+  border: '1px solid #2b3240',
+  borderRadius: 0,
   padding: '8px',
 };
 
@@ -79,7 +79,7 @@ export function SiteList({ sites, selectedSiteId, onSelect }: SiteListProps) {
                   padding: '4px 8px',
                   borderRadius: '4px',
                   fontSize: '12px',
-                  color: selected ? '#e9dcc9' : '#e5e1db',
+                  color: selected ? '#f6f3ec' : '#f6f3ec',
                   background: selected ? 'rgba(205, 133, 63, 0.25)' : 'transparent',
                   cursor: 'pointer',
                 }}

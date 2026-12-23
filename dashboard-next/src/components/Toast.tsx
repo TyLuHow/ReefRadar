@@ -8,10 +8,10 @@ export function ToastProvider() {
       position="top-right"
       toastOptions={{
         style: {
-          background: 'rgba(26, 23, 20, 0.95)',
-          border: '1px solid rgba(229, 225, 219, 0.1)',
+          background: '#0b0d12',
+          border: '1px solid #2b3240',
           borderRadius: '0.75rem',
-          color: '#e5e1db',
+          color: '#f6f3ec',
           backdropFilter: 'blur(12px)',
         },
         className: 'shadow-lg',

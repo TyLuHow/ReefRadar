@@ -256,13 +256,13 @@ export default function EnhancedAnalyzePage() {
     analysisStep === 'uploading' || analysisStep === 'analyzing';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="mx-auto max-w-[96rem] px-4 py-10 sm:px-6 lg:px-8 xl:px-12">
       {/* Hero Section */}
-      <div className="text-center mb-12">
-        <h1 className="text-4xl font-bold mb-4" style={{ color: 'var(--text-primary)' }}>
+      <div className="mb-10">
+        <h1 className="hero-text mb-4" style={{ color: 'var(--text-primary)' }}>
           Analyze Reef Audio
         </h1>
-        <p className="text-lg max-w-2xl mx-auto" style={{ color: 'var(--text-secondary)' }}>
+        <p className="text-lg max-w-2xl" style={{ color: 'var(--text-secondary)' }}>
           Upload an underwater audio recording to compare its acoustic features with
           labelled reference recordings
         </p>
@@ -304,9 +304,9 @@ export default function EnhancedAnalyzePage() {
                       onClick={togglePreview}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors"
                       style={{
-                        background: 'rgba(205, 133, 63, 0.15)',
-                        color: '#cd853f',
-                        border: '1px solid rgba(205, 133, 63, 0.3)',
+                        background: 'rgba(150, 169, 255, 0.15)',
+                        color: '#96a9ff',
+                        border: '1px solid rgba(150, 169, 255, 0.3)',
                       }}
                     >
                       {previewPlaying ? (
@@ -388,7 +388,7 @@ export default function EnhancedAnalyzePage() {
             {selectedFile && analysisStep === 'idle' && (
               <button
                 onClick={handleAnalyze}
-                className="mt-4 w-full bg-ochre hover:bg-ochre/90 text-white font-semibold py-3 px-6 rounded-lg flex items-center justify-center space-x-2 transition-colors"
+                className="mt-4 w-full bg-ochre hover:bg-ochre/90 text-abyss font-semibold py-3 px-6 rounded-lg flex items-center justify-center space-x-2 transition-colors"
               >
                 <Sparkles className="w-5 h-5" />
                 <span>Analyze Audio</span>
@@ -450,7 +450,7 @@ export default function EnhancedAnalyzePage() {
             </h2>
             <div className="space-y-4">
               <div className="flex items-start space-x-3">
-                <div className="w-8 h-8 text-ochre rounded-full flex items-center justify-center shrink-0 font-semibold" style={{ background: 'rgba(205, 133, 63, 0.15)' }}>
+                <div className="w-8 h-8 text-ochre rounded-full flex items-center justify-center shrink-0 font-semibold" style={{ background: 'rgba(150, 169, 255, 0.15)' }}>
                   1
                 </div>
                 <div>
@@ -462,7 +462,7 @@ export default function EnhancedAnalyzePage() {
               </div>
 
               <div className="flex items-start space-x-3">
-                <div className="w-8 h-8 text-ochre rounded-full flex items-center justify-center shrink-0 font-semibold" style={{ background: 'rgba(205, 133, 63, 0.15)' }}>
+                <div className="w-8 h-8 text-ochre rounded-full flex items-center justify-center shrink-0 font-semibold" style={{ background: 'rgba(150, 169, 255, 0.15)' }}>
                   2
                 </div>
                 <div>
@@ -474,7 +474,7 @@ export default function EnhancedAnalyzePage() {
               </div>
 
               <div className="flex items-start space-x-3">
-                <div className="w-8 h-8 text-ochre rounded-full flex items-center justify-center shrink-0 font-semibold" style={{ background: 'rgba(205, 133, 63, 0.15)' }}>
+                <div className="w-8 h-8 text-ochre rounded-full flex items-center justify-center shrink-0 font-semibold" style={{ background: 'rgba(150, 169, 255, 0.15)' }}>
                   3
                 </div>
                 <div>
@@ -486,7 +486,7 @@ export default function EnhancedAnalyzePage() {
               </div>
 
               <div className="flex items-start space-x-3">
-                <div className="w-8 h-8 text-ochre rounded-full flex items-center justify-center shrink-0 font-semibold" style={{ background: 'rgba(205, 133, 63, 0.15)' }}>
+                <div className="w-8 h-8 text-ochre rounded-full flex items-center justify-center shrink-0 font-semibold" style={{ background: 'rgba(150, 169, 255, 0.15)' }}>
                   4
                 </div>
                 <div>
@@ -498,7 +498,7 @@ export default function EnhancedAnalyzePage() {
               </div>
 
               <div className="flex items-start space-x-3">
-                <div className="w-8 h-8 text-ochre rounded-full flex items-center justify-center shrink-0 font-semibold" style={{ background: 'rgba(205, 133, 63, 0.15)' }}>
+                <div className="w-8 h-8 text-ochre rounded-full flex items-center justify-center shrink-0 font-semibold" style={{ background: 'rgba(150, 169, 255, 0.15)' }}>
                   5
                 </div>
                 <div>
@@ -512,7 +512,7 @@ export default function EnhancedAnalyzePage() {
           </div>
 
           {/* Quick Stats */}
-          <div className="bg-linear-to-br/srgb from-ochre to-dusty-rose rounded-xl p-6 text-white">
+          <div className="bg-glass-bg border border-glass-border p-6 text-bone">
             <h2 className="text-lg font-semibold mb-4">Quick Facts</h2>
             <div className="space-y-3">
               <div className="flex items-center space-x-3">

@@ -290,12 +290,12 @@ export function AudioCompare({ compact = false, className }: AudioCompareProps) 
   return (
     <div className={cn('rounded-xl overflow-hidden', className)}>
       {/* Header banner */}
-      <div className="flex items-center gap-2 px-4 py-2 text-xs" style={{ background: '#252220', color: '#a8a29e' }}>
+      <div className="flex items-center gap-2 px-4 py-2 text-xs" style={{ background: '#161a22', color: '#b9becb' }}>
         <Info className="w-3.5 h-3.5 text-ochre shrink-0" />
         <span>{attributionLine()}</span>
       </div>
 
-      <div style={{ background: '#0f0d0b' }} className="p-4 space-y-4">
+      <div style={{ background: '#05070a' }} className="p-4 space-y-4">
         {/* Play controls + Crossfader */}
         <div className="flex items-center gap-4">
           <button
@@ -333,18 +333,18 @@ export function AudioCompare({ compact = false, className }: AudioCompareProps) 
         </div>
 
         {/* Progress bar */}
-        <div className="w-full h-1 rounded-full overflow-hidden" style={{ background: '#252220' }}>
+        <div className="w-full h-1 rounded-full overflow-hidden" style={{ background: '#161a22' }}>
           <div
             className="h-full rounded-full transition-[width] duration-100"
             style={{
               width: `${progressPct}%`,
-              background: 'linear-gradient(to right, #cd853f, #e9dcc9)',
+              background: '#f6f3ec',
             }}
           />
         </div>
 
         {/* Time display */}
-        <div className="flex justify-between text-xs" style={{ color: '#a8a29e' }}>
+        <div className="flex justify-between text-xs" style={{ color: '#b9becb' }}>
           <span>{formatTime(currentTime)}</span>
           <span>{formatTime(duration)}</span>
         </div>
@@ -354,8 +354,8 @@ export function AudioCompare({ compact = false, className }: AudioCompareProps) 
           {/* Healthy spectrogram */}
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="w-2 h-2 rounded-full" style={{ background: '#cd853f' }} />
-              <span className="text-xs font-semibold" style={{ color: '#cd853f' }}>
+              <span className="w-2 h-2 rounded-full" style={{ background: '#95daf7' }} />
+              <span className="text-xs font-semibold" style={{ color: '#95daf7' }}>
                 {spectrogramHeading(pair.a)}
               </span>
             </div>
@@ -377,8 +377,8 @@ export function AudioCompare({ compact = false, className }: AudioCompareProps) 
           {/* Degraded spectrogram */}
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="w-2 h-2 rounded-full" style={{ background: '#c08081' }} />
-              <span className="text-xs font-semibold" style={{ color: '#c08081' }}>
+              <span className="w-2 h-2 rounded-full" style={{ background: '#d77540' }} />
+              <span className="text-xs font-semibold" style={{ color: '#d77540' }}>
                 {spectrogramHeading(pair.b)}
               </span>
             </div>
@@ -399,7 +399,7 @@ export function AudioCompare({ compact = false, className }: AudioCompareProps) 
             <Link
               href="/dashboard/compare"
               className="text-xs font-semibold hover:underline"
-              style={{ color: '#cd853f' }}
+              style={{ color: '#95daf7' }}
             >
               Open full audio comparison {"\u2192"}
             </Link>

@@ -14,10 +14,10 @@ const sizeConfig = {
 };
 
 const reefColors = [
-  '#cd853f',
-  '#8b7355',
-  '#c08081',
-  '#e9dcc9',
+  '#96a9ff',
+  '#fac06d',
+  '#d77540',
+  '#f6f3ec',
 ];
 
 export function LoadingReef({ size = 'md', text }: LoadingReefProps) {
@@ -54,7 +54,7 @@ export function LoadingReef({ size = 'md', text }: LoadingReefProps) {
           style={{
             width: `${config.circles[0] * 0.8}px`,
             height: `${config.circles[0] * 0.8}px`,
-            backgroundColor: '#cd853f',
+            backgroundColor: '#96a9ff',
             left: '50%',
             top: '50%',
             transform: 'translate(-50%, -50%)',

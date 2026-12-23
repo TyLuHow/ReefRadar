@@ -52,7 +52,7 @@ export function SampleGallery() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-sm" style={{ color: 'var(--text-muted)' }}>
+        <div className="text-body text-muted">
           Loading samples...
         </div>
       </div>
@@ -64,7 +64,7 @@ export function SampleGallery() {
   const moreSamples = samples.filter((s) => !storiedIds.has(s.id));
 
   return (
-    <div className="space-y-16">
+    <div className="space-y-16" data-testid="sample-gallery">
       {STORY_ORDER.map((key) => {
         const story = stories[key];
         if (!story) return null;
@@ -73,14 +73,14 @@ export function SampleGallery() {
           .filter((s): s is Sample => !!s);
         if (storySamples.length === 0) return null;
         return (
-          <section key={key}>
+          <section key={key} className="border-t border-rule-heavy pt-4">
             <div className="mb-6">
-              <h2 className="text-xl font-light text-bone mb-1">{story.title}</h2>
-              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+              <h2 className="type-display text-title mb-2">{story.title}</h2>
+              <p className="text-body text-muted">
                 {story.subtitle}
               </p>
             </div>
-            <div className="flex gap-4 overflow-x-auto pb-4 -mx-2 px-2 snap-x snap-mandatory">
+            <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
               {storySamples.map((sample) => (
                 <div key={sample.id} className="snap-start">
                   <SampleCard
@@ -97,14 +97,14 @@ export function SampleGallery() {
       })}
 
       {moreSamples.length > 0 && (
-        <section>
+        <section className="border-t border-rule-heavy pt-4">
           <div className="mb-6">
-            <h2 className="text-xl font-light text-bone mb-1">More Samples</h2>
-            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+            <h2 className="type-display text-title mb-2">More Samples</h2>
+            <p className="text-body text-muted">
               Additional recordings from our reference library
             </p>
           </div>
-          <div className="flex gap-4 overflow-x-auto pb-4 -mx-2 px-2 snap-x snap-mandatory">
+          <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
             {moreSamples.map((sample) => (
               <div key={sample.id} className="snap-start">
                 <SampleCard
@@ -119,11 +119,10 @@ export function SampleGallery() {
         </section>
       )}
 
-      <div className="text-center pb-8">
+      <div className="">
         <Link
           href="/experience"
-          className="text-xs hover:text-bone transition-colors"
-          style={{ color: 'var(--text-muted)' }}
+          className="inline-flex min-h-11 items-center text-body text-accent underline underline-offset-4"
         >
           Skip to analyzer →
         </Link>

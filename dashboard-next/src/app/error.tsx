@@ -35,15 +35,15 @@ export default function RouteError({ error, retry }: RouteErrorProps) {
         className="glass-panel mx-auto"
         style={{ maxWidth: 560, width: '100%', padding: 24, boxSizing: 'border-box' }}
       >
-        <AlertTriangle size={32} aria-hidden="true" style={{ color: '#c08081' }} />
+        <AlertTriangle size={32} aria-hidden="true" style={{ color: '#d77540' }} />
         <h1
           ref={headingRef}
           tabIndex={-1}
-          style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.2, color: '#e5e1db', marginTop: 16 }}
+          style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.2, color: '#f6f3ec', marginTop: 16 }}
         >
           Something went wrong
         </h1>
-        <p style={{ fontSize: 14, fontWeight: 400, lineHeight: 1.5, color: '#a8a29e', marginTop: 8 }}>
+        <p style={{ fontSize: 14, fontWeight: 400, lineHeight: 1.5, color: '#b9becb', marginTop: 8 }}>
           This page could not be displayed. Try again, or go back to the home page.
         </p>
         {digest ? (
@@ -51,7 +51,7 @@ export default function RouteError({ error, retry }: RouteErrorProps) {
             className="mono"
             style={{
               fontSize: 12,
-              color: '#6b6560',
+              color: '#7a8492',
               textTransform: 'none',
               letterSpacing: 'normal',
               overflowWrap: 'anywhere',
@@ -66,8 +66,8 @@ export default function RouteError({ error, retry }: RouteErrorProps) {
             type="button"
             onClick={() => retry()}
             style={{
-              background: '#cd853f',
-              color: '#1a1714',
+              background: '#96a9ff',
+              color: '#0b0d12',
               padding: '8px 16px',
               borderRadius: 9999,
               minHeight: 44,
@@ -79,7 +79,7 @@ export default function RouteError({ error, retry }: RouteErrorProps) {
           >
             Try again
           </button>
-          <Link href="/" style={{ color: '#e5e1db', textDecoration: 'underline', fontSize: 14 }}>
+          <Link href="/" style={{ color: '#f6f3ec', textDecoration: 'underline', fontSize: 14 }}>
             Back to home
           </Link>
         </div>

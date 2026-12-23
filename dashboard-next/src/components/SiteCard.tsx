@@ -25,14 +25,14 @@ export function SiteCard({ site, expanded: initialExpanded = false }: SiteCardPr
   const hasProvenance = Boolean(assignedBy);
 
   return (
-    <div className="glass-panel overflow-hidden hover:border-opacity-50 transition-all" style={{ borderColor: 'var(--glass-border)' }}>
+    <div className="overflow-hidden" data-site-card={site.site_id}>
       {/* Status bar */}
       <div
         className="h-1.5"
         style={{ backgroundColor: statusColor }}
       />
 
-      <div className="p-5">
+      <div className="py-5">
         {/* Header */}
         <div className="flex items-start justify-between mb-4">
           <div>
@@ -44,8 +44,7 @@ export function SiteCard({ site, expanded: initialExpanded = false }: SiteCardPr
           </div>
           <span
             className={cn(
-              'px-3 py-1 rounded-full text-sm font-medium',
-              'text-white'
+              'px-3 py-1 text-sm font-medium text-abyss',
             )}
             style={{ backgroundColor: statusColor }}
           >
@@ -156,9 +155,9 @@ export function SiteCard({ site, expanded: initialExpanded = false }: SiteCardPr
 // Skeleton for loading state
 export function SiteCardSkeleton() {
   return (
-    <div className="glass-panel overflow-hidden animate-pulse">
+    <div className="overflow-hidden">
       <div className="h-1.5" style={{ background: 'var(--glass-bg-hover)' }} />
-      <div className="p-5">
+      <div className="py-5">
         <div className="flex items-start justify-between mb-4">
           <div>
             <div className="h-6 rounded-sm w-24 mb-2" style={{ background: 'var(--glass-bg-hover)' }} />

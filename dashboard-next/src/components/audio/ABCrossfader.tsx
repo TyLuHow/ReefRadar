@@ -24,14 +24,14 @@ export function ABCrossfader({ value, onChange, leftCaption, rightCaption, class
 
   // Gradient stops: green (healthy) on left, red (degraded) on right
   const trackGradient =
-    'linear-gradient(to right, #cd853f 0%, #e9dcc9 40%, #c08081 100%)';
+    '#7a8492';
 
   return (
     <div className={cn('w-full', className)}>
       {/* Labels */}
       <div className="flex justify-between mb-1 text-xs font-semibold tracking-wide">
-        <span style={{ color: '#cd853f' }}>Healthy</span>
-        <span style={{ color: '#c08081' }}>Degraded</span>
+        <span style={{ color: '#95daf7' }}>Healthy</span>
+        <span style={{ color: '#d77540' }}>Degraded</span>
       </div>
 
       {/* Slider */}
@@ -54,7 +54,7 @@ export function ABCrossfader({ value, onChange, leftCaption, rightCaption, class
       </div>
 
       {/* Static endpoint captions -- do not change with slider position (D-16) */}
-      <div className="mt-2 flex justify-between gap-4 text-xs" style={{ color: '#a8a29e' }}>
+      <div className="mt-2 flex justify-between gap-4 text-xs" style={{ color: '#b9becb' }}>
         <p className="text-left">{leftCaption}</p>
         <p className="text-right">{rightCaption}</p>
       </div>
@@ -66,22 +66,22 @@ export function ABCrossfader({ value, onChange, leftCaption, rightCaption, class
           height: 22px;
           border-radius: 50%;
           background: #ffffff;
-          border: 3px solid #252220;
-          box-shadow: 0 0 8px rgba(205, 133, 63, 0.5);
+          border: 3px solid #161a22;
+          box-shadow: 0 0 8px rgba(150, 169, 255, 0.5);
           cursor: grab;
           transition: box-shadow 0.15s ease;
         }
         input[type='range']::-webkit-slider-thumb:active {
           cursor: grabbing;
-          box-shadow: 0 0 14px rgba(205, 133, 63, 0.8);
+          box-shadow: 0 0 14px rgba(150, 169, 255, 0.8);
         }
         input[type='range']::-moz-range-thumb {
           width: 22px;
           height: 22px;
           border-radius: 50%;
           background: #ffffff;
-          border: 3px solid #252220;
-          box-shadow: 0 0 8px rgba(205, 133, 63, 0.5);
+          border: 3px solid #161a22;
+          box-shadow: 0 0 8px rgba(150, 169, 255, 0.5);
           cursor: grab;
         }
         input[type='range']::-moz-range-track {

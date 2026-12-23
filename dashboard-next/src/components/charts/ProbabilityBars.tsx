@@ -215,7 +215,7 @@ export function ProbabilityStackedBar({
                 className={cn('w-3 h-3 rounded-full', isHighlighted && 'ring-2 ring-offset-1')}
                 style={{
                   backgroundColor: color,
-                  boxShadow: isHighlighted ? `0 0 0 2px #1a1714, 0 0 0 4px ${color}` : undefined
+                  boxShadow: isHighlighted ? `0 0 0 2px #0b0d12, 0 0 0 4px ${color}` : undefined
                 }}
               />
               <span

@@ -17,7 +17,7 @@ export const BANDS: Record<BandId, BandConfig> = {
     id: 'low',
     label: 'Low (< 800 Hz)',
     range: '< 800 Hz',
-    color: '#cd853f', // Ochre
+    color: '#fac06d',
     baseAmplitude: 30,
     playingAmplitude: 80,
     frequency: 0.002,
@@ -28,7 +28,7 @@ export const BANDS: Record<BandId, BandConfig> = {
     id: 'mid',
     label: 'Mid (800-3500 Hz)',
     range: '800-3500 Hz',
-    color: '#c08081', // Dusty Rose
+    color: '#b9becb',
     baseAmplitude: 20,
     playingAmplitude: 60,
     frequency: 0.004,
@@ -39,7 +39,7 @@ export const BANDS: Record<BandId, BandConfig> = {
     id: 'high',
     label: 'High (> 3500 Hz)',
     range: '> 3500 Hz',
-    color: '#e9dcc9', // Pale Gold
+    color: '#96a9ff',
     baseAmplitude: 15,
     playingAmplitude: 50,
     frequency: 0.008,

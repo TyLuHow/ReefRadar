@@ -148,7 +148,7 @@ export function MiniMap({ similarSites, highlightCount = 3, className = '' }: Mi
           <div
             key={site.site_id}
             className="flex items-center space-x-1.5 rounded-sm px-2 py-1 text-xs shadow-sm"
-            style={{ background: 'rgba(26, 23, 20, 0.9)', backdropFilter: 'blur(8px)' }}
+            style={{ background: '#0b0d12' }}
           >
             <span
               className="w-4 h-4 rounded-full flex items-center justify-center text-white font-bold text-[10px]"

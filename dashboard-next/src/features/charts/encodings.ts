@@ -27,7 +27,7 @@ const STATUS_WORDS: Record<ReefStatus, string> = {
   unknown: 'Unknown',
 };
 
-const RULE_COLOR = 'rgba(229,225,219,0.1)';
+const RULE_COLOR = '#2b3240';
 const TEXT_COLOR = 'var(--text-secondary)';
 const percentTick = format('.0%');
 const PROBABILITY_TICKS = [0, 0.25, 0.5, 0.75, 1];

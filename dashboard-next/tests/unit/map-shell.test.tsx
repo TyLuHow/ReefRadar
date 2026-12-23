@@ -168,7 +168,7 @@ describe('MapErrorBoundary', () => {
     // WR-02: a boundary-caught error reaches the monitoring reporter.
     expect(reportClientError).toHaveBeenCalledWith(expect.any(Error), { source: 'error-boundary' });
     const icon = document.querySelector('svg');
-    expect(icon?.getAttribute('stroke')).toBe('#c08081');
+    expect(icon?.getAttribute('stroke')).toBe('#d77540');
   });
 
   it('renders its children when nothing throws', () => {

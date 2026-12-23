@@ -57,7 +57,7 @@ export function AnalysisResults({ result }: AnalysisResultsProps) {
         >
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-white/80 text-sm font-medium uppercase tracking-wide">
+              <p className="text-white/80 text-sm font-medium">
                 Result
               </p>
               <h2 className="text-3xl font-bold mt-1">
@@ -139,10 +139,10 @@ export function AnalysisResults({ result }: AnalysisResultsProps) {
                     )}
                     style={{
                       background: isTopMatch
-                        ? 'rgba(205, 133, 63, 0.08)'
+                        ? 'rgba(150, 169, 255, 0.08)'
                         : 'var(--glass-bg)',
                       border: isTopMatch
-                        ? '1px solid rgba(205, 133, 63, 0.2)'
+                        ? '1px solid rgba(150, 169, 255, 0.2)'
                         : '1px solid transparent',
                     }}
                   >
@@ -157,10 +157,10 @@ export function AnalysisResults({ result }: AnalysisResultsProps) {
                         {isTopMatch ? <Check className="w-4 h-4" /> : index + 1}
                       </div>
                       <div>
-                        <p className="font-medium" style={{ color: isTopMatch ? '#cd853f' : 'var(--text-primary)' }}>
+                        <p className="font-medium" style={{ color: isTopMatch ? '#96a9ff' : 'var(--text-primary)' }}>
                           {site.site_id}
                           {isTopMatch && (
-                            <span className="ml-2 text-xs bg-ochre text-white px-2 py-0.5 rounded-full">
+                            <span className="ml-2 text-xs bg-ochre text-abyss px-2 py-0.5 rounded-full">
                               Best Match
                             </span>
                           )}
@@ -176,7 +176,7 @@ export function AnalysisResults({ result }: AnalysisResultsProps) {
                     <div className="text-right">
                       <p
                         className="text-lg font-semibold"
-                        style={{ color: isTopMatch ? '#cd853f' : 'var(--text-primary)' }}
+                        style={{ color: isTopMatch ? '#96a9ff' : 'var(--text-primary)' }}
                       >
                         {formatPercent(site.similarity)}
                       </p>
@@ -215,9 +215,9 @@ export function AnalysisResults({ result }: AnalysisResultsProps) {
       {caveats && (
         <div
           className="rounded-lg p-4"
-          style={{ background: 'rgba(184, 134, 11, 0.1)', border: '1px solid rgba(184, 134, 11, 0.3)' }}
+          style={{ background: 'rgba(250, 192, 109, 0.1)', border: '1px solid rgba(250, 192, 109, 0.3)' }}
         >
-          <p className="text-sm" style={{ color: 'rgba(184, 134, 11, 0.85)' }}>{caveats}</p>
+          <p className="text-sm" style={{ color: '#fac06d' }}>{caveats}</p>
         </div>
       )}
     </div>

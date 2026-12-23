@@ -105,7 +105,7 @@ describe('SiteMarker', () => {
     expect(highlighted.style.width).toBe('16px');
     expect(highlighted.style.borderWidth).toBe('3px');
     expect(highlighted.className).toContain('marker-pulse');
-    expect(STATUS_COLORS.healthy).toBe('#cd853f');
+    expect(STATUS_COLORS.healthy).toBe('#95daf7');
   });
 
   // Enter and Space are the native button activation: a browser turns both into this click

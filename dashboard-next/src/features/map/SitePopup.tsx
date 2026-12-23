@@ -6,11 +6,11 @@ import { Site, ReefStatus } from '@/types';
 import { formatStatus } from '@/lib/utils';
 
 const STATUS_DOT_COLORS: Record<ReefStatus, string> = {
-  healthy: '#cd853f',
-  degraded: '#6b6560',
-  restored_early: '#8b7355',
-  restored_mid: '#c08081',
-  unknown: '#a8a29e',
+  healthy: '#95daf7',
+  degraded: '#d77540',
+  restored_early: '#fac06d',
+  restored_mid: '#2c95ca',
+  unknown: '#a1a5ac',
 };
 
 interface SitePopupProps {
@@ -49,8 +49,8 @@ export function SitePopup({ site, onClose }: SitePopupProps) {
       }}
       className="rounded-xl shadow-2xl overflow-hidden pointer-events-auto"
       style={{
-        background: 'rgba(26, 23, 20, 0.95)',
-        border: '1px solid rgba(229, 225, 219, 0.1)',
+        background: '#0b0d12',
+        border: '1px solid #2b3240',
         backdropFilter: 'blur(12px)',
         width: '260px',
       }}
@@ -114,9 +114,9 @@ export function SitePopup({ site, onClose }: SitePopupProps) {
           <div
             className="text-xs px-2 py-0.5 rounded-full inline-block mt-1"
             style={{
-              color: 'rgba(168, 162, 158, 0.8)',
-              background: 'rgba(168, 162, 158, 0.1)',
-              border: '1px solid rgba(168, 162, 158, 0.2)',
+              color: 'rgba(185, 190, 203, 0.8)',
+              background: 'rgba(185, 190, 203, 0.1)',
+              border: '1px solid rgba(185, 190, 203, 0.2)',
             }}
           >
             Location only -- no audio data

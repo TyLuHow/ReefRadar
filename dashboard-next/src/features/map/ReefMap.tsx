@@ -245,10 +245,9 @@ export function ReefMap({
             bottom: '16px',
             left: '16px',
             zIndex: 10,
-            background: 'rgba(26, 23, 20, 0.85)',
-            backdropFilter: 'blur(8px)',
-            border: '1px solid rgba(229, 225, 219, 0.1)',
-            borderRadius: '8px',
+            background: '#0b0d12',
+            border: '1px solid #2b3240',
+            borderRadius: 0,
             padding: '10px 14px',
             fontSize: '11px',
           }}
@@ -264,7 +263,7 @@ export function ReefMap({
                 flexShrink: 0,
               }}
             />
-            <span style={{ color: '#e5e1db' }}>
+            <span style={{ color: '#f6f3ec' }}>
               Full data ({fullData})
             </span>
           </div>
@@ -281,7 +280,7 @@ export function ReefMap({
                 boxSizing: 'border-box',
               }}
             />
-            <span style={{ color: '#a8a29e' }}>
+            <span style={{ color: '#b9becb' }}>
               Location only ({locationOnly})
             </span>
           </div>

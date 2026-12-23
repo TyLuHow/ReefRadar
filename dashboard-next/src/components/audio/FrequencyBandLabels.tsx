@@ -8,9 +8,9 @@ interface FrequencyBand {
 }
 
 const FREQUENCY_BANDS: FrequencyBand[] = [
-  { name: 'Low (0-500 Hz)', minHz: 0, maxHz: 500, color: '#c08081' },
-  { name: 'Mid (50-1000 Hz)', minHz: 50, maxHz: 1000, color: '#cd853f' },
-  { name: 'High (2-16 kHz)', minHz: 2000, maxHz: 16000, color: '#e9dcc9' },
+  { name: 'Low (0-500 Hz)', minHz: 0, maxHz: 500, color: '#d77540' },
+  { name: 'Mid (50-1000 Hz)', minHz: 50, maxHz: 1000, color: '#96a9ff' },
+  { name: 'High (2-16 kHz)', minHz: 2000, maxHz: 16000, color: '#f6f3ec' },
 ];
 
 interface FrequencyBandLabelsProps {

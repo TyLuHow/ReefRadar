@@ -14,7 +14,7 @@ export function ScrollProgress() {
         className="h-full"
         style={{
           width: `${progress * 100}%`,
-          background: 'linear-gradient(to right, #cd853f, #e9dcc9)',
+          background: '#f6f3ec',
           transition: 'width 0.1s ease-out',
         }}
       />

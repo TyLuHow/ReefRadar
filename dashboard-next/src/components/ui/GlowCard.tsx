@@ -11,7 +11,7 @@ interface GlowCardProps {
 export function GlowCard({
   children,
   className,
-  glowColor = '#cd853f',
+  glowColor = '#96a9ff',
 }: GlowCardProps) {
   return (
     <div

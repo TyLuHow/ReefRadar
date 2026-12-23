@@ -1,5 +1,6 @@
 'use client';
 
+import { ClipPicture } from '@/features/reef-day';
 import { Play, Pause, ArrowLeft, MapPin } from 'lucide-react';
 import { GlassPanel, GlassButton } from '@/components/ui/glass';
 import { LegacyBandToggles } from '@/components/audio/LegacyBandToggles';
@@ -28,10 +29,10 @@ const STATUS_SHORT: Record<HealthStatus, string> = {
 };
 
 const STATUS_COLORS: Record<HealthStatus, string> = {
-  degraded: '#c08081',
-  restored_early: '#d4a574',
-  restored_mid: '#b8a078',
-  healthy: '#cd853f',
+  degraded: '#d77540',
+  restored_early: '#fac06d',
+  restored_mid: '#2c95ca',
+  healthy: '#95daf7',
 };
 
 /** Ordered from degraded to healthy for the state selector bar */
@@ -118,7 +119,7 @@ export function LocationCompare({ onGoLanding, onGoDemo }: LocationCompareProps)
                   >
                     {loc.name}
                     <span
-                      className={`ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px] ${
+                      className={`ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full text-xs ${
                         isSelected ? 'bg-ochre/20 text-ochre' : 'bg-white/5 text-bone/40'
                       }`}
                     >
@@ -166,22 +167,22 @@ export function LocationCompare({ onGoLanding, onGoDemo }: LocationCompareProps)
                       }`}
                       style={{
                         borderColor: isLeft
-                          ? '#cd853f'
+                          ? '#95daf7'
                           : isRight
-                            ? '#c08081'
+                            ? '#d77540'
                             : undefined,
                         color: available
                           ? isLeft
-                            ? '#cd853f'
+                            ? '#95daf7'
                             : isRight
-                              ? '#c08081'
+                              ? '#d77540'
                               : undefined
                           : undefined,
                       }}
                     >
                       <div className="font-medium">{STATUS_LABELS[status]}</div>
                       {(isLeft || isRight) && (
-                        <div className="text-[10px] mt-0.5 opacity-70">
+                        <div className="text-xs mt-0.5 opacity-70">
                           {isLeft ? 'Left' : 'Right'}
                         </div>
                       )}
@@ -265,13 +266,13 @@ export function LocationCompare({ onGoLanding, onGoDemo }: LocationCompareProps)
               </div>
 
               {/* Track descriptions */}
-              <div className="space-y-3">
+              <div className="space-y-6">
                 <div className="flex items-start gap-2">
                   <span
                     className="w-2 h-2 mt-1.5 rounded-full shrink-0"
                     style={{ backgroundColor: STATUS_COLORS[audio.leftTrack] }}
                   />
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p>
                       <span className="text-bone font-medium">
                         {STATUS_LABELS[audio.leftTrack]}
@@ -280,6 +281,14 @@ export function LocationCompare({ onGoLanding, onGoDemo }: LocationCompareProps)
                       {excerptDescription(audio.selectedLocation.excerpts?.[audio.leftTrack])}
                     </p>
                     <SourceLineText meta={audio.selectedLocation.excerpts?.[audio.leftTrack]} />
+                    {audio.selectedLocation.excerpts?.[audio.leftTrack] ? (
+                      <div className="mt-3">
+                        <ClipPicture
+                          clipId={audio.selectedLocation.excerpts[audio.leftTrack]!.excerpt_id}
+                          progress={audio.duration > 0 ? audio.currentTime / audio.duration : 0}
+                        />
+                      </div>
+                    ) : null}
                   </div>
                 </div>
                 <div className="flex items-start gap-2">
@@ -287,7 +296,7 @@ export function LocationCompare({ onGoLanding, onGoDemo }: LocationCompareProps)
                     className="w-2 h-2 mt-1.5 rounded-full shrink-0"
                     style={{ backgroundColor: STATUS_COLORS[audio.rightTrack] }}
                   />
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p>
                       <span className="text-bone font-medium">
                         {STATUS_LABELS[audio.rightTrack]}
@@ -296,6 +305,14 @@ export function LocationCompare({ onGoLanding, onGoDemo }: LocationCompareProps)
                       {excerptDescription(audio.selectedLocation.excerpts?.[audio.rightTrack])}
                     </p>
                     <SourceLineText meta={audio.selectedLocation.excerpts?.[audio.rightTrack]} />
+                    {audio.selectedLocation.excerpts?.[audio.rightTrack] ? (
+                      <div className="mt-3">
+                        <ClipPicture
+                          clipId={audio.selectedLocation.excerpts[audio.rightTrack]!.excerpt_id}
+                          progress={audio.duration > 0 ? audio.currentTime / audio.duration : 0}
+                        />
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               </div>

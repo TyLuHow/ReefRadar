@@ -1,0 +1,1652 @@
+{
+  "schema": "reef-day/1",
+  "day": "2022-09-08",
+  "utc_offset_hours": 8,
+  "timezone_note": "Recorder clock; the MARRS WAV headers say (UTC+8), local time (WITA).",
+  "place": "Bontosua reef, Spermonde Archipelago, South Sulawesi, Indonesia",
+  "sun": {
+    "sunrise": "05:59",
+    "sunset": "18:02",
+    "method": "NOAA solar position equations at the sites' mean position, zenith 90.833 deg"
+  },
+  "citation": {
+    "dataset": "MARRS",
+    "title": "Coral Reef Soundscapes from a Global Restoration Programme",
+    "authors": "Williams, Jones et al.",
+    "doi": "10.5522/04/29958062",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "axis": {
+    "frequency": {
+      "scale": "mel",
+      "formula": "2595 log10(1 + f / 700)",
+      "low_hz": 50.0,
+      "high_hz": 8000.0,
+      "rows": 192,
+      "row_0": "highest"
+    },
+    "time": {
+      "hours": 24,
+      "columns_per_hour": 96,
+      "each_hour": "the one minute recorded from HH:00:00, power-averaged into equal slices"
+    },
+    "level": {
+      "db_min": -120.0,
+      "db_max": -50.0,
+      "steps": 255,
+      "unit": "dB re full scale of the file, uncalibrated",
+      "fft": 1024,
+      "hop": 256,
+      "window": "hann (periodic)"
+    }
+  },
+  "bands": {
+    "low": {
+      "low_hz": 50.0,
+      "high_hz": 800.0
+    },
+    "high": {
+      "low_hz": 2000.0,
+      "high_hz": 7000.0
+    }
+  },
+  "sites": [
+    {
+      "site_id": "ind_D1",
+      "status": "degraded",
+      "lat": -4.928784,
+      "lon": 119.316541,
+      "label": {
+        "label_original": "Degraded (D)",
+        "label_definition": "Comparable to restored sites prior to restoration (rubble).",
+        "label_assigned_by": "MARRS research team (Williams, Jones et al. 2025)"
+      },
+      "image": "/reef-day/20220908/ind_D1.png",
+      "image_sha256": "ca4ae54e49fbcf617ccc15e417851606bd862464790e435d4a143b9bd724545b",
+      "hours": [
+        {
+          "hour": 0,
+          "recorded_at": "2022-09-08T00:00:00",
+          "source_file": "ind_D1_20220908_000000.WAV",
+          "source_sha256": "05c6c55fcfdbe58c88f1512a0f7c1a5dea3669d8fcfb4b750c2b1f4f7c70c7cc",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_00.wav",
+          "excerpt_sha256": "31ca0d5a1400144c99e1c5641938b92f2df1df8affd3d4b8078a913729e1c734",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -54.52,
+          "band_mean_db": {
+            "low": -76.71,
+            "high": -78.05
+          }
+        },
+        {
+          "hour": 1,
+          "recorded_at": "2022-09-08T01:00:00",
+          "source_file": "ind_D1_20220908_010000.WAV",
+          "source_sha256": "678d62d7db05d0f5335b0c37f5d29e8630169bbbe97baee828fdd5bec6b8fdd6",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_01.wav",
+          "excerpt_sha256": "469a658e82aac1ca804c742ebddb5a388d5e0883e219583fe32a63d0e7b0bb80",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -55.05,
+          "band_mean_db": {
+            "low": -72.27,
+            "high": -76.79
+          }
+        },
+        {
+          "hour": 2,
+          "recorded_at": "2022-09-08T02:00:00",
+          "source_file": "ind_D1_20220908_020000.WAV",
+          "source_sha256": "646339eb14d4c217a056e1bcddb06ce2c3e116fb2db77b951fcf362e3e396d9d",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_02.wav",
+          "excerpt_sha256": "9a04e24894a9e1e52294e76e77dba18d61fb3aaffeba895b2ea00489c383a37b",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -56.44,
+          "band_mean_db": {
+            "low": -76.96,
+            "high": -77.21
+          }
+        },
+        {
+          "hour": 3,
+          "recorded_at": "2022-09-08T03:00:00",
+          "source_file": "ind_D1_20220908_030000.WAV",
+          "source_sha256": "42df965027ec7284bc067568f718b6070ee0dbb72b706b081c5d15541736e924",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_03.wav",
+          "excerpt_sha256": "a72e24cce11f04fb93e69684438c4db15a057cdf837cce8fd972e24dd19916c2",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -56.67,
+          "band_mean_db": {
+            "low": -78.51,
+            "high": -77.34
+          }
+        },
+        {
+          "hour": 4,
+          "recorded_at": "2022-09-08T04:00:00",
+          "source_file": "ind_D1_20220908_040000.WAV",
+          "source_sha256": "3b20557a82a0d98cd420286b8b88c6bf80ccb25858a929cb444bb62a0d039dce",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_04.wav",
+          "excerpt_sha256": "bab9e9b555cb25cdef6fa6f40ebcca964075f5041121f9ebdbc073f0885351ca",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -57.38,
+          "band_mean_db": {
+            "low": -78.16,
+            "high": -77.46
+          }
+        },
+        {
+          "hour": 5,
+          "recorded_at": "2022-09-08T05:00:00",
+          "source_file": "ind_D1_20220908_050000.WAV",
+          "source_sha256": "5fcb2e30bae7b0e81c37b28ca2737d1dc8fe345580cbf88c6baddee3fe696823",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_05.wav",
+          "excerpt_sha256": "db8c030bbe0eab4d7872d8e16c507ab43cb8af41e62a53cfa64e80e78bbb3db1",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -55.31,
+          "band_mean_db": {
+            "low": -70.77,
+            "high": -76.67
+          }
+        },
+        {
+          "hour": 6,
+          "recorded_at": "2022-09-08T06:00:00",
+          "source_file": "ind_D1_20220908_060000.WAV",
+          "source_sha256": "f059a92eecc3af8cb6478988605cf7ec2390f0e44a1357e996c06ac430c4dd44",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_06.wav",
+          "excerpt_sha256": "f343a3789cb8e0e82c4e342e0ce632636359f5669e68ed3ee460df9de41b8d4a",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -49.71,
+          "band_mean_db": {
+            "low": -72.09,
+            "high": -76.31
+          }
+        },
+        {
+          "hour": 7,
+          "recorded_at": "2022-09-08T07:00:00",
+          "source_file": "ind_D1_20220908_070000.WAV",
+          "source_sha256": "faba0a7d467c590889d0d3c4dfb7472df120081948c92937a5b254dca79bed56",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_07.wav",
+          "excerpt_sha256": "a4070501a934477f41a711fb3055e15794866c3e091808a51a1f6ac1b2881095",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -58.19,
+          "band_mean_db": {
+            "low": -76.06,
+            "high": -78.4
+          }
+        },
+        {
+          "hour": 8,
+          "recorded_at": "2022-09-08T08:00:00",
+          "source_file": "ind_D1_20220908_080000.WAV",
+          "source_sha256": "a154865f84094b201b53ebeaacc59ae1353e73d9b9d868db08d4cace0e84901a",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_08.wav",
+          "excerpt_sha256": "14cfc5b397dec19e3cf8686a14316e13e3b11cce6a4a4ba30677eeaa1b09198d",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -49.54,
+          "band_mean_db": {
+            "low": -74.04,
+            "high": -78.5
+          }
+        },
+        {
+          "hour": 9,
+          "recorded_at": "2022-09-08T09:00:00",
+          "source_file": "ind_D1_20220908_090000.WAV",
+          "source_sha256": "3f39593c0b0231f02c374a7b3459e44d17989e08201dacfc1725a800d1e0e858",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_09.wav",
+          "excerpt_sha256": "7086be8cafa46e46f8c01fc8eb84022d9a64960f180f6c25fb31034e98d42645",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -61.24,
+          "band_mean_db": {
+            "low": -81.1,
+            "high": -82.12
+          }
+        },
+        {
+          "hour": 10,
+          "recorded_at": "2022-09-08T10:00:00",
+          "source_file": "ind_D1_20220908_100000.WAV",
+          "source_sha256": "f5fa6106bfd259ddd1cb5701eacee6cb72b547c1fca294e3b4059f48a4c4097c",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_10.wav",
+          "excerpt_sha256": "f754e038e121b888268916a3e0512605d9ee3dda350f704652d7865bdf2a98bf",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -58.21,
+          "band_mean_db": {
+            "low": -75.94,
+            "high": -81.77
+          }
+        },
+        {
+          "hour": 11,
+          "recorded_at": "2022-09-08T11:00:00",
+          "source_file": "ind_D1_20220908_110000.WAV",
+          "source_sha256": "c93c9a671de249d817099ac01fe3475358160a82f8fb11878e602dd4409ae10f",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_11.wav",
+          "excerpt_sha256": "20c9560e11bbbb8fd7fef6b96b4b70cc0167274190edd51b09f09852b275dfdf",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -63.67,
+          "band_mean_db": {
+            "low": -82.77,
+            "high": -85.82
+          }
+        },
+        {
+          "hour": 12,
+          "recorded_at": "2022-09-08T12:00:00",
+          "source_file": "ind_D1_20220908_120000.WAV",
+          "source_sha256": "1d5e5e5384587db5999d508ad043bc142de92e219b46fdc0cd989235153f6529",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_12.wav",
+          "excerpt_sha256": "2a6b8789a40b6d7fa8715bca6e605bf80099c56abdd6225a130dc00e88dbd3b5",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -63.62,
+          "band_mean_db": {
+            "low": -81.74,
+            "high": -85.15
+          }
+        },
+        {
+          "hour": 13,
+          "recorded_at": "2022-09-08T13:00:00",
+          "source_file": "ind_D1_20220908_130000.WAV",
+          "source_sha256": "e4e672498d25f68a541c01570ed998535146b5516e21ab0f4e1a4aa358525cc7",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_13.wav",
+          "excerpt_sha256": "a3fb569db79a56674830ddad2a24ec7f1f016f91bc446b614dc5739a873d18d3",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -61.82,
+          "band_mean_db": {
+            "low": -85.01,
+            "high": -86.01
+          }
+        },
+        {
+          "hour": 14,
+          "recorded_at": "2022-09-08T14:00:00",
+          "source_file": "ind_D1_20220908_140000.WAV",
+          "source_sha256": "cc20d36fb874c9c6bd5f7669fcaaf2df26c07c8679b18cfba214721ab7d68d99",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_14.wav",
+          "excerpt_sha256": "adb3fad47df8288a5a4a49988454090dd2854ebc2f97a2ae6c6dbd8a3a3eb084",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -64.57,
+          "band_mean_db": {
+            "low": -86.39,
+            "high": -86.66
+          }
+        },
+        {
+          "hour": 15,
+          "recorded_at": "2022-09-08T15:00:00",
+          "source_file": "ind_D1_20220908_150000.WAV",
+          "source_sha256": "f2d570e566c54eff02f86cc7e820ce160daf3081dabc11b27f0953c78f4e3165",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_15.wav",
+          "excerpt_sha256": "18a515595cae3837e67b103d9260b571da992c8e5619443f58abda35d924175c",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -61.98,
+          "band_mean_db": {
+            "low": -80.94,
+            "high": -84.23
+          }
+        },
+        {
+          "hour": 16,
+          "recorded_at": "2022-09-08T16:00:00",
+          "source_file": "ind_D1_20220908_160000.WAV",
+          "source_sha256": "6b86de426a0c51ed5e67ea7ba58f243ec91ed8d3be36da02c09f8d211a84a91c",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_16.wav",
+          "excerpt_sha256": "ef6f7bb57526dfca23737856419a28628da287092b723e5d79737a224ed8b003",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -62.23,
+          "band_mean_db": {
+            "low": -83.35,
+            "high": -83.22
+          }
+        },
+        {
+          "hour": 17,
+          "recorded_at": "2022-09-08T17:00:00",
+          "source_file": "ind_D1_20220908_170000.WAV",
+          "source_sha256": "fe69684f88dc6c0edd70aa109acb4cb69eded613b5a02be8831ebebe202b9b29",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_17.wav",
+          "excerpt_sha256": "48cfeac77fc78f2e4e485cfadeee47cdc21a8cf02cb35265fc87e337a7ae4fe4",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -56.48,
+          "band_mean_db": {
+            "low": -79.31,
+            "high": -82.0
+          }
+        },
+        {
+          "hour": 18,
+          "recorded_at": "2022-09-08T18:00:00",
+          "source_file": "ind_D1_20220908_180000.WAV",
+          "source_sha256": "495fffc5afd56e895fd2c270ddf91609a70825a5f02a6ebf96902b43bc645ed7",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_18.wav",
+          "excerpt_sha256": "2a484cf95f359747a57422d04eaf931e0b0d5f978be070971d206e0aabcf66d7",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -57.29,
+          "band_mean_db": {
+            "low": -75.79,
+            "high": -78.5
+          }
+        },
+        {
+          "hour": 19,
+          "recorded_at": "2022-09-08T19:00:00",
+          "source_file": "ind_D1_20220908_190000.WAV",
+          "source_sha256": "0ad93e68490ccd9cf602f832a52e5537fd6b7b4672fc1a2b564d35bd2d0f0164",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_19.wav",
+          "excerpt_sha256": "061d63277a894fdc9ccf0cc144ee7f5af0e9733c7be88ce525a6c245c6ac9455",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -56.75,
+          "band_mean_db": {
+            "low": -79.09,
+            "high": -79.55
+          }
+        },
+        {
+          "hour": 20,
+          "recorded_at": "2022-09-08T20:00:00",
+          "source_file": "ind_D1_20220908_200000.WAV",
+          "source_sha256": "f4ff404eea187c3e17c88174f4d6184d70eaa8c71a1c3bc78eed07e7e3e805b6",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_20.wav",
+          "excerpt_sha256": "255d21c0b1b5e1788282bdbb1e00b030508d05c7e89475caecb869733b304978",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -57.88,
+          "band_mean_db": {
+            "low": -73.2,
+            "high": -78.19
+          }
+        },
+        {
+          "hour": 21,
+          "recorded_at": "2022-09-08T21:00:00",
+          "source_file": "ind_D1_20220908_210000.WAV",
+          "source_sha256": "2fb83c4a9df3d8aa80c0d2559b812b8ec04120e207062a54da3f12b965011ce7",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_21.wav",
+          "excerpt_sha256": "1dacae8bbfa19016635a573578b7eeb1e05837e2acc536f72c0fd8f937834b97",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -57.74,
+          "band_mean_db": {
+            "low": -79.95,
+            "high": -79.43
+          }
+        },
+        {
+          "hour": 22,
+          "recorded_at": "2022-09-08T22:00:00",
+          "source_file": "ind_D1_20220908_220000.WAV",
+          "source_sha256": "fd62c4e834079589e131a676ece15e4648b19b0cbe6a2ca74afe2015dabb450f",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_22.wav",
+          "excerpt_sha256": "d14fb4a78805210c0b1424329efc01b70cfad101899af01673e6afbfc825edbc",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -55.47,
+          "band_mean_db": {
+            "low": -77.93,
+            "high": -78.73
+          }
+        },
+        {
+          "hour": 23,
+          "recorded_at": "2022-09-08T23:00:00",
+          "source_file": "ind_D1_20220908_230000.WAV",
+          "source_sha256": "9808b81fd7a3ca1621d8eed1fd0274a36a65b3b6d2580c6c472100d4acd80ee1",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_D1_23.wav",
+          "excerpt_sha256": "6be4975bfefdedaa20fb057a988a2289d6dd3def6965b611ac695bb17fab6519",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -56.76,
+          "band_mean_db": {
+            "low": -81.89,
+            "high": -80.08
+          }
+        }
+      ]
+    },
+    {
+      "site_id": "ind_N1",
+      "status": "restored_early",
+      "lat": -4.9310799,
+      "lon": 119.3159127,
+      "label": {
+        "label_original": "Early Restoration (N / KML: ER)",
+        "label_definition": "Reef stars installed less than 3 months before recording.",
+        "label_assigned_by": "MARRS research team (Williams, Jones et al. 2025)"
+      },
+      "image": "/reef-day/20220908/ind_N1.png",
+      "image_sha256": "5d7788fc7b62ee1818bf2cab90306ec1e44988e6a3e7ed5458e9161f21f9632a",
+      "hours": [
+        {
+          "hour": 0,
+          "recorded_at": "2022-09-08T00:00:00",
+          "source_file": "ind_N1_20220908_000000.WAV",
+          "source_sha256": "ccc42cb297f4247024aabb136a352df123a99e399458cc0f195219dd6b6170da",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_00.wav",
+          "excerpt_sha256": "01b824b4d920f9df82552a2a65053c10b1e0770ffeb351e6ff32c4edd19297d5",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -66.61,
+          "band_mean_db": {
+            "low": -81.83,
+            "high": -89.47
+          }
+        },
+        {
+          "hour": 1,
+          "recorded_at": "2022-09-08T01:00:00",
+          "source_file": "ind_N1_20220908_010000.WAV",
+          "source_sha256": "8c57e24f74c5cdbdd1ad5c8019a4846da2ddb2af934c408feca991361d24c96e",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_01.wav",
+          "excerpt_sha256": "e471d678c642e0824d4cd915b9ca274643f6f678e731bb033935f3220553f004",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -65.21,
+          "band_mean_db": {
+            "low": -82.68,
+            "high": -89.38
+          }
+        },
+        {
+          "hour": 2,
+          "recorded_at": "2022-09-08T02:00:00",
+          "source_file": "ind_N1_20220908_020000.WAV",
+          "source_sha256": "806af688f7388e46533dc1db2f1a48fbab4073e9a6d8fe534339f08a5c61937b",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_02.wav",
+          "excerpt_sha256": "6a983f262fec96e5659843caf5c6cd70706010a198d82d903ad6b3e3ece46609",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -66.81,
+          "band_mean_db": {
+            "low": -86.49,
+            "high": -89.05
+          }
+        },
+        {
+          "hour": 3,
+          "recorded_at": "2022-09-08T03:00:00",
+          "source_file": "ind_N1_20220908_030000.WAV",
+          "source_sha256": "2fa5037b49cf0e20e69b92370819877256c88898304bece231c2c823bc2d6f7e",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_03.wav",
+          "excerpt_sha256": "387c669fc0af175583d77177492bd627d77b67d190ab1b761ce9b3f3e08f8b72",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -67.86,
+          "band_mean_db": {
+            "low": -86.94,
+            "high": -89.54
+          }
+        },
+        {
+          "hour": 4,
+          "recorded_at": "2022-09-08T04:00:00",
+          "source_file": "ind_N1_20220908_040000.WAV",
+          "source_sha256": "f8a1b0d60bae64618c0faf3efe2ae8faf17f183013eb1c9096df23cffc1f3937",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_04.wav",
+          "excerpt_sha256": "e49bca661c4fb8caac74b3578d3261295e41929b964c0eaec851edbd4ea54728",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -67.28,
+          "band_mean_db": {
+            "low": -87.98,
+            "high": -89.26
+          }
+        },
+        {
+          "hour": 5,
+          "recorded_at": "2022-09-08T05:00:00",
+          "source_file": "ind_N1_20220908_050000.WAV",
+          "source_sha256": "ea57829f01a416e6722b3204cf43cddc3a571af98bc52b91cdc766bfb03020bf",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_05.wav",
+          "excerpt_sha256": "8445f959b30f03cbcadbb3a14a4eda260c522853459cb06a4410de8fbbb5f53f",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -66.86,
+          "band_mean_db": {
+            "low": -86.51,
+            "high": -88.68
+          }
+        },
+        {
+          "hour": 6,
+          "recorded_at": "2022-09-08T06:00:00",
+          "source_file": "ind_N1_20220908_060000.WAV",
+          "source_sha256": "eaec0b502f4a12cbca34823c4739a5a037c835f5e09cd3924ac582c1ac71739e",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_06.wav",
+          "excerpt_sha256": "71349954bb44251568427eb3f8da9bb0801b22a01a7d295478f03e07159e6fde",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -64.29,
+          "band_mean_db": {
+            "low": -84.83,
+            "high": -85.52
+          }
+        },
+        {
+          "hour": 7,
+          "recorded_at": "2022-09-08T07:00:00",
+          "source_file": "ind_N1_20220908_070000.WAV",
+          "source_sha256": "b4d5459dd768fbbb17cf6de47423f14668e31e573d29af6dbe9c667bc36ac6f3",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_07.wav",
+          "excerpt_sha256": "dd304a3eb06f62ef955734c96d940223fc1fe9c86239a0104190fcf12b3f7c02",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -67.33,
+          "band_mean_db": {
+            "low": -84.27,
+            "high": -91.0
+          }
+        },
+        {
+          "hour": 8,
+          "recorded_at": "2022-09-08T08:00:00",
+          "source_file": "ind_N1_20220908_080000.WAV",
+          "source_sha256": "641198d147d8dde35c4d926f9b4c8da5771687a21d79f657be12cdc5b0120dda",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_08.wav",
+          "excerpt_sha256": "01ff38a11e2b16867003e9ac49d3efa90eb8431e2fd6ffe44e714c57be739ee0",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -67.63,
+          "band_mean_db": {
+            "low": -74.83,
+            "high": -90.64
+          }
+        },
+        {
+          "hour": 9,
+          "recorded_at": "2022-09-08T09:00:00",
+          "source_file": "ind_N1_20220908_090000.WAV",
+          "source_sha256": "25802ffedaaea469d13a5d303e4c48fd32e5674275c0ccd8fdb6f83994a22814",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_09.wav",
+          "excerpt_sha256": "ec471a4af5dcb3d30255fb33f7720c0850bf52fd85d373da954a0e1eee3fcbf9",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -67.14,
+          "band_mean_db": {
+            "low": -79.66,
+            "high": -91.72
+          }
+        },
+        {
+          "hour": 10,
+          "recorded_at": "2022-09-08T10:00:00",
+          "source_file": "ind_N1_20220908_100000.WAV",
+          "source_sha256": "95f5f6ec91c2da5705207aeb271b54aec098bddd01b5b38b0336f80c35e6954b",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_10.wav",
+          "excerpt_sha256": "9b43c3aa0986026b7012ca097aef3c49ae91b62bf64805d4e2a2a6edaadc9f43",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -67.51,
+          "band_mean_db": {
+            "low": -79.85,
+            "high": -95.22
+          }
+        },
+        {
+          "hour": 11,
+          "recorded_at": "2022-09-08T11:00:00",
+          "source_file": "ind_N1_20220908_110000.WAV",
+          "source_sha256": "80bc8df7f823ebdb097a234522f9b3834a2d57dea2a5b8846fcc0abcfe0a2599",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_11.wav",
+          "excerpt_sha256": "90554a05a9458a3ffe96641e15d86c04f139c451e822e8ebb0ddcbf38315834d",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -65.83,
+          "band_mean_db": {
+            "low": -80.33,
+            "high": -96.4
+          }
+        },
+        {
+          "hour": 12,
+          "recorded_at": "2022-09-08T12:00:00",
+          "source_file": "ind_N1_20220908_120000.WAV",
+          "source_sha256": "16ed7103888483166f31337e1a319528152c8af81994b2216a778899f4e67a70",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_12.wav",
+          "excerpt_sha256": "f3134ca5db31a5ba43d20942503e3c4aa6ad973933e2359550375b087c13e21b",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -68.2,
+          "band_mean_db": {
+            "low": -81.49,
+            "high": -97.55
+          }
+        },
+        {
+          "hour": 13,
+          "recorded_at": "2022-09-08T13:00:00",
+          "source_file": "ind_N1_20220908_130000.WAV",
+          "source_sha256": "884cc2a12beb3573381ab9b09eef4e9f92ba9bb94bd9dfa495c4a56b1306e2a9",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_13.wav",
+          "excerpt_sha256": "181f6cb3efd2996b749b0a97ab23b82ea79cf31ddd449e44c790fe473178f198",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -71.13,
+          "band_mean_db": {
+            "low": -82.54,
+            "high": -95.6
+          }
+        },
+        {
+          "hour": 14,
+          "recorded_at": "2022-09-08T14:00:00",
+          "source_file": "ind_N1_20220908_140000.WAV",
+          "source_sha256": "5f3a00069649c46937f1538ce9e9deb791d1168f16235a6e659db97a9c20697f",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_14.wav",
+          "excerpt_sha256": "0da3aa04e3768efec43825454a0570a854fbe5488e1161385192ddc86e6ae3dd",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -65.27,
+          "band_mean_db": {
+            "low": -80.98,
+            "high": -97.91
+          }
+        },
+        {
+          "hour": 15,
+          "recorded_at": "2022-09-08T15:00:00",
+          "source_file": "ind_N1_20220908_150000.WAV",
+          "source_sha256": "279a77400448f084c5235628ee36bb8de8b407caad4134f72c507e4c9cc5dcf7",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_15.wav",
+          "excerpt_sha256": "cf66a7632c8164a5ed3d4c8b4438512c4fb4092240fefd1da007659d61e2c39d",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -67.39,
+          "band_mean_db": {
+            "low": -80.46,
+            "high": -95.59
+          }
+        },
+        {
+          "hour": 16,
+          "recorded_at": "2022-09-08T16:00:00",
+          "source_file": "ind_N1_20220908_160000.WAV",
+          "source_sha256": "3093bccd9262bc9e517a8fbab516471bf9b8de5c55aa7063a5a97e9fc4d94f02",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_16.wav",
+          "excerpt_sha256": "168cce275bb56b780a4c42f49484d93dd1bb39515385c82c9ba0c08496048548",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -63.8,
+          "band_mean_db": {
+            "low": -77.37,
+            "high": -95.15
+          }
+        },
+        {
+          "hour": 17,
+          "recorded_at": "2022-09-08T17:00:00",
+          "source_file": "ind_N1_20220908_170000.WAV",
+          "source_sha256": "130042422612895fcb2cdb267d88f39c058ebed13773929b5557f6c4a0966284",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_17.wav",
+          "excerpt_sha256": "896735febe9e1f204139d4408091efdb50781a33756497c5e8bf972ab8095921",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -67.42,
+          "band_mean_db": {
+            "low": -80.28,
+            "high": -93.53
+          }
+        },
+        {
+          "hour": 18,
+          "recorded_at": "2022-09-08T18:00:00",
+          "source_file": "ind_N1_20220908_180000.WAV",
+          "source_sha256": "b34d7004a0273a152cb63acd44ba31c9976b7586f8f9f4e49b0c8b6d4b0c44fc",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_18.wav",
+          "excerpt_sha256": "d1db27aac38951d6e56a70347e49a8e3dc44fe861b359ecbe8cb3ca47a87f44c",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -67.82,
+          "band_mean_db": {
+            "low": -82.26,
+            "high": -90.81
+          }
+        },
+        {
+          "hour": 19,
+          "recorded_at": "2022-09-08T19:00:00",
+          "source_file": "ind_N1_20220908_190000.WAV",
+          "source_sha256": "b49510d140517f76b788397214519ab8149f41a558bb0fa0bf117bc32efffea7",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_19.wav",
+          "excerpt_sha256": "1c1635a2ef744a3646164f1c7fc67abfbf45cc8da94f6081e9455050d28b7ace",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -67.26,
+          "band_mean_db": {
+            "low": -74.81,
+            "high": -89.72
+          }
+        },
+        {
+          "hour": 20,
+          "recorded_at": "2022-09-08T20:00:00",
+          "source_file": "ind_N1_20220908_200000.WAV",
+          "source_sha256": "638f8faf655a31e0d72a55a12b5b0621d3a49b4d5fea7690ac6ee4f796936240",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_20.wav",
+          "excerpt_sha256": "554ecbe89c08128b6064b3a05dff3317591ac7d43664bcac2a3189e66a6a7ad7",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -67.99,
+          "band_mean_db": {
+            "low": -88.19,
+            "high": -90.42
+          }
+        },
+        {
+          "hour": 21,
+          "recorded_at": "2022-09-08T21:00:00",
+          "source_file": "ind_N1_20220908_210000.WAV",
+          "source_sha256": "53627da693d88a2b322600fabee5e32b76de47c06e3b47c4a60c65c0dbf4ce45",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_21.wav",
+          "excerpt_sha256": "555bf828a6ab9e7bf83f10b6de000633b1f077d1f30411368d0eb23741f479d3",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -68.6,
+          "band_mean_db": {
+            "low": -86.96,
+            "high": -90.56
+          }
+        },
+        {
+          "hour": 22,
+          "recorded_at": "2022-09-08T22:00:00",
+          "source_file": "ind_N1_20220908_220000.WAV",
+          "source_sha256": "818a9a507be533d5a47099352925cf8ef5ad7b8ce1b3db9d5d09c77ed2787d56",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_22.wav",
+          "excerpt_sha256": "2dcede5582340f9f42f8637df048bc4fa1affcd5d007a592ad2fc60b067c78c7",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -67.11,
+          "band_mean_db": {
+            "low": -83.42,
+            "high": -89.91
+          }
+        },
+        {
+          "hour": 23,
+          "recorded_at": "2022-09-08T23:00:00",
+          "source_file": "ind_N1_20220908_230000.WAV",
+          "source_sha256": "a269a926097658087db6d9416c92845c0bd33badd72cd4e9aa2b23590ce62e3b",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_N1_23.wav",
+          "excerpt_sha256": "500ce72dbc43c16cebdd583ac724dc9c030d088380b1ecacb12b7ac1a81baa89",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -67.7,
+          "band_mean_db": {
+            "low": -87.19,
+            "high": -89.29
+          }
+        }
+      ]
+    },
+    {
+      "site_id": "ind_R1",
+      "status": "restored_mid",
+      "lat": -4.922214,
+      "lon": 119.317036,
+      "label": {
+        "label_original": "Mid Restoration (R / KML: MR)",
+        "label_definition": "Restored 32 to 53 months before recording.",
+        "label_assigned_by": "MARRS research team (Williams, Jones et al. 2025)"
+      },
+      "image": "/reef-day/20220908/ind_R1.png",
+      "image_sha256": "f066a26e89707f138bb8c6f330d6bf08d884a82514749e2ab434c3bd985b5cb9",
+      "hours": [
+        {
+          "hour": 0,
+          "recorded_at": "2022-09-08T00:00:00",
+          "source_file": "ind_R1_20220908_000000.WAV",
+          "source_sha256": "6741b89af5de1d88ebc4a91adf9fae802d0ffd6a9434d90d5c9e2bf2d6a88b51",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_00.wav",
+          "excerpt_sha256": "3429e43fd6d88459c5fd5329081e17ea8a1b6042f9562af027a7fffb3a73c902",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -55.22,
+          "band_mean_db": {
+            "low": -73.72,
+            "high": -76.85
+          }
+        },
+        {
+          "hour": 1,
+          "recorded_at": "2022-09-08T01:00:00",
+          "source_file": "ind_R1_20220908_010000.WAV",
+          "source_sha256": "3bf6d659845f9abc89b06d37a7ef1fe708151da8318227e8d5d2fc9e64a0d1cb",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_01.wav",
+          "excerpt_sha256": "77797477010cee4e0df411b853c11545ee1118ae7a16d483282cd5f2b4f36b22",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -52.75,
+          "band_mean_db": {
+            "low": -69.39,
+            "high": -76.59
+          }
+        },
+        {
+          "hour": 2,
+          "recorded_at": "2022-09-08T02:00:00",
+          "source_file": "ind_R1_20220908_020000.WAV",
+          "source_sha256": "037b351f857d3a5a65461d4f41c0b8db38647b44cce964655b8413f6fc261305",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_02.wav",
+          "excerpt_sha256": "5540b2df953890c01f077b7bcc412c5ec14b63b8a865b75bf559a8ac23908651",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -53.79,
+          "band_mean_db": {
+            "low": -74.28,
+            "high": -76.29
+          }
+        },
+        {
+          "hour": 3,
+          "recorded_at": "2022-09-08T03:00:00",
+          "source_file": "ind_R1_20220908_030000.WAV",
+          "source_sha256": "151a6e5894dfbb19bf277b5d2eec7d6c50bcb6fa18efa3ada4e18a0b40d181e8",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_03.wav",
+          "excerpt_sha256": "22a1ff3ff0675e0d26ca4fb38e54070c56b8cd36ddcca422983d025dbf8c380e",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -52.67,
+          "band_mean_db": {
+            "low": -76.63,
+            "high": -75.22
+          }
+        },
+        {
+          "hour": 4,
+          "recorded_at": "2022-09-08T04:00:00",
+          "source_file": "ind_R1_20220908_040000.WAV",
+          "source_sha256": "58cd3c4dd2bc1e051d031708c892d12cc5342025cd2602019f2eb7b3825de1ca",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_04.wav",
+          "excerpt_sha256": "10ddfb6756da2c358c6d4cc05f28ac2ae35f010b73ec804ec211ae3ae100b664",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -53.64,
+          "band_mean_db": {
+            "low": -75.66,
+            "high": -75.15
+          }
+        },
+        {
+          "hour": 5,
+          "recorded_at": "2022-09-08T05:00:00",
+          "source_file": "ind_R1_20220908_050000.WAV",
+          "source_sha256": "3984ebc8d32a732728e7744e6019f2ce50126420c9847b34241c1b3fb2a2bb23",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_05.wav",
+          "excerpt_sha256": "891f516507d20f38befcad3a37dda4516cc0669c1d68a2ba39fe22001b7850f9",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -51.47,
+          "band_mean_db": {
+            "low": -76.16,
+            "high": -75.31
+          }
+        },
+        {
+          "hour": 6,
+          "recorded_at": "2022-09-08T06:00:00",
+          "source_file": "ind_R1_20220908_060000.WAV",
+          "source_sha256": "ae93d985e5790a03848cbdc1fddf56c08ba01f6f127de63c03feb2981e17f89f",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_06.wav",
+          "excerpt_sha256": "a1ffd59247d1deb064146e73678655d26d7ca0af6454cd14519466d737490162",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -50.13,
+          "band_mean_db": {
+            "low": -73.02,
+            "high": -74.14
+          }
+        },
+        {
+          "hour": 7,
+          "recorded_at": "2022-09-08T07:00:00",
+          "source_file": "ind_R1_20220908_070000.WAV",
+          "source_sha256": "a25baa5c40254ff0d9a36de916c946b7fd846973fbb6bcc1708924aa67e1be15",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_07.wav",
+          "excerpt_sha256": "e79cfbc7beb371a222a5303c4eaa528e3c2ee7b1516e1876bb59d9406cfc2114",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -54.82,
+          "band_mean_db": {
+            "low": -78.6,
+            "high": -76.56
+          }
+        },
+        {
+          "hour": 8,
+          "recorded_at": "2022-09-08T08:00:00",
+          "source_file": "ind_R1_20220908_080000.WAV",
+          "source_sha256": "1ffdfebf26712301c74b3e93dffacf4f26d7bdae1c845ab6a26ed070dfe8c22e",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_08.wav",
+          "excerpt_sha256": "0dc0f65c2d4998f28819404c9224d7e3dedb6724353ca14678f56815cd70f990",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -54.77,
+          "band_mean_db": {
+            "low": -81.13,
+            "high": -78.25
+          }
+        },
+        {
+          "hour": 9,
+          "recorded_at": "2022-09-08T09:00:00",
+          "source_file": "ind_R1_20220908_090000.WAV",
+          "source_sha256": "eb37d8446601f97317b6c7c41b82c7c32bbf3fd699f9367478fb3fbba2492415",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_09.wav",
+          "excerpt_sha256": "a859ceff3f6b100f4627a7821a6ce56136b991a4a86e72e90435e60788d9914e",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -60.85,
+          "band_mean_db": {
+            "low": -80.81,
+            "high": -82.24
+          }
+        },
+        {
+          "hour": 10,
+          "recorded_at": "2022-09-08T10:00:00",
+          "source_file": "ind_R1_20220908_100000.WAV",
+          "source_sha256": "e0be538fef5f37da73f4544171aec2a51a537cba9fe0788045cd354cb54cfefd",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_10.wav",
+          "excerpt_sha256": "2c6817a2115e320602e05203d259896ee359ba9e87a2227269c4e29e190cca0c",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -62.18,
+          "band_mean_db": {
+            "low": -80.08,
+            "high": -81.98
+          }
+        },
+        {
+          "hour": 11,
+          "recorded_at": "2022-09-08T11:00:00",
+          "source_file": "ind_R1_20220908_110000.WAV",
+          "source_sha256": "9fc8e0ea8457f25f1ab8f3473f553f44ec57bb0db93b0a814bea933fc168daab",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_11.wav",
+          "excerpt_sha256": "9679ebf05438159de87a0a18ec40ffac9f1ac302a47e9429eb0f8fb9d0851479",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -51.06,
+          "band_mean_db": {
+            "low": -73.86,
+            "high": -83.53
+          }
+        },
+        {
+          "hour": 12,
+          "recorded_at": "2022-09-08T12:00:00",
+          "source_file": "ind_R1_20220908_120000.WAV",
+          "source_sha256": "39010e5143bcd4323188603fe4c6e71a541577533187439901ef5b95606812a4",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_12.wav",
+          "excerpt_sha256": "37a30131ebbcb393639dc1f4d5f47e3b8301fec66b51fcdbdae4b13a3c906844",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -65.39,
+          "band_mean_db": {
+            "low": -77.72,
+            "high": -86.07
+          }
+        },
+        {
+          "hour": 13,
+          "recorded_at": "2022-09-08T13:00:00",
+          "source_file": "ind_R1_20220908_130000.WAV",
+          "source_sha256": "50b28ba55549251a6594dba0a5a191283f0bd92cd25565a17ac37e80ee7e373a",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_13.wav",
+          "excerpt_sha256": "63d73adb069c8f4466e689c7def725c62f3f56c613924c21faba787a26098c76",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -64.3,
+          "band_mean_db": {
+            "low": -83.36,
+            "high": -84.8
+          }
+        },
+        {
+          "hour": 14,
+          "recorded_at": "2022-09-08T14:00:00",
+          "source_file": "ind_R1_20220908_140000.WAV",
+          "source_sha256": "35712f49c3cfb47f743a363271de109aa69a39ce85848b21464ce4b94b62d990",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_14.wav",
+          "excerpt_sha256": "438822e3e16a9e82d74acc68e66959fcddffedfe6ef8f7711e07e4239788d126",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -60.59,
+          "band_mean_db": {
+            "low": -81.32,
+            "high": -84.15
+          }
+        },
+        {
+          "hour": 15,
+          "recorded_at": "2022-09-08T15:00:00",
+          "source_file": "ind_R1_20220908_150000.WAV",
+          "source_sha256": "af9da469eb927ef424f99824382646da438cf561c3b99615ac502a78883d4b7e",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_15.wav",
+          "excerpt_sha256": "86bf5410f6a58c4930ad5e901ce64284fce32a1d3e4798255ef4fba68a64d827",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -64.59,
+          "band_mean_db": {
+            "low": -81.32,
+            "high": -84.45
+          }
+        },
+        {
+          "hour": 16,
+          "recorded_at": "2022-09-08T16:00:00",
+          "source_file": "ind_R1_20220908_160000.WAV",
+          "source_sha256": "502d6e350350338d255126608f94866492eb30ed1d7c93787b90fe8e3d358abc",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_16.wav",
+          "excerpt_sha256": "f8a6a2364eb7ca9a8674ebdb21b6a81d26fac4d01eacc22ac3b08845b0df75c3",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -60.68,
+          "band_mean_db": {
+            "low": -76.56,
+            "high": -81.36
+          }
+        },
+        {
+          "hour": 17,
+          "recorded_at": "2022-09-08T17:00:00",
+          "source_file": "ind_R1_20220908_170000.WAV",
+          "source_sha256": "7bb95abd6d660e1b3b6faafcbec579f0d3de5d99f00a352b35733b9342648ff0",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_17.wav",
+          "excerpt_sha256": "a194f6d5fa24c46a0eedb70c9f3554398fa9d329785430b652079cdfc71051f6",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -59.29,
+          "band_mean_db": {
+            "low": -77.8,
+            "high": -83.06
+          }
+        },
+        {
+          "hour": 18,
+          "recorded_at": "2022-09-08T18:00:00",
+          "source_file": "ind_R1_20220908_180000.WAV",
+          "source_sha256": "f110694c05ed12cbd5f8a015f33dbf228684570c97c17ca4d60ee88f45fb7162",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_18.wav",
+          "excerpt_sha256": "dff9b2be74bbd5d146cd270893cb29bf237d76f5d0c4fa07fed8849184db2778",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -52.66,
+          "band_mean_db": {
+            "low": -72.56,
+            "high": -77.89
+          }
+        },
+        {
+          "hour": 19,
+          "recorded_at": "2022-09-08T19:00:00",
+          "source_file": "ind_R1_20220908_190000.WAV",
+          "source_sha256": "39fa73fd82945d5df87984a372eeb76368d99f36e9e98b212e6509b3818b5a4e",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_19.wav",
+          "excerpt_sha256": "1baf82d003d509914464c766bfd75d0c93b9a9c0d242d26ed418f1e92c68d76d",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -57.36,
+          "band_mean_db": {
+            "low": -73.93,
+            "high": -77.01
+          }
+        },
+        {
+          "hour": 20,
+          "recorded_at": "2022-09-08T20:00:00",
+          "source_file": "ind_R1_20220908_200000.WAV",
+          "source_sha256": "a169aa9e9f3efe460051bee65014d2dbac9567eba3752ceaea1f584ec6439792",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_20.wav",
+          "excerpt_sha256": "b32badf75490b70bffe4803dae1f75ef63235d9ee98897a9c735c57ce6620ff0",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -57.03,
+          "band_mean_db": {
+            "low": -84.52,
+            "high": -79.77
+          }
+        },
+        {
+          "hour": 21,
+          "recorded_at": "2022-09-08T21:00:00",
+          "source_file": "ind_R1_20220908_210000.WAV",
+          "source_sha256": "605dc5fb4cdf5f403647c7028cddb171474197478ec7de0f66dfb4425cc55fcc",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_21.wav",
+          "excerpt_sha256": "a8406c34a1640888a9ea9474020183b3f8997993edeedd34e35274db68c88086",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -53.19,
+          "band_mean_db": {
+            "low": -75.61,
+            "high": -76.77
+          }
+        },
+        {
+          "hour": 22,
+          "recorded_at": "2022-09-08T22:00:00",
+          "source_file": "ind_R1_20220908_220000.WAV",
+          "source_sha256": "40af810f61821731c134626240fcdb85c44cc7e4c40bffa2e35dfa3f1030fcb3",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_22.wav",
+          "excerpt_sha256": "bcb71f26afd3c64e0bb13a5005b5fcc87b7b5f3dd39bba1eb7e69d422b69bd26",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -57.34,
+          "band_mean_db": {
+            "low": -80.72,
+            "high": -79.59
+          }
+        },
+        {
+          "hour": 23,
+          "recorded_at": "2022-09-08T23:00:00",
+          "source_file": "ind_R1_20220908_230000.WAV",
+          "source_sha256": "c982c5308b961074c17d1480fb7da4c4119e6b2d5344ecc5e086c5ae7ca134eb",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_R1_23.wav",
+          "excerpt_sha256": "3ef64beda13ac20bc1d3dc346f07e63b59c5481d3f4c40697bc2e22350204b72",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -60.7,
+          "band_mean_db": {
+            "low": -76.53,
+            "high": -76.47
+          }
+        }
+      ]
+    },
+    {
+      "site_id": "ind_H1",
+      "status": "healthy",
+      "lat": -4.9216,
+      "lon": 119.316922,
+      "label": {
+        "label_original": "Healthy (H)",
+        "label_definition": "Least disturbed reef habitat in the local area.",
+        "label_assigned_by": "MARRS research team (Williams, Jones et al. 2025)"
+      },
+      "image": "/reef-day/20220908/ind_H1.png",
+      "image_sha256": "58274b36c2ae4ba2f6670cd61101f92ebb6c0b1f18faf6b255a8db499f48b96d",
+      "hours": [
+        {
+          "hour": 0,
+          "recorded_at": "2022-09-08T00:00:00",
+          "source_file": "ind_H1_20220908_000000.WAV",
+          "source_sha256": "1f1997d583a73f6287c8adddc2cac4b2c8aca565129ab81af9018e338770c743",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_00.wav",
+          "excerpt_sha256": "02ad9643b25bd96462948a6343a498dd2065fc6429dec19ff10f34c51698f6b9",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -51.54,
+          "band_mean_db": {
+            "low": -74.73,
+            "high": -77.99
+          }
+        },
+        {
+          "hour": 1,
+          "recorded_at": "2022-09-08T01:00:00",
+          "source_file": "ind_H1_20220908_010000.WAV",
+          "source_sha256": "21a52abde9fdc712f3f4f4bcbaa003a4c0d22e554d79db291b1fa0d4f7218ed2",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_01.wav",
+          "excerpt_sha256": "b81dfba488f037a79fa844810eeb0a771097325860f69795cc345a0cb97878ac",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -57.94,
+          "band_mean_db": {
+            "low": -77.18,
+            "high": -78.93
+          }
+        },
+        {
+          "hour": 2,
+          "recorded_at": "2022-09-08T02:00:00",
+          "source_file": "ind_H1_20220908_020000.WAV",
+          "source_sha256": "845d160ca8901c79a78f6b88b1164e5a3c68e02442360c5b97623e8e90922ee1",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_02.wav",
+          "excerpt_sha256": "d6a22b7c03866e0e6217aa9b518a8bf8c40ba815374814cdd384da4a461fc329",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -53.68,
+          "band_mean_db": {
+            "low": -76.18,
+            "high": -78.55
+          }
+        },
+        {
+          "hour": 3,
+          "recorded_at": "2022-09-08T03:00:00",
+          "source_file": "ind_H1_20220908_030000.WAV",
+          "source_sha256": "05733a6f90d31bbf166fccea673828e5e2560e7b6d409a2a81030998816fb1ba",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_03.wav",
+          "excerpt_sha256": "7dab6383b6379e5ce345953267db051918fcc04b2fa4ac202c6c3ef3146575e3",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -58.57,
+          "band_mean_db": {
+            "low": -75.52,
+            "high": -79.4
+          }
+        },
+        {
+          "hour": 4,
+          "recorded_at": "2022-09-08T04:00:00",
+          "source_file": "ind_H1_20220908_040000.WAV",
+          "source_sha256": "69965803c9b332b16bc7289b32e6851a43dd638076629f5d62fb3a397569785e",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_04.wav",
+          "excerpt_sha256": "5c0162bf0895df1b8e63e72644fc8903c3b0af43dfaeec06d4e37bee8ce4cb23",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -56.3,
+          "band_mean_db": {
+            "low": -76.9,
+            "high": -78.11
+          }
+        },
+        {
+          "hour": 5,
+          "recorded_at": "2022-09-08T05:00:00",
+          "source_file": "ind_H1_20220908_050000.WAV",
+          "source_sha256": "9348b185a8d0106fc133b8f97838511f3c9bd255ee9a648958fdba1372983fbe",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_05.wav",
+          "excerpt_sha256": "a6884e034cec78165d9441c6ca51be1f21be60dd4ea7930d1904f1ea1d6b19f3",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -56.47,
+          "band_mean_db": {
+            "low": -76.13,
+            "high": -78.0
+          }
+        },
+        {
+          "hour": 6,
+          "recorded_at": "2022-09-08T06:00:00",
+          "source_file": "ind_H1_20220908_060000.WAV",
+          "source_sha256": "468fd884297114fe39c0802d79744006dfec369a5fd1474e09f5c3500ff516fc",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_06.wav",
+          "excerpt_sha256": "f1914e56662c3c7ab9b24eae098da8d2499e318a7db33a32fbb1726d438ee407",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -54.77,
+          "band_mean_db": {
+            "low": -72.84,
+            "high": -78.97
+          }
+        },
+        {
+          "hour": 7,
+          "recorded_at": "2022-09-08T07:00:00",
+          "source_file": "ind_H1_20220908_070000.WAV",
+          "source_sha256": "d19f7088bab4a701988b77a13a0ac394248851b91fe39c6b80385ea51db2089d",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_07.wav",
+          "excerpt_sha256": "61a25edb1406dac9f5af677e6ae9ab2912f11a6828a347b72e678a3d0de28bdc",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -61.24,
+          "band_mean_db": {
+            "low": -75.99,
+            "high": -79.92
+          }
+        },
+        {
+          "hour": 8,
+          "recorded_at": "2022-09-08T08:00:00",
+          "source_file": "ind_H1_20220908_080000.WAV",
+          "source_sha256": "cc107e7a93ed13dec6859abacd9de3a735689ebc6438722450e94f4a490b7ff5",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_08.wav",
+          "excerpt_sha256": "6b23ed031d93819cd4bc641c62ffb8ca4fea61ecb8354e562f5c531978df86ed",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -59.9,
+          "band_mean_db": {
+            "low": -77.7,
+            "high": -82.21
+          }
+        },
+        {
+          "hour": 9,
+          "recorded_at": "2022-09-08T09:00:00",
+          "source_file": "ind_H1_20220908_090000.WAV",
+          "source_sha256": "876a050b76ed2001045efcc63e295e7efd9740bc3ea7b75914e2a694306162ee",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_09.wav",
+          "excerpt_sha256": "fd1ec1d8ff3d8c1f2dfc0566175f9adf7a2ff7d978ce59f2f5334f843538f392",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -62.82,
+          "band_mean_db": {
+            "low": -78.07,
+            "high": -83.89
+          }
+        },
+        {
+          "hour": 10,
+          "recorded_at": "2022-09-08T10:00:00",
+          "source_file": "ind_H1_20220908_100000.WAV",
+          "source_sha256": "1e4f5b109065471de1b86d0eaabcfdadac601e3f6c5d141afc848a0b924b782d",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_10.wav",
+          "excerpt_sha256": "746d5b3f7993ca3dcf383de4a5b24feab75c1809d47e0f3169b06b1e2672f204",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -63.5,
+          "band_mean_db": {
+            "low": -77.08,
+            "high": -85.7
+          }
+        },
+        {
+          "hour": 11,
+          "recorded_at": "2022-09-08T11:00:00",
+          "source_file": "ind_H1_20220908_110000.WAV",
+          "source_sha256": "0e6a18b93c52577c892687c3ef8822fe1a8451fb511dc180418e482273ebde2c",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_11.wav",
+          "excerpt_sha256": "5d437baf78bebf36fff59cf61843cb21782a5a79c4343dbd6268b9947554e312",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -59.81,
+          "band_mean_db": {
+            "low": -77.01,
+            "high": -85.26
+          }
+        },
+        {
+          "hour": 12,
+          "recorded_at": "2022-09-08T12:00:00",
+          "source_file": "ind_H1_20220908_120000.WAV",
+          "source_sha256": "0f936c259d2c15c0ca00cd4d3b3c667fdbfc524993f423c66da35150043ccc5c",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_12.wav",
+          "excerpt_sha256": "9c8bc3d30956772afb7b1d647156481e1b33f5e568997fada038e430cffb8154",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -62.15,
+          "band_mean_db": {
+            "low": -78.81,
+            "high": -83.62
+          }
+        },
+        {
+          "hour": 13,
+          "recorded_at": "2022-09-08T13:00:00",
+          "source_file": "ind_H1_20220908_130000.WAV",
+          "source_sha256": "b7bb13acad16f31214b7b07b90500cefda802a03bdbf379af91cda5f4eab2d2b",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_13.wav",
+          "excerpt_sha256": "8435ceae2e80b4064a527e21ac336473404d5a6ffa26ccbb038ea6b7dfca5222",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -63.61,
+          "band_mean_db": {
+            "low": -79.51,
+            "high": -86.25
+          }
+        },
+        {
+          "hour": 14,
+          "recorded_at": "2022-09-08T14:00:00",
+          "source_file": "ind_H1_20220908_140000.WAV",
+          "source_sha256": "30f27c539b03aecbdc17e470cce27b0f2da150cb8ac63958ef024454daeab49d",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_14.wav",
+          "excerpt_sha256": "1462c77ff7f6723aea7b67a9db00b8cdf6a61d3476a271c084bd3f934c97550a",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -62.22,
+          "band_mean_db": {
+            "low": -81.48,
+            "high": -85.07
+          }
+        },
+        {
+          "hour": 15,
+          "recorded_at": "2022-09-08T15:00:00",
+          "source_file": "ind_H1_20220908_150000.WAV",
+          "source_sha256": "ad36e14444462e8292a7e3110b02193a97cc099aeb8011e765f594e38ac512b3",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_15.wav",
+          "excerpt_sha256": "089a1ccd85ffa7adb432ee4160d76b842fc8493f6c51cf76a0539a04fdbbb40e",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -61.28,
+          "band_mean_db": {
+            "low": -74.96,
+            "high": -84.01
+          }
+        },
+        {
+          "hour": 16,
+          "recorded_at": "2022-09-08T16:00:00",
+          "source_file": "ind_H1_20220908_160000.WAV",
+          "source_sha256": "e841b4228cb627ce0881c8fe2af67ed74240df594580febb579d044edd1d8fe8",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_16.wav",
+          "excerpt_sha256": "77e6286efaa4e577e399548a6c6373eaf4e87b221adcffcdbbd74d3d9ee2acfc",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -62.72,
+          "band_mean_db": {
+            "low": -76.37,
+            "high": -85.29
+          }
+        },
+        {
+          "hour": 17,
+          "recorded_at": "2022-09-08T17:00:00",
+          "source_file": "ind_H1_20220908_170000.WAV",
+          "source_sha256": "27dd9f7e7c6ef72f0e465605beabe1480cd3828419b5af46d8e8c32e09c0bc2c",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_17.wav",
+          "excerpt_sha256": "d23dab9766f31bd041893b05f7291ee6938eb07a054f8fa99c885a6bb5758b95",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -59.37,
+          "band_mean_db": {
+            "low": -76.16,
+            "high": -81.36
+          }
+        },
+        {
+          "hour": 18,
+          "recorded_at": "2022-09-08T18:00:00",
+          "source_file": "ind_H1_20220908_180000.WAV",
+          "source_sha256": "2246a8c7e0579f3335da31b7e166480a336548213afb63982204b121cb017717",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_18.wav",
+          "excerpt_sha256": "011811d6769649b6abf1b692a58923ff04e07bc02bf64e74011292059c321b8d",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -59.81,
+          "band_mean_db": {
+            "low": -73.59,
+            "high": -80.01
+          }
+        },
+        {
+          "hour": 19,
+          "recorded_at": "2022-09-08T19:00:00",
+          "source_file": "ind_H1_20220908_190000.WAV",
+          "source_sha256": "95da671c2e1d3e889c39db45baee4abfb43d77bf35c68f402ac9cc4ee5a38b05",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_19.wav",
+          "excerpt_sha256": "2d67ccc85f37d366ecb4070e423e5fd72e098ca0c0bcf7029e4a07d9612cd58f",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -57.01,
+          "band_mean_db": {
+            "low": -76.04,
+            "high": -76.27
+          }
+        },
+        {
+          "hour": 20,
+          "recorded_at": "2022-09-08T20:00:00",
+          "source_file": "ind_H1_20220908_200000.WAV",
+          "source_sha256": "61e0494e1389804af9bfc6204813122e5411b1e6f1f9ee6d5315860e94a78752",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_20.wav",
+          "excerpt_sha256": "db3b4b1e64ce6d718bea4585d94f3540b9fa4a471f51448d73f7dd3d49865879",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -55.93,
+          "band_mean_db": {
+            "low": -81.1,
+            "high": -79.54
+          }
+        },
+        {
+          "hour": 21,
+          "recorded_at": "2022-09-08T21:00:00",
+          "source_file": "ind_H1_20220908_210000.WAV",
+          "source_sha256": "7b5b99c5611c93f50dcbe182b25e527d8c29da9838fdf1913ef21a5d4f372c99",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_21.wav",
+          "excerpt_sha256": "54c2e5d2ecf2333de73a3937cb76feb963bc34e6f6cc84f9cae67b2b9c767c9e",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -54.61,
+          "band_mean_db": {
+            "low": -75.82,
+            "high": -77.65
+          }
+        },
+        {
+          "hour": 22,
+          "recorded_at": "2022-09-08T22:00:00",
+          "source_file": "ind_H1_20220908_220000.WAV",
+          "source_sha256": "e0d8320a09dc9e9d927e91cfac7462cd0bedea1f1655cef2ca492d69c8d776b2",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_22.wav",
+          "excerpt_sha256": "df4c310bd4386e645037e7a9e940049a932e7d9cd4db473b99440291da3c1d89",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -56.22,
+          "band_mean_db": {
+            "low": -77.39,
+            "high": -79.27
+          }
+        },
+        {
+          "hour": 23,
+          "recorded_at": "2022-09-08T23:00:00",
+          "source_file": "ind_H1_20220908_230000.WAV",
+          "source_sha256": "24e6a407092214f938e7377348d3cb8daf2aa35f49287f40ea25e8030103ad93",
+          "source_seconds": 60.0,
+          "url_path": "/audio/reef-day/20220908/ind_H1_23.wav",
+          "excerpt_sha256": "1d16acd2351a60480223c596a1beb0e92202ac02daf27e61f807dd8a5ad57cf9",
+          "excerpt_offset_s": 25.0,
+          "excerpt_s": 10.0,
+          "excerpt_rms_dbfs": -55.49,
+          "band_mean_db": {
+            "low": -75.16,
+            "high": -77.79
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -9,8 +9,8 @@ import { SURFACE, ensureMocked, openSection, startTabbing } from './support/fixt
  *
  * Inside the surface: the body paints the direction's ground, the page scrolls without smoothing,
  * the focus ring is the direction's focus token (not the legacy ochre), and the legacy 150 ms
- * universal transition does not apply. On legacy routes: the dark body and smooth scrolling stay,
- * and none of the instrument fonts load. The 33 Docker-pinned legacy screenshot baselines
+ * universal transition does not apply. On the dark (legacy) routes: the dark body and smooth scrolling stay,
+ * and since the level-up (docs/level-up.md) they share the instrument's typefaces. / is an instrument surface now. The 33 Docker-pinned legacy screenshot baselines
  * (visual.spec.ts, the CI screenshot job) remain the authority for pixels; this spec reads the
  * computed values behind them.
  */
@@ -142,8 +142,8 @@ test.describe('the Explore workspace (/explore) is an instrument surface', () =>
 });
 
 test.describe('legacy routes', () => {
-  const ABYSS = 'rgb(26, 23, 20)';
-  const NEW_FONT_FAMILY = /newsreader|hanken|spline|archivo/i;
+  const ABYSS = 'rgb(11, 13, 18)';
+  const OLD_FONT_FAMILY = /^['"]?(inter|jetbrains)/i;
 
   test('the legacy 150 ms universal transition is still in force on a legacy route, so the zero above means something', async ({ page }) => {
     await ensureMocked(page);
@@ -153,8 +153,8 @@ test.describe('legacy routes', () => {
       .toBe('0.15s');
   });
 
-  for (const route of ['/', '/about/', '/sites/', '/dashboard/', '/dashboard/analyze/', '/dashboard/compare/', '/dashboard/map/', '/experience/']) {
-    test(`${route} keeps its dark body, smooth scrolling and none of the instrument fonts`, async ({ page }) => {
+  for (const route of ['/about/', '/sites/', '/dashboard/', '/dashboard/analyze/', '/dashboard/compare/', '/dashboard/map/', '/experience/']) {
+    test(`${route} keeps its dark body, smooth scrolling and one type family set`, async ({ page }) => {
       await ensureMocked(page);
       await page.goto(route, { waitUntil: 'load' });
       await page.evaluate(() => document.fonts.ready);
@@ -168,9 +168,9 @@ test.describe('legacy routes', () => {
         )
         .toEqual({ body: ABYSS, scrollBehavior: 'smooth' });
       const families = await page.evaluate(() => Array.from(document.fonts).map((face) => face.family));
-      // Positive control: the legacy fonts are registered, so an empty match list means "no new font", not "no fonts".
-      expect(families.length).toBeGreaterThan(0);
-      expect(families.filter((family) => NEW_FONT_FAMILY.test(family))).toEqual([]);
+      expect(families.some((family) => /hanken/i.test(family))).toBe(true);
+      expect(families.some((family) => /newsreader/i.test(family))).toBe(true);
+      expect(families.filter((family) => OLD_FONT_FAMILY.test(family))).toEqual([]);
     });
   }
 });

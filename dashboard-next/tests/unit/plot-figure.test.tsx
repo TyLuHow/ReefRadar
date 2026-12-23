@@ -52,7 +52,7 @@ describe('PlotFigure: probability bars (PLAT-02)', () => {
     const { spec } = renderBars(SAMPLE);
     const color = spec.build(600).color as { domain: string[]; range: string[] };
     expect(color.domain).toEqual(['degraded', 'healthy', 'restored_early']);
-    expect(color.range).toEqual(['#6b6560', '#cd853f', '#8b7355']);
+    expect(color.range).toEqual(['#d77540', '#95daf7', '#fac06d']);
   });
 
   it('marks decorative rules aria-hidden', () => {

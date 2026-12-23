@@ -91,8 +91,8 @@ function ServiceNode({ node }: { node: NodeSpec }) {
         className="flex flex-col items-center gap-1 px-3 py-2.5 rounded-lg text-center cursor-default transition-colors duration-150"
         style={{
           minWidth: '96px',
-          background: hovered ? 'rgba(205, 133, 63, 0.1)' : 'var(--glass-bg)',
-          border: `1px solid ${hovered ? 'rgba(205, 133, 63, 0.35)' : 'var(--glass-border)'}`,
+          background: hovered ? 'rgba(150, 169, 255, 0.1)' : 'var(--glass-bg)',
+          border: `1px solid ${hovered ? 'rgba(150, 169, 255, 0.35)' : 'var(--glass-border)'}`,
         }}
       >
         <Icon
@@ -102,14 +102,14 @@ function ServiceNode({ node }: { node: NodeSpec }) {
         <span className="text-xs font-medium leading-tight" style={{ color: 'var(--text-primary)' }}>
           {node.label}
         </span>
-        <span className="text-[10px] leading-tight" style={{ color: 'var(--text-dim)' }}>
+        <span className="text-xs leading-tight" style={{ color: 'var(--text-dim)' }}>
           {node.sub}
         </span>
       </div>
 
       {hovered && (
         <div
-          className="absolute z-20 bottom-full mb-2 left-1/2 -translate-x-1/2 w-52 rounded-lg px-3 py-2 text-[11px] leading-relaxed pointer-events-none shadow-xl"
+          className="absolute z-20 bottom-full mb-2 left-1/2 -translate-x-1/2 w-52 rounded-lg px-3 py-2 text-xs leading-relaxed pointer-events-none shadow-xl"
           style={{
             background: 'var(--bg-surface)',
             border: '1px solid var(--glass-border-bright)',
@@ -139,16 +139,16 @@ function StepConnector({ step, note }: { step: number; note: string }) {
     <div className="flex flex-col items-center gap-0.5 py-1">
       <div className="w-px h-2.5" style={{ background: 'var(--text-dim)' }} />
       <div
-        className="flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium"
+        className="flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium"
         style={{
-          background: 'rgba(205, 133, 63, 0.12)',
-          border: '1px solid rgba(205, 133, 63, 0.25)',
+          background: 'rgba(150, 169, 255, 0.12)',
+          border: '1px solid rgba(150, 169, 255, 0.25)',
           color: 'var(--status-healthy)',
         }}
       >
         <span
-          className="w-3.5 h-3.5 rounded-full text-[9px] font-bold flex items-center justify-center shrink-0"
-          style={{ background: '#cd853f', color: '#0f0d0b' }}
+          className="w-3.5 h-3.5 rounded-full text-xs font-bold flex items-center justify-center shrink-0"
+          style={{ background: '#96a9ff', color: '#05070a' }}
         >
           {step}
         </span>
@@ -176,7 +176,7 @@ function LayerGroup({
       style={{ background: tint, border: '1px dashed var(--glass-border)' }}
     >
       <div
-        className="text-[9px] uppercase tracking-[0.18em] font-medium mb-3"
+        className="text-xs uppercase tracking-[0.18em] font-medium mb-3"
         style={{ color: 'var(--text-dim)' }}
       >
         {label}
@@ -191,7 +191,7 @@ export function ArchitectureDiagram() {
     <div className="space-y-0.5 select-none" role="img" aria-label="ReefRadar AWS architecture diagram">
 
       {/* Client */}
-      <LayerGroup label="Client" tint="rgba(139, 115, 85, 0.06)">
+      <LayerGroup label="Client" tint="rgba(250, 192, 109, 0.06)">
         <div className="flex justify-center">
           <div
             className="flex flex-col items-center gap-1 px-4 py-2.5 rounded-lg"
@@ -199,7 +199,7 @@ export function ArchitectureDiagram() {
           >
             <Users className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
             <span className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>Browser</span>
-            <span className="text-[10px]" style={{ color: 'var(--text-dim)' }}>Dashboard · API calls</span>
+            <span className="text-xs" style={{ color: 'var(--text-dim)' }}>Dashboard · API calls</span>
           </div>
         </div>
       </LayerGroup>
@@ -215,7 +215,7 @@ export function ArchitectureDiagram() {
           >
             <Cloud className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
             <span className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>API Gateway</span>
-            <span className="text-[10px]" style={{ color: 'var(--text-dim)' }}>HTTP · reefradar-2477-api</span>
+            <span className="text-xs" style={{ color: 'var(--text-dim)' }}>HTTP · reefradar-2477-api</span>
           </div>
         </div>
       </LayerGroup>
@@ -223,13 +223,13 @@ export function ArchitectureDiagram() {
       <StepConnector step={2} note="Route to Lambda" />
 
       {/* Compute */}
-      <LayerGroup label="Compute — 4 × Lambda" tint="rgba(205, 133, 63, 0.05)">
+      <LayerGroup label="Compute — 4 × Lambda" tint="rgba(150, 169, 255, 0.05)">
         <div className="flex flex-wrap gap-2 justify-center">
           {LAMBDA_NODES.map((node) => (
             <ServiceNode key={node.label} node={node} />
           ))}
         </div>
-        <p className="text-[10px] text-center mt-2.5" style={{ color: 'var(--text-dim)' }}>
+        <p className="text-xs text-center mt-2.5" style={{ color: 'var(--text-dim)' }}>
           Router → Preprocessor → Classifier → Inference (sequential async invocations)
         </p>
       </LayerGroup>
@@ -255,7 +255,7 @@ export function ArchitectureDiagram() {
           }}
         >
           <div
-            className="text-[9px] uppercase tracking-[0.18em] font-medium mb-3"
+            className="text-xs uppercase tracking-[0.18em] font-medium mb-3"
             style={{ color: 'var(--text-dim)' }}
           >
             ML / Build Pipeline
@@ -265,14 +265,14 @@ export function ArchitectureDiagram() {
               <ServiceNode key={node.label} node={node} />
             ))}
           </div>
-          <p className="text-[10px] text-center mt-2.5" style={{ color: 'var(--text-dim)' }}>
+          <p className="text-xs text-center mt-2.5" style={{ color: 'var(--text-dim)' }}>
             CodeBuild compiles inference container → ECR → deployed as Inference Lambda
           </p>
         </div>
       </div>
 
       <div
-        className="flex justify-end pt-2 text-[10px]"
+        className="flex justify-end pt-2 text-xs"
         style={{ color: 'var(--text-dim)' }}
       >
         Hover nodes for specs

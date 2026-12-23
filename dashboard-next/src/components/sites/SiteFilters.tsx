@@ -98,7 +98,7 @@ export function SiteFilters({ sites, onFilteredSitesChange, className = '' }: Si
           <Filter className="w-5 h-5 text-ochre" />
           <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>Filters</span>
           {hasActiveFilters && (
-            <span className="bg-ochre text-white text-xs px-2 py-0.5 rounded-full">
+            <span className="bg-ochre text-abyss text-xs px-2 py-0.5 rounded-full">
               {selectedStatuses.size + selectedCountries.size + (searchQuery ? 1 : 0)}
             </span>
           )}
@@ -191,7 +191,7 @@ export function SiteFilters({ sites, onFilteredSitesChange, className = '' }: Si
                     className={cn(
                       'px-3 py-1.5 rounded-full text-sm font-medium transition-all flex items-center space-x-1',
                       isSelected
-                        ? 'bg-ochre text-white shadow-xs'
+                        ? 'bg-ochre text-abyss shadow-xs'
                         : 'hover:bg-white/10'
                     )}
                     style={

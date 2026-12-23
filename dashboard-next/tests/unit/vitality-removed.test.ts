@@ -173,8 +173,8 @@ describe('DS-07 store, bridge, tokens and slider removed', () => {
 
   it('the .crossfader-slider rules are static and keep touch-action none', () => {
     const rules = crossfaderRules(readCss());
-    expect(rules).toContain('#6b6560');
-    expect(rules).toContain('#cd853f');
+    expect(rules).toContain('#7a8492');
+    expect(rules).toContain('#96a9ff');
     expect(rules).toContain('20px');
     expect(rules).toContain('6px');
     expect(rules).toMatch(/touch-action:\s*none/);

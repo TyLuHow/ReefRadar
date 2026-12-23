@@ -1,11 +1,13 @@
 'use client';
 
+import { STATUS_COLORS } from '@/types';
+
 const LEGEND_ITEMS = [
-  { label: 'Healthy', color: '#cd853f' },
-  { label: 'Degraded', color: '#6b6560' },
-  { label: 'Restored (Early)', color: '#8b7355' },
-  { label: 'Restored (Mid)', color: '#c08081' },
-  { label: 'Unknown', color: '#a8a29e' },
+  { label: 'Healthy', color: STATUS_COLORS.healthy },
+  { label: 'Degraded', color: STATUS_COLORS.degraded },
+  { label: 'Restored (Early)', color: STATUS_COLORS.restored_early },
+  { label: 'Restored (Mid)', color: STATUS_COLORS.restored_mid },
+  { label: 'Unknown', color: STATUS_COLORS.unknown },
 ];
 
 interface HealthLegendProps {
@@ -21,15 +23,14 @@ export function HealthLegend({ className }: HealthLegendProps) {
         bottom: '24px',
         left: '16px',
         zIndex: 10,
-        background: 'rgba(26, 23, 20, 0.85)',
-        backdropFilter: 'blur(8px)',
-        border: '1px solid rgba(229, 225, 219, 0.1)',
-        borderRadius: '10px',
+        background: '#0b0d12',
+        border: '1px solid #2b3240',
+        borderRadius: 0,
         padding: '12px 16px',
       }}
     >
       <p
-        className="text-xs font-semibold mb-2 uppercase tracking-wider"
+        className="text-xs font-semibold mb-2"
         style={{ color: 'var(--text-muted)' }}
       >
         Health Status

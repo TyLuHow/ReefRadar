@@ -9,18 +9,18 @@ export default function ComparePage() {
   return (
     <div
       className="min-h-screen"
-      style={{ background: 'linear-gradient(180deg, #1a1714 0%, #0f0d0b 40%, #252220 100%)' }}
+      style={{ background: 'var(--bg-abyss)' }}
     >
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div className="mx-auto max-w-[96rem] px-4 py-10 sm:px-6 lg:px-8 xl:px-12 space-y-8">
         {/* Page header */}
-        <div className="text-center space-y-2">
+        <div className="space-y-4">
           <h1
-            className="text-3xl sm:text-4xl font-bold"
-            style={{ color: '#e5e1db' }}
+            className="hero-text"
+            style={{ color: '#f6f3ec' }}
           >
             Audio Comparison
           </h1>
-          <p className="text-sm max-w-xl mx-auto" style={{ color: '#a8a29e' }}>
+          <p className="text-lg max-w-2xl" style={{ color: '#b9becb' }}>
             Two real coral reef recordings from the MARRS dataset, same
             location, same recorder-clock time of day. Use the crossfader to
             blend between them while watching their spectrograms in real time.
@@ -32,20 +32,19 @@ export default function ComparePage() {
 
         {/* Explanation card */}
         <div
-          className="rounded-xl p-6 space-y-3"
-          style={{ background: '#252220', border: '1px solid rgba(229, 225, 219, 0.1)' }}
+          className="glass-panel space-y-3 py-6"
         >
-          <h2 className="text-lg font-semibold" style={{ color: '#e5e1db' }}>
+          <h2 className="text-lg font-semibold" style={{ color: '#f6f3ec' }}>
             What am I hearing?
           </h2>
-          <div className="space-y-2 text-sm" style={{ color: '#a8a29e' }}>
+          <div className="space-y-2 text-sm" style={{ color: '#b9becb' }}>
             <p>
-              <strong style={{ color: '#cd853f' }}>{pair.a.site_id}</strong>{' '}
+              <strong style={{ color: '#95daf7' }}>{pair.a.site_id}</strong>{' '}
               -- labelled &ldquo;{pair.a.label?.label_original}&rdquo; by MARRS:{' '}
               {pair.a.label?.label_definition}
             </p>
             <p>
-              <strong style={{ color: '#c08081' }}>{pair.b.site_id}</strong>{' '}
+              <strong style={{ color: '#d77540' }}>{pair.b.site_id}</strong>{' '}
               -- labelled &ldquo;{pair.b.label?.label_original}&rdquo; by MARRS:{' '}
               {pair.b.label?.label_definition}
             </p>

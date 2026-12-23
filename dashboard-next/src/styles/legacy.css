@@ -1,21 +1,21 @@
 /*
-  Legacy dark look, carried over unchanged from src/app/globals.css (04-02).
-  Do not edit without an owner-accepted visual review: the compiled output of this file is
-  proven identical to the pre-move build (scripts/compile-css.mjs --normalize) and the 33 legacy
-  baselines depend on it. New design-system tokens live in src/styles/tokens.css.
+  The dark pages (every route outside the instrument surface), re-skinned in the level-up of December 2026
+  (docs/level-up.md, owner-approved) to the instrument's own dark well: the Nocturne grounds, ink, accent and
+  habitat tones of src/styles/tokens.css, square corners and hairlines instead of glass. The names are the
+  old ones, so the markup is unchanged. New design-system tokens live in src/styles/tokens.css.
 */
 
 @theme {
-  --color-abyss: #1a1714;
-  --color-depths: #0f0d0b;
-  --color-bg-surface: #252220;
-  --color-bone: #e5e1db;
-  --color-ochre: #cd853f;
-  --color-dusty-rose: #c08081;
-  --color-pale-gold: #e9dcc9;
-  --color-muted-tan: #8b7355;
-  --color-warm-gray: #a8a29e;
-  --color-warm-amber: #b8860b;
+  --color-abyss: #0b0d12;
+  --color-depths: #05070a;
+  --color-bg-surface: #161a22;
+  --color-bone: #f6f3ec;
+  --color-ochre: #96a9ff;
+  --color-dusty-rose: #d77540;
+  --color-pale-gold: #f6f3ec;
+  --color-muted-tan: #7a8492;
+  --color-warm-gray: #b9becb;
+  --color-warm-amber: #fac06d;
   --color-glass-bg: var(--glass-bg);
   --color-glass-hover: var(--glass-bg-hover);
   --color-glass-active: var(--glass-bg-active);
@@ -25,10 +25,17 @@
   --color-status-restoring-early: var(--status-restoring-early);
   --color-status-restoring-mid: var(--status-restoring-mid);
 
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), 'Fira Code', monospace;
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
+  --font-mono: var(--font-spline-mono), 'Fira Code', monospace;
 
-  --backdrop-blur-glass: 16px;
+  --backdrop-blur-glass: 0px;
+
+  /* Square corners everywhere outside round marks, like the instrument (its --dir-radius-* are 0). */
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
 
   /* Fixed rem line-heights, exactly what Tailwind 3 used (v4 defaults are unitless ratios). */
   --text-xs--line-height: 1rem;
@@ -142,38 +149,38 @@
 
 :root {
   /* Backgrounds */
-  --bg-abyss: #1a1714;
-  --bg-depths: #0f0d0b;
-  --bg-surface: #252220;
+  --bg-abyss: #0b0d12;
+  --bg-depths: #05070a;
+  --bg-surface: #161a22;
 
   /* Glassmorphism */
-  --glass-bg: rgba(255, 255, 255, 0.05);
-  --glass-bg-hover: rgba(255, 255, 255, 0.08);
-  --glass-bg-active: rgba(255, 255, 255, 0.12);
-  --glass-border: rgba(229, 225, 219, 0.1);
-  --glass-border-bright: rgba(229, 225, 219, 0.2);
+  --glass-bg: #12161e;
+  --glass-bg-hover: #1b212c;
+  --glass-bg-active: #232a36;
+  --glass-border: #2b3240;
+  --glass-border-bright: #7a8492;
 
   /* Text */
-  --text-primary: #e5e1db;
-  --text-secondary: #a8a29e;
-  --text-muted: #6b6560;
-  --text-dim: #4a4542;
+  --text-primary: #f6f3ec;
+  --text-secondary: #c9ceda;
+  --text-muted: #a9b0bc;
+  --text-dim: #8f97a5;
 
   /* Frequency Bands */
-  --freq-low: #cd853f;
-  --freq-mid: #c08081;
-  --freq-high: #e9dcc9;
+  --freq-low: #fac06d;
+  --freq-mid: #b9becb;
+  --freq-high: #96a9ff;
 
   /* Health Status */
-  --status-healthy: #cd853f;
-  --status-degraded: #6b6560;
-  --status-restoring-early: #8b7355;
-  --status-restoring-mid: #c08081;
+  --status-healthy: #95daf7;
+  --status-degraded: #d77540;
+  --status-restoring-early: #fac06d;
+  --status-restoring-mid: #2c95ca;
 
   /* Accents */
-  --accent-glow: rgba(205, 133, 63, 0.4);
-  --accent-warning: #b8860b;
-  --accent-info: #a8a29e;
+  --accent-glow: rgba(150, 169, 255, 0.4);
+  --accent-warning: #fac06d;
+  --accent-info: #b9becb;
 }
 
 /* Legacy globals live in @layer base so Tailwind 4 utilities keep beating them, as they did under
@@ -184,6 +191,14 @@
     color: var(--text-primary);
     background: var(--bg-abyss);
     min-height: 100vh;
+  }
+
+  /* Page headlines share the instrument's display face. */
+  :where(main, body > div) h1 {
+    font-family: var(--font-newsreader-italic), Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.025em;
   }
 
   /* Custom scrollbar */
@@ -221,7 +236,7 @@
 
   /* Focus styles */
   :focus-visible {
-    outline: 2px solid #cd853f;
+    outline: 2px solid #96a9ff;
     outline-offset: 2px;
   }
 }
@@ -263,7 +278,7 @@ input[type="file"]:disabled {
 
 /* MapLibre popup, attribution and marker (03-09, 03-10) */
 .maplibregl-popup-content {
-  border-radius: 12px;
+  border-radius: 0;
   padding: 12px 14px;
   box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
   font-family: inherit;
@@ -273,7 +288,7 @@ input[type="file"]:disabled {
   font-size: 18px;
   line-height: 1;
   padding: 2px 6px;
-  border-radius: 0 12px 0 4px;
+  border-radius: 0;
   color: #4b5563;
 }
 
@@ -283,25 +298,28 @@ input[type="file"]:disabled {
   color: #374151; /* the page text colour is light; "contributors" was unreadable on the white pill */
   margin: 0;
   padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 10px;
-  line-height: 14px;
+  border-radius: 0;
+  font-size: 12px;
+  line-height: 16px;
 }
 
 /* Glass components */
+/* A section is a rule across the page and its content, not a box: no fill, no side borders, no side padding. */
 .glass-panel {
+  border-top: 1px solid var(--glass-border-bright);
+  padding-inline: 0;
+}
+
+/* The one place a box is right: something that floats over the page. */
+.glass-panel.glass-dialog {
   background: var(--glass-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--glass-border);
-  border-radius: 16px;
+  border: 1px solid var(--glass-border-bright);
+  padding-inline: 2rem;
 }
 
 .glass-button {
   background: var(--glass-bg);
-  backdrop-filter: blur(12px);
   border: 1px solid var(--glass-border);
-  border-radius: 9999px;
   transition: all 0.2s ease;
 }
 
@@ -312,23 +330,25 @@ input[type="file"]:disabled {
 
 /* Typography */
 .heading {
-  font-weight: 300;
-  letter-spacing: -0.02em;
+  font-family: var(--font-newsreader-italic), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.025em;
   color: var(--text-primary);
 }
 
 .hero-text {
-  font-size: clamp(2.5rem, 8vw, 5rem);
-  font-weight: 200;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  font-family: var(--font-newsreader-italic), Georgia, serif;
+  font-style: italic;
+  font-size: clamp(2.25rem, 5vw, 4rem);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1;
 }
 
 .mono {
-  font-family: var(--font-jetbrains-mono), 'Fira Code', 'SF Mono', monospace;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  font-family: var(--font-spline-mono), 'Fira Code', 'SF Mono', monospace;
+  font-size: 0.875rem;
   color: var(--text-muted);
 }
 
@@ -354,12 +374,12 @@ input[type=range].crossfader-slider {
 }
 
 input[type=range].crossfader-slider::-webkit-slider-runnable-track {
-  background: #6b6560;
+  background: #7a8492;
   height: 6px;
   border-radius: 3px;
 }
 input[type=range].crossfader-slider::-moz-range-track {
-  background: #6b6560;
+  background: #7a8492;
   height: 6px;
   border-radius: 3px;
 }
@@ -369,14 +389,24 @@ input[type=range].crossfader-slider::-webkit-slider-thumb {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #cd853f;
-  border: 2px solid rgba(229, 225, 219, 0.2);
+  background: #96a9ff;
+  border: 2px solid #2b3240;
   margin-top: -7px;
 }
 input[type=range].crossfader-slider::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #cd853f;
-  border: 2px solid rgba(229, 225, 219, 0.2);
+  background: #96a9ff;
+  border: 2px solid #2b3240;
+}
+
+/* Large figures, in the instrument's numeral face. */
+.numeral-display {
+  font-family: var(--font-newsreader-roman), Georgia, serif;
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--text-primary);
 }

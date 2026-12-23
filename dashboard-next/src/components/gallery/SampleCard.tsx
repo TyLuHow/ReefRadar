@@ -1,20 +1,13 @@
 'use client';
 
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, useId } from 'react';
 import Link from 'next/link';
 import { Play, Pause } from 'lucide-react';
-import { GlassPanel } from '@/components/ui/glass';
+import { ClipPicture } from '@/features/reef-day';
+import { StatusMark } from '@/features/ui';
 import { getExcerpt, attributionLine } from '@/lib/audio-manifest';
 import { formatStatus } from '@/lib/utils';
-import type { Sample, ReefStatus } from '@/types';
-
-const STATUS_COLOR: Record<ReefStatus, string> = {
-  healthy: 'var(--status-healthy)',
-  degraded: 'var(--status-degraded)',
-  restored_early: 'var(--status-restoring-early)',
-  restored_mid: 'var(--status-restoring-mid)',
-  unknown: 'var(--text-muted)',
-};
+import type { Sample } from '@/types';
 
 /**
  * The dataset's own label_original for a sample, looked up in the audio
@@ -45,7 +38,7 @@ export function SampleCard({ sample, playingId, onPlay, onPause }: SampleCardPro
   const [progress, setProgress] = useState(0);
   const [playError, setPlayError] = useState(false);
   const isPlaying = playingId === sample.id;
-  const badgeColor = STATUS_COLOR[sample.category] || STATUS_COLOR.unknown;
+  const idPrefix = useId();
   const referenceLabel = referenceLabelFor(sample);
 
   const togglePlay = useCallback(() => {
@@ -80,6 +73,19 @@ export function SampleCard({ sample, playingId, onPlay, onPause }: SampleCardPro
     }
   }, [isPlaying, sample.audio_url, sample.id, onPlay, onPause]);
 
+  /** Pressing the picture jumps there once the clip has been started; before that it starts it. */
+  const seek = useCallback(
+    (fraction: number) => {
+      const audio = audioRef.current;
+      if (audio && Number.isFinite(audio.duration)) {
+        audio.currentTime = fraction * audio.duration;
+        setProgress(fraction);
+      }
+      if (!isPlaying) togglePlay();
+    },
+    [isPlaying, togglePlay],
+  );
+
   // Pause when another card starts playing (an effect, not a side effect in render)
   useEffect(() => {
     if (!isPlaying && audioRef.current && !audioRef.current.paused) {
@@ -98,78 +104,44 @@ export function SampleCard({ sample, playingId, onPlay, onPause }: SampleCardPro
   }, []);
 
   return (
-    <GlassPanel
-      className="p-5 flex flex-col gap-3 w-72 shrink-0 hover:border-(--glass-border-bright)!"
-    >
-      {/* Header: reference label badge + country */}
-      <div className="flex items-center justify-between gap-2">
-        <span
-          className="text-[10px] font-medium px-2 py-0.5 rounded-full border bg-transparent"
-          style={{
-            color: badgeColor,
-            // badgeColor is a var(--status-...) reference, so appending a hex
-            // alpha would produce invalid CSS; mix with transparent instead.
-            borderColor: `color-mix(in srgb, ${badgeColor} 50%, transparent)`,
-          }}
-          title="A reference label assigned by the dataset, not a model output"
-        >
-          Reference label: {referenceLabel} &middot; assigned by MARRS
-        </span>
-        <span className="text-xs shrink-0" style={{ color: 'var(--text-muted)' }}>
-          {sample.country}
-        </span>
-      </div>
-
-      {/* Title */}
-      <h3 className="text-sm font-light text-bone leading-snug">{sample.name}</h3>
-
-      {/* Description */}
-      <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-        {sample.description}
-      </p>
-
-      {/* Attribution */}
-      <p className="text-[10px]" style={{ color: 'var(--text-dim)' }}>
-        {attributionLine()}
-      </p>
-
-      {/* Play button + progress */}
-      <div className="flex items-center gap-3">
+    <article className="flex h-full flex-col">
+      <ClipPicture clipId={sample.id} progress={progress} onSeek={seek} />
+      <div className="mt-3 flex items-start gap-3">
         <button
+          type="button"
           onClick={togglePlay}
-          className="flex items-center justify-center w-10 h-10 rounded-full border-2 transition-colors"
-          style={{
-            borderColor: badgeColor,
-            color: badgeColor,
-          }}
+          className="flex size-12 shrink-0 items-center justify-center bg-control text-on-control hover:bg-control-hover"
           aria-label={isPlaying ? 'Pause' : 'Play'}
+          aria-describedby={`${idPrefix}-title`}
         >
-          {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
+          {isPlaying ? <Pause className="size-5" /> : <Play className="ml-0.5 size-5" />}
         </button>
-        <div className="flex-1 h-1 rounded-full overflow-hidden" style={{ background: 'var(--glass-bg)' }}>
-          <div
-            className="h-full rounded-full transition-[width] duration-200"
-            style={{ width: `${progress * 100}%`, background: badgeColor }}
-          />
+        <div>
+          <h3 id={`${idPrefix}-title`} className="text-body leading-snug font-semibold">
+            {sample.name}
+          </h3>
+          <p className="text-small text-muted">
+            {sample.country}, {sample.duration_seconds} s
+          </p>
         </div>
-        <span className="text-[10px] font-mono" style={{ color: 'var(--text-dim)' }}>
-          {sample.duration_seconds}s
-        </span>
       </div>
+      <p className="mt-3 flex items-start gap-2 text-small" title="A reference label assigned by the dataset, not a model output">
+        <StatusMark status={sample.category} size={16} className="mt-0.5 shrink-0" />
+        <span>Reference label: {referenceLabel} &middot; assigned by MARRS</span>
+      </p>
+      <p className="mt-2 text-small text-muted">{sample.description}</p>
+      <p className="mt-2 text-small wrap-anywhere text-muted">{attributionLine()}</p>
       {playError && (
-        <p className="text-[10px]" role="alert" style={{ color: 'var(--text-muted)' }}>
+        <p className="mt-2 text-small" role="alert">
           This recording could not be played (the link may have expired). Reload the page to try again.
         </p>
       )}
-
-      {/* Analyze CTA */}
       <Link
         href={`/experience?sample=${sample.id}`}
-        className="mt-auto text-center text-xs font-medium py-2 rounded-full border transition-colors hover:bg-ochre/10"
-        style={{ borderColor: 'var(--glass-border-bright)', color: 'var(--text-primary)' }}
+        className="mt-auto inline-flex min-h-11 items-center self-start pt-2 text-body text-accent underline underline-offset-4 hover:decoration-2"
       >
         Analyze This
       </Link>
-    </GlassPanel>
+    </article>
   );
 }

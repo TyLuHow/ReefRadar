@@ -61,8 +61,8 @@ export function CoordinateModal({ file, onSubmit, onCancel }: CoordinateModalPro
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-abyss/80 backdrop-blur-xs px-4">
-      <GlassPanel className="p-8 max-w-md w-full space-y-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-abyss/90 px-4">
+      <GlassPanel className="glass-dialog p-8 max-w-md w-full space-y-6">
         <div>
           <h2 className="text-lg font-light text-bone">
             Add Recording Location

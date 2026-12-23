@@ -82,9 +82,9 @@ export function ComparisonPanel({ analysisData }: ComparisonPanelProps) {
             className="text-sm rounded-lg p-3"
             style={{
               background: inTrainingRegion
-                ? 'rgba(205, 133, 63, 0.1)'
-                : 'rgba(184, 134, 11, 0.1)',
-              borderLeft: `3px solid ${inTrainingRegion ? '#cd853f' : '#b8860b'}`,
+                ? 'rgba(150, 169, 255, 0.1)'
+                : 'rgba(250, 192, 109, 0.1)',
+              borderLeft: `3px solid ${inTrainingRegion ? '#96a9ff' : '#fac06d'}`,
             }}
           >
             <p className="font-medium text-bone">{region.name}</p>
