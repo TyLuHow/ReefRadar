@@ -203,7 +203,9 @@ const INLINE_WORKSPACE_LINKS = [
   'OpenStreetMap',
   // The two citations inside the sentence "Bands from A and B." and the region notes' sources, in every Bench (07-10).
   ...Array<string>(12).fill('Lamont et al. 2021, Journal of'),
-  ...Array<string>(12).fill('Williams et al. 2022, Ecologic'),
+  ...Array<string>(6).fill('Williams et al. 2022, Ecologic'),
+  ...Array<string>(3).fill('Williams et al. 2025, PLOS Com'),
+  ...Array<string>(3).fill('Williams et al. 2025, bioRxiv,'),
 ];
 // tests/e2e -> tests -> dashboard-next -> repo root
 const CONTRACT_SITE_COUNT = (

@@ -7,7 +7,7 @@ import { STATUS_COLORS, type ReefStatus, type Site } from '@/types';
 import { mapLib } from './setup';
 import { MapShell, prefersReducedMotion } from './MapShell';
 import { SiteMarker } from './SiteMarker';
-import { WORLD_MAP_STYLE } from './style';
+import { WORLD_MAP_STYLE_DARK } from './style';
 
 interface WorldMapProps {
   sites: Site[];
@@ -135,7 +135,7 @@ export function WorldMap({
         onError={onMapError}
         ref={mapRef}
         mapLib={mapLib}
-        mapStyle={WORLD_MAP_STYLE}
+        mapStyle={WORLD_MAP_STYLE_DARK}
         initialViewState={initialViewState}
         style={{ width: '100%', height: '100%' }}
         scrollZoom={true}

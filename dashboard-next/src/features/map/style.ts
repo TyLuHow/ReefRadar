@@ -17,7 +17,10 @@ export const WORLD_MAP_ATTRIBUTION =
 export const MINI_MAP_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
-function osmRasterStyle(attribution: string): StyleSpecification {
+/** For the dark pages: the tiles step back, so the markers carry the colour. */
+const MUTED_PAINT = { 'raster-saturation': -0.75, 'raster-brightness-max': 0.42, 'raster-contrast': 0.25 };
+
+function osmRasterStyle(attribution: string, muted: boolean): StyleSpecification {
   return {
     version: 8,
     sources: {
@@ -29,18 +32,14 @@ function osmRasterStyle(attribution: string): StyleSpecification {
         attribution,
       },
     },
-    // Muted so the markers carry the colour and the map sits on the dark page.
-    layers: [
-      {
-        id: 'osm',
-        type: 'raster',
-        source: 'osm',
-        paint: { 'raster-saturation': -0.75, 'raster-brightness-max': 0.42, 'raster-contrast': 0.25 },
-      },
-    ],
+    layers: [{ id: 'osm', type: 'raster', source: 'osm', ...(muted ? { paint: MUTED_PAINT } : {}) }],
   };
 }
 
-export const WORLD_MAP_STYLE: StyleSpecification = osmRasterStyle(WORLD_MAP_ATTRIBUTION);
+/** The light world map (Explore, whose marks are tuned for it). */
+export const WORLD_MAP_STYLE: StyleSpecification = osmRasterStyle(WORLD_MAP_ATTRIBUTION, false);
 
-export const MINI_MAP_STYLE: StyleSpecification = osmRasterStyle(MINI_MAP_ATTRIBUTION);
+/** The same map on a dark page (/sites). */
+export const WORLD_MAP_STYLE_DARK: StyleSpecification = osmRasterStyle(WORLD_MAP_ATTRIBUTION, true);
+
+export const MINI_MAP_STYLE: StyleSpecification = osmRasterStyle(MINI_MAP_ATTRIBUTION, true);

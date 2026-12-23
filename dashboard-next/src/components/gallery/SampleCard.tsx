@@ -38,19 +38,21 @@ function factsFor(sample: Sample): string {
 
 interface SampleCardProps {
   sample: Sample;
-  /** Currently playing sample ID from parent (only one plays at a time) */
+  /** This card's own key: one recording can sit in several stories, and only the card pressed shows as playing. */
+  cardKey: string;
+  /** The playing card's key from the parent (only one plays at a time) */
   playingId: string | null;
   onPlay: (id: string) => void;
   onPause: () => void;
 }
 
-export function SampleCard({ sample, playingId, onPlay, onPause }: SampleCardProps) {
+export function SampleCard({ sample, cardKey, playingId, onPlay, onPause }: SampleCardProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   /** Where in the clip (0 to 1) to begin, when the picture was pressed before the file was loaded. */
   const startAtRef = useRef(0);
   const [progress, setProgress] = useState(0);
   const [playError, setPlayError] = useState(false);
-  const isPlaying = playingId === sample.id;
+  const isPlaying = playingId === cardKey;
   const idPrefix = useId();
   const referenceLabel = referenceLabelFor(sample);
 
@@ -88,7 +90,7 @@ export function SampleCard({ sample, playingId, onPlay, onPause }: SampleCardPro
       setPlayError(false);
       audioRef.current
         .play()
-        .then(() => onPlay(sample.id))
+        .then(() => onPlay(cardKey))
         .catch(() => {
           audioRef.current?.pause();
           nowPlaying.release(idPrefix);
@@ -96,7 +98,7 @@ export function SampleCard({ sample, playingId, onPlay, onPause }: SampleCardPro
           onPause();
         });
     }
-  }, [isPlaying, sample.audio_url, sample.id, onPlay, onPause, idPrefix]);
+  }, [isPlaying, sample.audio_url, cardKey, onPlay, onPause, idPrefix]);
 
   /** Pressing the picture plays the clip from there. */
   const seek = useCallback(

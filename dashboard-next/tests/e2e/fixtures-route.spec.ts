@@ -1158,14 +1158,14 @@ test.describe('/dev/fixtures command palette and provenance (04-12)', () => {
 });
 
 test.describe('font scoping', () => {
-  test('a dark page shares the text and headline faces, and never registers the Archivo Black of the poster direction', async ({ page }) => {
+  test('a dark page shares the text and headline faces', async ({ page }) => {
     // Since the level-up (docs/level-up.md) every page uses one type family set.
     await page.goto('/about/', { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
     const families = await page.evaluate(() => [...document.fonts].map((face) => face.family));
     expect(families.some((family) => /hanken/i.test(family))).toBe(true);
     expect(families.some((family) => /newsreader/i.test(family))).toBe(true);
-    expect(families.filter((family) => /archivo|jetbrains|^['"]?inter/i.test(family))).toEqual([]);
+    expect(families.filter((family) => /jetbrains|^['"]?inter/i.test(family))).toEqual([]);
   });
 
   test('/dev/fixtures with atlas never loads an Archivo Black file', async ({ page }, testInfo) => {

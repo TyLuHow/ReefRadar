@@ -107,7 +107,7 @@ Three candidates:
 
 Chosen: B.
 
-Big idea: the reef's day is the picture: four real reefs, degraded to healthy, heard every hour of one day, drawn as one continuous sonagram in a dark well where brightness is sound energy on the project's one fixed scale. The main control acts on the picture: drag the hour line across the day (or press the arrow keys), and that reef at that hour plays; the funnel below opens the hour into its full one-minute spectrogram.
+Big idea: the reef's day is the picture: four real reefs, degraded to healthy, heard every hour of one day, drawn as one sonagram in a dark well where brightness is sound energy on the project's one fixed scale. The main control acts on the picture: drag the hour line across the day (or press the arrow keys), and that reef at that hour plays; the funnel below opens the hour into its full one-minute spectrogram.
 
 Material, light, camera: an echo-sounder roll seen flat, from above, under one light, the sound itself (magma, black floor, the shared -120 to -50 dB scale); the page around it stays the light editorial paper of the instrument; marks along the top edge for sunrise and sunset like fix marks on a fathogram; labels set inside the record next to what they name. Rendered in advance (offline spectrogram tiles from the real files), drawn live on a canvas; dragging redraws only the hour line, nothing animates while idle.
 
@@ -115,7 +115,36 @@ Material, light, camera: an echo-sounder roll seen flat, from above, under one l
 
 - 2026-12-22: Phase 7 paused at a safe point; `pre-level-up` tag; before pictures captured; domain research started.
 
-### Paused 2026-12-22 (usage limit)
-- Committed, not yet wired into any page: `scripts/build_reef_day.py` (assets builder, no test yet) and `dashboard-next/src/features/reef-day/` (manifest, geometry, ReefDayPicture canvas, ReefDay section). Type-check clean; not rendered or tested.
-- The 24-hour download (`data/marrs/diel-20220908/`) was still running in the background; rerun the scratchpad `fetch_24h_resume.py` if files are missing, then `.venv/bin/python scripts/build_reef_day.py`.
-- Next: pytest for the builder plus an independent number check, unit tests for geometry, place `<ReefDay />` on `/` and `/listen`, then the judge rounds, reviews and after pictures.
+- 2026-12-22: built the picture (`scripts/build_reef_day.py`, `dashboard-next/src/features/reef-day/`), put it on the home page, re-skinned every dark page, then took a second pass after two outside reviews.
+
+## What was built
+
+- Home (`/`): the reef's day. 96 one-minute MARRS recordings (four sites, 24 hours, 8 Sept 2022) as four strips on the fixed magma scale, mel pitch axis, with hour ruler, light bar, band brackets and notes. Press, drag or use the arrow keys; letting go plays ten seconds of that minute. Below, the hour opens on paper: spectrogram, bands, source, method.
+- Gallery: every clip has its own spectrogram, playable from where it is pressed.
+- `/experience` demo and location compare, `/dashboard/compare`: whole-clip spectrograms with a shared playhead (compare used to draw a live analyser that was empty at rest).
+- Every dark page: the instrument's well, ink, accent and validated dark habitat tones; Newsreader, Hanken Grotesk and Spline Sans Mono only; ruled sections instead of glass boxes; square controls; muted world map.
+- One player at a time now covers the gallery too.
+
+## Decisions made here
+
+- Headline changed after review from "The crackle rises after dark" to "The crackle thins by day": 2 to 7 kHz is back up in the 18:00 minute, which ends before the 18:02 sunset, and peaks at 06:00 at all four sites. The weakest minute is 14:00 at all four. By median level the difference is 8 to 14 dB.
+- "Four sites on one reef", not "four reefs": they lie 70 m to 1.1 km apart.
+- The light bar covers whole columns (06:00 to 18:00), because a column is one minute, not an hour.
+- "Probably an engine" and "probably boats" are readings of the spectra, not logged events; each note states what it rests on.
+- `/listen` keeps its featured player; the day picture is not repeated there.
+
+## How the numbers were checked
+
+- Band means and clip levels: recomputed with scipy's STFT and WAV reader; largest difference 0.005 dB over 192 band values and 96 clips. Medians, hours of maximum and minimum, distances and the 485 Hz line: a separate script. All 96 source checksums match.
+- Sunrise and sunset: NOAA equations in the builder; within a minute of a reviewer's separate calculation, and within two minutes of almanac times for Greenwich at an equinox (test).
+- `scripts/tests/test_build_reef_day.py`, `tests/unit/reef-day.test.tsx`, `tests/e2e/reef-day.spec.ts`.
+
+## After pictures
+
+`docs/level-up/after/` (same 15 screens and three widths as before), plus `before-after-home.png` and `before-after-pages.png`.
+
+## Known limits
+
+- One day at one place, one minute per hour.
+- The 33 dark-page screenshot baselines and any Explore or fixture images touched by the shared components are out of date; CI's visual job will fail until they are regenerated there (`update_snapshots`) and looked at.
+- Map and Sites still mark status by coloured dots; Explore and home use shape as well.

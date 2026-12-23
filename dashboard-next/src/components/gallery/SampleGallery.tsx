@@ -85,6 +85,7 @@ export function SampleGallery() {
                 <div key={sample.id} className="snap-start">
                   <SampleCard
                     sample={sample}
+                    cardKey={`${key}:${sample.id}`}
                     playingId={playingId}
                     onPlay={handlePlay}
                     onPause={handlePause}
@@ -109,6 +110,7 @@ export function SampleGallery() {
               <div key={sample.id} className="snap-start">
                 <SampleCard
                   sample={sample}
+                  cardKey={`more:${sample.id}`}
                   playingId={playingId}
                   onPlay={handlePlay}
                   onPause={handlePause}

@@ -24,6 +24,8 @@ test.afterEach(({ page }) => {
 });
 
 async function seriousViolations(page: Page): Promise<string[]> {
+  // An overlay fades in over 200 ms; measured part-way, its text reads as too faint. Let every transition finish first.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))));
   const results = await new AxeBuilder({ page }).withTags(TAGS).include(SURFACE).exclude('[data-visual="skip"]').analyze();
   return results.violations
     .filter((violation) => BAD_IMPACTS.has(violation.impact ?? ''))
