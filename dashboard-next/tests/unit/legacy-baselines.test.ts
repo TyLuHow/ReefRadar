@@ -42,7 +42,7 @@ export const LEGACY_BASELINE_SHA256: Record<string, string> = {
   'experience-1024-visual-linux.png':
     '9a5d806eb1636894d2444f497deb872938bbf016edca0c780786200552b4fc7f',
   'experience-1440-visual-linux.png':
-    '9a5d806eb1636894d2444f497deb872938bbf016edca0c780786200552b4fc7f',
+    '42e86c7089ca0016bf6b86a667f174eeabe445337f689f14458449b7e7d52e71',
   'experience-390-visual-linux.png':
     'b53cd775f4a12957c6d3339b1fb0881fc5bf9adfd8a47a0647d6736a3c09fabe',
   'experience-compare-1024-visual-linux.png':
@@ -64,11 +64,11 @@ export const LEGACY_BASELINE_SHA256: Record<string, string> = {
   'experience-sample-390-visual-linux.png':
     '7433c501fecd1996d9cae453b65f71daa4160c4ddcbee8bdd9eebced75023c7c',
   'landing-1024-visual-linux.png':
-    '62c1400f259621035adf720599e9e7dd946e82cac42ec0d841e2819124853076',
+    'b3d83f401fac4989ebd518f858f291d26c8b86a68d07a5b857fa971a0c02172d',
   'landing-1440-visual-linux.png':
-    'f4504c281aea58e5f12aea30f450488f0f13dcaae0e84851d31b29634891ac62',
+    '31938d90e408097eebf822bab21346971360f6a2cdd866b63256c2bafc7a6ee0',
   'landing-390-visual-linux.png':
-    '07ba6716fc57da4e90449682731967d7b4be3375d967601158ad7d1ebc42b0c6',
+    'd9de7138f7ccc4bbfe1912e4f6add9cdc89ccec47de4429de532be81d010bffd',
   'map-1024-visual-linux.png':
     '215ed7cf95da38937d01baa7be53b61d6e2579215feefa24db55b7aa5e39e8ac',
   'map-1440-visual-linux.png':
