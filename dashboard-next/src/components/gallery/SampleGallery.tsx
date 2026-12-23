@@ -80,7 +80,7 @@ export function SampleGallery() {
                 {story.subtitle}
               </p>
             </div>
-            <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+            <div className={`grid gap-x-6 gap-y-12 sm:grid-cols-2 ${storySamples.length === 2 ? '' : storySamples.length % 3 === 0 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
               {storySamples.map((sample) => (
                 <div key={sample.id} className="snap-start">
                   <SampleCard

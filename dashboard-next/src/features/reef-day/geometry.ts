@@ -1,6 +1,6 @@
 /**
  * Pure layout for the reef-day picture: where an hour and a reef sit on the canvas, the inverse for a
- * pointer, the mel frequency axis, the light bar and the midnight/noon comparison. No DOM; unit-tested.
+ * pointer, the mel frequency axis, the light bar and the day's strongest and weakest hours. No DOM; unit-tested.
  */
 import type { ReefDayManifest } from './manifest';
 
@@ -9,8 +9,11 @@ export interface DayLayout {
   /** Height of the ruler above the strips: hour labels, sun marks and the light bar. */
   ruler: number;
   rowHeight: number;
+  /** The dark row above each strip that carries its name, so no label covers the sound. */
   rowGap: number;
   rows: number;
+  /** Height of the strip of notes below the rows; 0 where there is no room for them. */
+  notes: number;
   /** Gap between hour columns, so the picture never pretends the minutes are continuous. */
   hourGap: number;
 }
@@ -22,14 +25,19 @@ export const LIGHT_BAR = 6;
 export function dayLayout(width: number, rows: number, viewportHeight = 900): DayLayout {
   const narrow = width < 640;
   const ruler = narrow ? 44 : 48;
-  const rowGap = narrow ? 3 : 4;
-  const spare = (viewportHeight - (narrow ? 420 : 300) - ruler - rowGap * (rows - 1)) / rows;
-  const [least, most] = narrow ? [80, 104] : [108, 200];
-  return { width, ruler, rowHeight: Math.round(Math.min(most, Math.max(least, spare))), rowGap, rows, hourGap: 1 };
+  const rowGap = 26;
+  const spare = (viewportHeight - (narrow ? 440 : 300) - (width >= 1024 ? 30 : 0) - ruler - rowGap * rows) / rows;
+  const [least, most] = narrow ? [72, 104] : [104, 200];
+  return { width, ruler, rowHeight: Math.round(Math.min(most, Math.max(least, spare))), rowGap, rows, notes: width >= 1024 ? 30 : 0, hourGap: 1 };
 }
 
 export function dayHeight(layout: DayLayout): number {
-  return layout.ruler + layout.rows * layout.rowHeight + (layout.rows - 1) * layout.rowGap;
+  return stripsBottom(layout) + layout.notes;
+}
+
+/** Bottom of the last strip, where the notes begin. */
+export function stripsBottom(layout: DayLayout): number {
+  return rowY(layout, layout.rows - 1) + layout.rowHeight;
 }
 
 /** Width of one hour column, the gaps shared out evenly. */
@@ -58,7 +66,7 @@ export function minuteX(layout: DayLayout, hour: number, second: number): number
 }
 
 export function rowY(layout: DayLayout, row: number): number {
-  return layout.ruler + row * (layout.rowHeight + layout.rowGap);
+  return layout.ruler + layout.rowGap + row * (layout.rowHeight + layout.rowGap);
 }
 
 /** The hour (0 to 23) under an x, clamped; a pointer in a gap belongs to the hour on its left. */
@@ -67,7 +75,7 @@ export function hourAt(layout: DayLayout, x: number): number {
   return Math.min(23, Math.max(0, Math.floor(x / step)));
 }
 
-/** The reef under a y, or null on the ruler; a gap belongs to the strip above it. */
+/** The site under a y, or null on the ruler; a name belongs to the strip under it. */
 export function rowAt(layout: DayLayout, y: number): number | null {
   if (y < layout.ruler) return null;
   const step = layout.rowHeight + layout.rowGap;
@@ -88,14 +96,29 @@ export function hourLabel(hour: number): string {
   return `${String(hour).padStart(2, '0')}:00`;
 }
 
+/** The first and last hours whose minute falls between sunrise and sunset. */
+export function daylightHours(sun: { sunrise: string; sunset: string }): [number, number] {
+  const light = Array.from({ length: 24 }, (_, h) => h).filter((h) => hourLabel(h) >= sun.sunrise && hourLabel(h) <= sun.sunset);
+  return [light[0] ?? 6, light[light.length - 1] ?? 18];
+}
+
+export interface CrackleRange {
+  strongest: number;
+  weakest: number;
+  /** Strongest over weakest, in dB. */
+  rangeDb: number;
+}
+
 /**
- * How much stronger the high band is in the midnight minute than in the noon minute at each reef, in dB,
- * from the manifest's band levels. It compares two minutes at one recorder, never one reef with another:
- * the recorders are not calibrated against each other.
+ * The hours in which the high band is strongest and weakest at each site, and by how much, from the
+ * manifest's median levels. It compares minutes at one recorder, never one site with another: the
+ * recorders are not calibrated against each other.
  */
-export function midnightOverNoon(manifest: Pick<ReefDayManifest, 'sites'>): number[] {
+export function crackleRange(manifest: Pick<ReefDayManifest, 'sites'>): CrackleRange[] {
   return manifest.sites.map((site) => {
-    const at = (hour: number) => site.hours.find((h) => h.hour === hour)!.band_mean_db.high;
-    return at(0) - at(12);
+    const sorted = [...site.hours].sort((a, b) => b.band_median_db.high - a.band_median_db.high);
+    const first = sorted[0]!;
+    const last = sorted[sorted.length - 1]!;
+    return { strongest: first.hour, weakest: last.hour, rangeDb: first.band_median_db.high - last.band_median_db.high };
   });
 }

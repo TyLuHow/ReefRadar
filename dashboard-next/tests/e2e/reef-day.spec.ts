@@ -19,7 +19,7 @@ async function open(page: Page) {
 async function cell(page: Page, row: number, hour: number) {
   const box = (await picture(page).boundingBox())!;
   const ruler = box.width < 640 ? 44 : 48;
-  return { x: box.x + ((hour + 0.5) * box.width) / 24, y: box.y + ruler + ((row + 0.5) * (box.height - ruler)) / 4 };
+  return { x: box.x + ((hour + 0.5) * box.width) / 24, y: box.y + ruler + ((row + 0.6) * (box.height - ruler - (box.width >= 1024 ? 30 : 0))) / 4 };
 }
 
 test('pressing an hour plays that reef at that hour, and pressing it again pauses', async ({ page }) => {
@@ -55,7 +55,7 @@ test('the keyboard chooses the hour and the reef, and Enter plays and pauses', a
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowUp');
-  await expect(picture(page)).toHaveAttribute('aria-valuetext', '01:00, Restored 32 to 53 months reef, ind_R1');
+  await expect(picture(page)).toHaveAttribute('aria-valuetext', '01:00, Restored 32 to 53 months site, ind_R1');
   await page.keyboard.press('Enter');
   await expect(loaded(page)).toHaveAttribute('data-playing', 'true');
   await expect(loaded(page)).toHaveAttribute('data-site', 'ind_R1');
@@ -76,7 +76,7 @@ test('starting a gallery clip and the day never sound together', async ({ page }
 test('one band plays alone from the band controls', async ({ page }) => {
   await open(page);
   await page.getByTestId('reef-day-open-hour').getByRole('button', { name: /^High/ }).click();
-  await expect(page.getByTestId('band-playing-line')).toContainText('Playing Low only.');
+  await expect(page.getByTestId('band-playing-line')).toContainText('Playing Low, 50 to 800 Hz only.');
 });
 
 test('a record that does not load says so, and Retry brings it back', async ({ page }) => {

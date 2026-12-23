@@ -104,7 +104,7 @@ export function LegacyBandToggles({ selected, onToggle, disabled = false }: Lega
               disabled={disabled}
               aria-pressed={active}
               onClick={() => press(band.id)}
-              className={`px-3 py-1.5 rounded-full text-xs border transition-all ${
+              className={`px-3 py-1.5 text-xs border transition-all ${
                 active ? 'border-current bg-white/5' : 'border-white/10 opacity-40'
               }`}
               style={{ color: BAND_COLOR[band.id] }}

@@ -50,21 +50,21 @@ export function AnalysisResults({ result }: AnalysisResultsProps) {
   return (
     <div className="space-y-6">
       {/* Main Classification Card */}
-      <div className="glass-panel overflow-hidden">
+      <div>
         <div
-          className="p-6 text-white"
-          style={{ backgroundColor: statusColor }}
+          className="border-t-8 py-6 text-bone"
+          style={{ borderColor: statusColor }}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <p className="text-white/80 text-sm font-medium">
+              <p className="text-sm font-medium text-[#c9ceda]">
                 Result
               </p>
-              <h2 className="text-3xl font-bold mt-1">
+              <h2 className="heading mt-2 text-4xl">
                 Most similar to {formatStatus(classification.label)} reference recordings
               </h2>
               {classification.model_version && (
-                <p className="text-white/70 text-xs mt-1">
+                <p className="mt-1 text-sm text-[#c9ceda]">
                   Model: {classification.model_version}
                 </p>
               )}
@@ -77,9 +77,9 @@ export function AnalysisResults({ result }: AnalysisResultsProps) {
                 onColor
               />
             </div>
-            <div className="text-right">
-              <p className="text-white/80 text-sm">Model probability</p>
-              <p className="text-4xl font-bold">
+            <div className="sm:text-right">
+              <p className="text-sm text-[#c9ceda]">Model probability</p>
+              <p className="numeral-display">
                 {topPercentage}%
               </p>
             </div>
@@ -90,7 +90,7 @@ export function AnalysisResults({ result }: AnalysisResultsProps) {
             (rendered at the page level) -- not duplicated here. */}
 
         {/* Animated Probability Distribution */}
-        <div className="p-6">
+        <div className="py-6">
           <h3 className="text-sm font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>
             Probability Distribution
           </h3>
@@ -105,7 +105,7 @@ export function AnalysisResults({ result }: AnalysisResultsProps) {
       {/* Similar Sites with Map */}
       {similar_sites && similar_sites.length > 0 && (
         <div className="glass-panel overflow-hidden">
-          <div className="p-6">
+          <div className="py-6">
             <h3 className="text-lg font-semibold mb-4 flex items-center" style={{ color: 'var(--text-primary)' }}>
               <TrendingUp className="w-5 h-5 mr-2 text-ochre" />
               Most Similar Reference Sites
@@ -149,7 +149,7 @@ export function AnalysisResults({ result }: AnalysisResultsProps) {
                     <div className="flex items-center space-x-3">
                       <div
                         className={cn(
-                          'w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold',
+                          'w-8 h-8 rounded-full flex items-center justify-center text-abyss text-sm font-bold',
                           isTopMatch ? '' : 'opacity-80'
                         )}
                         style={{ backgroundColor: siteStatusColor }}
@@ -160,7 +160,7 @@ export function AnalysisResults({ result }: AnalysisResultsProps) {
                         <p className="font-medium" style={{ color: isTopMatch ? '#96a9ff' : 'var(--text-primary)' }}>
                           {site.site_id}
                           {isTopMatch && (
-                            <span className="ml-2 text-xs bg-ochre text-abyss px-2 py-0.5 rounded-full">
+                            <span className="ml-2 text-xs bg-ochre text-abyss px-2 py-0.5">
                               Best Match
                             </span>
                           )}

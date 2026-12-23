@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { StatusMark } from '@/features/ui';
-import { LIGHT_BAR, clockX, dayHeight, dayLayout, frequencyY, hourAt, hourLabel, hourWidth, hourX, minuteX, rowAt, rowY, type DayLayout } from './geometry';
+import { LIGHT_BAR, dayHeight, dayLayout, daylightHours, frequencyY, hourAt, hourLabel, hourWidth, hourX, minuteX, rowAt, rowY, stripsBottom, type DayLayout } from './geometry';
 import { loadLevelImage } from './level-image';
 import type { ReefDayManifest } from './manifest';
 
 /**
- * The reef's day: four real reefs (strips, degraded to healthy) across one day (columns, one real minute
+ * The reef's day: four real sites on one reef (strips, degraded to healthy) across one day (columns, one real minute
  * from the top of each hour), drawn from the quantised levels in the manifest's images with the
  * instrument's one magma scale. The record runs edge to edge, with its labels set inside it, like an
  * echo-sounder roll; along the top, a light bar shows the hours of darkness and daylight.
@@ -26,6 +26,8 @@ export interface ReefDayPictureProps {
   playing: boolean;
   /** Second of the recorded minute the stylus stands on. */
   second: number;
+  /** The seconds of the minute that play. */
+  heard: { from: number; to: number };
   onMove: (row: number, hour: number) => void;
   onSettle: (row: number, hour: number) => void;
   /** Enter or Space on the slider. */
@@ -96,7 +98,7 @@ function prepare(canvas: HTMLCanvasElement, width: number, height: number): Canv
   return ctx;
 }
 
-export function ReefDayPicture({ manifest, row, hour, playing, second, onMove, onSettle, onActivate }: ReefDayPictureProps) {
+export function ReefDayPicture({ manifest, row, hour, playing, second, heard, onMove, onSettle, onActivate }: ReefDayPictureProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
@@ -119,6 +121,7 @@ export function ReefDayPicture({ manifest, row, hour, playing, second, onMove, o
       const muted = cssVar(canvas, '--dir-on-band-muted', '#b9becb');
       const rule = cssVar(canvas, '--dir-well-rule', '#7a8492');
       const raised = cssVar(canvas, '--dir-well-raised', '#161a22');
+      const shade = cssVar(canvas, '--dir-band', '#0b0d12');
       const hw = hourWidth(layout);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
@@ -127,44 +130,109 @@ export function ReefDayPicture({ manifest, row, hour, playing, second, onMove, o
         for (let h = 0; h < 24; h++) {
           const x = hourX(layout, h);
           const y = rowY(layout, r);
-          if (image) ctx.drawImage(image, h * cols, 0, cols, image.height, x, y, hw, layout.rowHeight);
+          if (image) ctx.drawImage(image, h * cols, 0, cols, image.height, x, y, hw + (h < 23 ? layout.hourGap : 0), layout.rowHeight);
           else {
             ctx.fillStyle = raised;
             ctx.fillRect(x, y, hw, layout.rowHeight);
           }
         }
+        // Every column is its own minute. The hours between the labelled ones are parted more quietly.
+        ctx.fillStyle = shade;
+        for (let h = 1; h < 24; h++) {
+          ctx.globalAlpha = h % 3 === 0 ? 1 : 0.4;
+          ctx.fillRect(hourX(layout, h) - layout.hourGap, rowY(layout, r), layout.hourGap, layout.rowHeight);
+        }
+        ctx.globalAlpha = 1;
       });
 
       const narrow = layout.width < 640;
+      const inset = parseFloat(cssVar(canvas, '--gutter', '16')) || 16;
       ctx.font = `${narrow ? 12 : 13}px ${cssVar(canvas, '--dir-font-data', 'ui-monospace, monospace')}`;
       ctx.textBaseline = 'alphabetic';
       const barY = layout.ruler - LIGHT_BAR - 4;
 
       // The light bar: open for daylight, solid ground for night, as activity charts in the field draw it.
-      const rise = clockX(layout, manifest.sun.sunrise);
-      const set = clockX(layout, manifest.sun.sunset);
-      if (Number.isFinite(rise) && Number.isFinite(set)) {
-        ctx.fillStyle = raised;
-        ctx.fillRect(0, barY, layout.width, LIGHT_BAR);
-        ctx.fillStyle = ink;
-        ctx.fillRect(rise, barY, set - rise, LIGHT_BAR);
-      }
+      // A column is one minute, not an hour, so the bar covers whole columns: those recorded in daylight.
+      const [firstLight, lastLight] = daylightHours(manifest.sun);
+      const rise = hourX(layout, firstLight);
+      const set = hourX(layout, lastLight) + hw;
+      ctx.fillStyle = raised;
+      ctx.fillRect(0, barY, layout.width, LIGHT_BAR);
+      ctx.fillStyle = ink;
+      ctx.fillRect(rise, barY, set - rise, LIGHT_BAR);
 
       const step = narrow ? 6 : 3;
+      const marks = ([['sunrise', manifest.sun.sunrise, rise], ['sunset', manifest.sun.sunset, set]] as const)
+        .map(([name, clock, x]) => {
+          const text = narrow ? clock : `${name} ${clock}`;
+          return { text, x, half: ctx.measureText(text).width / 2 + 8 };
+        });
+      const labelWidth = ctx.measureText('00:00').width;
       for (let h = 0; h < 24; h++) {
         const x = Math.round(hourX(layout, h));
         ctx.fillStyle = rule;
         ctx.fillRect(x, barY - (h % step === 0 ? 8 : 4), 1, h % step === 0 ? 8 : 4);
-        if (h % step === 0 && !(h === 18 || h === 6)) {
+        // The hour labels give way to the sun's times.
+        const labelX = x + (h === 0 ? inset : 5);
+        if (h % step === 0 && !marks.some((mark) => labelX + labelWidth > mark.x - mark.half && labelX < mark.x + mark.half)) {
           ctx.fillStyle = muted;
           ctx.textAlign = 'left';
-          ctx.fillText(hourLabel(h), x + (h === 0 ? (narrow ? 16 : 24) : 5), barY - 12);
+          ctx.fillText(hourLabel(h), labelX, barY - 12);
         }
       }
       ctx.fillStyle = ink;
       ctx.textAlign = 'center';
-      if (Number.isFinite(rise)) ctx.fillText(narrow ? manifest.sun.sunrise : `sunrise ${manifest.sun.sunrise}`, rise, barY - 12);
-      if (Number.isFinite(set)) ctx.fillText(narrow ? manifest.sun.sunset : `sunset ${manifest.sun.sunset}`, set, barY - 12);
+      for (const mark of marks) ctx.fillText(mark.text, mark.x, barY - 12);
+
+      // The two cited bands, bracketed at the end of every strip and named on the first.
+      if (!narrow) {
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        manifest.sites.forEach((_, r) => {
+          for (const { low_hz: lo, high_hz: hi } of [manifest.bands.high, manifest.bands.low]) {
+            const top = Math.round(frequencyY(layout, r, hi, lowHz, highHz)) + 0.5;
+            const bottom = Math.round(frequencyY(layout, r, lo, lowHz, highHz)) - 0.5;
+            const right = layout.width - 8;
+            const bracket = () => {
+              ctx.beginPath();
+              ctx.moveTo(right - 6, top);
+              ctx.lineTo(right, top);
+              ctx.lineTo(right, bottom);
+              ctx.lineTo(right - 6, bottom);
+              ctx.stroke();
+            };
+            ctx.strokeStyle = shade;
+            ctx.lineWidth = 4;
+            bracket();
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 1;
+            bracket();
+            if (r > 0) continue;
+            const text = hi >= 1000 ? `${lo / 1000} to ${hi / 1000} kHz` : `${lo} to ${hi} Hz`;
+            const w = ctx.measureText(text).width;
+            const mid = (top + bottom) / 2;
+            ctx.fillStyle = shade;
+            ctx.fillRect(right - 12 - w - 6, mid - 10, w + 12, 20);
+            ctx.fillStyle = ink;
+            ctx.fillText(text, right - 12, mid + 0.5);
+          }
+        });
+      }
+
+      // Notes under the record, each hung from its hour, as they are pencilled on an echo-sounder roll.
+      if (layout.notes > 0) {
+        const y = stripsBottom(layout);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.font = `italic 17px ${cssVar(canvas, '--dir-font-display', 'Georgia, serif')}`;
+        for (const note of manifest.notes) {
+          const x = Math.round(note.hour === 0 ? inset : hourX(layout, note.hour) + hw / 2);
+          ctx.fillStyle = rule;
+          ctx.fillRect(x, y, 1, 24);
+          ctx.fillStyle = ink;
+          ctx.fillText(note.text, x + 7, y + 22);
+        }
+      }
     };
     paint();
     // Canvas text does not repaint by itself when the web font arrives.
@@ -175,7 +243,7 @@ export function ReefDayPicture({ manifest, row, hour, playing, second, onMove, o
     return () => {
       cancelled = true;
     };
-  }, [layout, height, images, manifest, cols]);
+  }, [layout, height, images, manifest, cols, lowHz, highHz]);
 
   // The stylus: one line through all four reefs, and the chosen minute framed. Cheap to redraw.
   useEffect(() => {
@@ -188,6 +256,13 @@ export function ReefDayPicture({ manifest, row, hour, playing, second, onMove, o
     const hw = hourWidth(layout);
     const x = hourX(layout, hour);
     const y = rowY(layout, row);
+    // While a site sounds, the others step back.
+    if (playing) {
+      ctx.fillStyle = shade;
+      ctx.globalAlpha = 0.45;
+      for (let q = 0; q < layout.rows; q++) if (q !== row) ctx.fillRect(0, rowY(layout, q), layout.width, layout.rowHeight);
+      ctx.globalAlpha = 1;
+    }
     // The frame: a dark keyline outside a white one, so it reads on bright and dark sound alike.
     ctx.lineWidth = 4;
     ctx.strokeStyle = shade;
@@ -195,26 +270,36 @@ export function ReefDayPicture({ manifest, row, hour, playing, second, onMove, o
     ctx.lineWidth = 2;
     ctx.strokeStyle = line;
     ctx.strokeRect(x, y, hw, layout.rowHeight);
-    const cx = Math.round(minuteX(layout, hour, second));
+    // The ten seconds that play, marked along the foot of the frame.
+    const from = minuteX(layout, hour, heard.from);
+    const width10 = minuteX(layout, hour, heard.to) - from;
     ctx.fillStyle = shade;
-    ctx.fillRect(cx - 1, layout.ruler, 3, height - layout.ruler);
+    ctx.fillRect(from - 1, y + layout.rowHeight - 8, width10 + 2, 7);
     ctx.fillStyle = line;
-    ctx.fillRect(cx, layout.ruler - LIGHT_BAR - 4, 1, height);
-    ctx.beginPath();
-    ctx.moveTo(cx - 6, layout.ruler - LIGHT_BAR - 8);
-    ctx.lineTo(cx + 7, layout.ruler - LIGHT_BAR - 8);
-    ctx.lineTo(cx + 0.5, layout.ruler - 1);
-    ctx.closePath();
+    ctx.fillRect(from, y + layout.rowHeight - 7, width10, 5);
+    // The line stands on the second being heard, solid in the chosen strip and faint through the others, which were
+    // recorded in the same minute.
+    const cx = Math.round(minuteX(layout, hour, second));
+    for (let q = 0; q < layout.rows; q++) {
+      ctx.globalAlpha = q === row ? 1 : 0.5;
+      ctx.fillStyle = shade;
+      ctx.fillRect(cx - 1, rowY(layout, q), q === row ? 4 : 3, layout.rowHeight);
+      ctx.fillStyle = line;
+      ctx.fillRect(cx, rowY(layout, q), q === row ? 2 : 1, layout.rowHeight);
+    }
+    ctx.globalAlpha = 1;
+    // The cap on the ruler is as wide as the column, because the whole column is one minute; solid when sounding.
+    const capY = layout.ruler - LIGHT_BAR - 7;
     ctx.fillStyle = shade;
-    ctx.fill();
-    ctx.lineWidth = 1.5;
+    ctx.fillRect(x - 2, capY - 2, hw + 4, LIGHT_BAR + 10);
+    ctx.lineWidth = 2;
     ctx.strokeStyle = line;
+    ctx.strokeRect(x, capY, hw, LIGHT_BAR + 6);
     if (playing) {
       ctx.fillStyle = line;
-      ctx.fill();
+      ctx.fillRect(x, capY, hw, LIGHT_BAR + 6);
     }
-    ctx.stroke();
-  }, [layout, height, row, hour, playing, second]);
+  }, [layout, height, row, hour, playing, second, heard.from, heard.to]);
 
   const drag = useRef<{ id: number; touch: boolean; row: number; hour: number; settled: boolean } | null>(null);
   const dwell = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -247,7 +332,7 @@ export function ReefDayPicture({ manifest, row, hour, playing, second, onMove, o
   );
 
   const site = manifest.sites[row]!;
-  const valueText = `${hourLabel(hour)}, ${REEF_NAMES[site.status] ?? site.status} reef, ${site.site_id}`;
+  const valueText = `${hourLabel(hour)}, ${REEF_NAMES[site.status] ?? site.status} site, ${site.site_id}`;
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const to: Record<string, [number, number]> = {
@@ -276,7 +361,7 @@ export function ReefDayPicture({ manifest, row, hour, playing, second, onMove, o
       ref={frameRef}
       role="slider"
       tabIndex={0}
-      aria-label="Hour of the day. Up and Down change the reef, Enter plays."
+      aria-label="Hour of the day. Up and Down change the site, Enter plays."
       aria-orientation="horizontal"
       aria-valuemin={0}
       aria-valuemax={23}
@@ -318,28 +403,13 @@ export function ReefDayPicture({ manifest, row, hour, playing, second, onMove, o
             <p
               key={s.site_id}
               aria-hidden="true"
-              className="pointer-events-none absolute left-0 flex items-center gap-2 bg-band py-1 pr-3 pl-4 text-small text-on-band md:pl-6"
-              style={{ top: rowY(layout, r) }}
+              className="pointer-events-none absolute left-0 flex items-center gap-2 px-(--gutter) text-small text-on-band"
+              style={{ top: rowY(layout, r) - layout.rowGap, height: layout.rowGap }}
             >
               <span className="flex bg-on-band p-0.5">
                 <StatusMark status={s.status} size={12} />
               </span>
               {REEF_NAMES[s.status] ?? s.status}
-            </p>
-          ))
-        : null}
-      {layout && layout.width >= 640
-        ? [
-            { hz: manifest.bands.high, name: 'high' },
-            { hz: manifest.bands.low, name: 'low' },
-          ].map(({ hz, name }) => (
-            <p
-              key={name}
-              aria-hidden="true"
-              className="pointer-events-none absolute right-0 bg-band px-2 font-data text-small text-on-band-muted"
-              style={{ top: (frequencyY(layout, 0, hz.low_hz, lowHz, highHz) + frequencyY(layout, 0, hz.high_hz, lowHz, highHz)) / 2 - 11 }}
-            >
-              {hz.high_hz >= 1000 ? `${hz.low_hz / 1000} to ${hz.high_hz / 1000} kHz` : `${hz.low_hz} to ${hz.high_hz} Hz`}
             </p>
           ))
         : null}

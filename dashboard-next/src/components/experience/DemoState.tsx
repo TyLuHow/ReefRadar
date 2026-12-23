@@ -71,7 +71,7 @@ export function DemoState({ onGoLanding, onGoCompare }: DemoStateProps) {
             <div className="flex gap-2">
               <button
                 onClick={() => { setActiveTrack('healthy'); audio.setCrossfade(0); }}
-                className={`px-3 py-1.5 rounded-full text-xs border ${
+                className={`px-3 py-1.5 text-xs border ${
                   activeTrack === 'healthy'
                     ? 'border-ochre text-ochre bg-ochre/10'
                     : 'border-white/10 text-bone/50'
@@ -81,7 +81,7 @@ export function DemoState({ onGoLanding, onGoCompare }: DemoStateProps) {
               </button>
               <button
                 onClick={() => { setActiveTrack('degraded'); audio.setCrossfade(1); }}
-                className={`px-3 py-1.5 rounded-full text-xs border ${
+                className={`px-3 py-1.5 text-xs border ${
                   activeTrack === 'degraded'
                     ? 'border-dusty-rose text-dusty-rose bg-dusty-rose/10'
                     : 'border-white/10 text-bone/50'

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   BAND_TABLE,
   BandControls,
@@ -13,6 +13,7 @@ import {
   Transport,
   bandEdgesForSelection,
   formatDb,
+  recorderClockNote,
   regionIdForSite,
   useClipSpectrogram,
   useTransport,
@@ -22,15 +23,37 @@ import {
   type TransportClip,
 } from '@/features/instrument';
 import { ErrorState, LoadingState } from '@/features/ui';
-import { hourLabel, midnightOverNoon } from './geometry';
+import { crackleRange, hourLabel } from './geometry';
+import type { CrackleRange } from './geometry';
 import { hourAsExcerpt, useReefDayManifest, type ReefDayManifest } from './manifest';
 import { REEF_NAMES, ReefDayPicture } from './ReefDayPicture';
 
 const ALL_BAND_IDS = BAND_TABLE.map((band) => band.id);
 const BAND_HAIRLINES = [...BAND_TABLE];
 
-/** The first view: the healthy reef just after sunset, its strongest high-band hour. */
-const FIRST_VIEW = { site: 'ind_H1', hour: 19 };
+/** The first view: the healthy site in the first minute after sunrise, when the crackle is at its strongest. */
+const FIRST_VIEW = { site: 'ind_H1', hour: 6 };
+
+/** "At every site …": only what the record says, and only when all four sites agree on the hours. */
+export function rangeSentence(range: CrackleRange[]): string {
+  const first = range[0];
+  if (!first) return '';
+  const db = range.map((r) => Math.round(r.rangeDb));
+  const span = `${Math.min(...db)} to ${Math.max(...db)} dB`;
+  const agree = range.every((r) => r.strongest === first.strongest && r.weakest === first.weakest);
+  return agree
+    ? `At every site the sound from 2 to 7 kHz was strongest in the ${hourLabel(first.strongest)} minute and weakest at ${hourLabel(first.weakest)}, by ${span}.`
+    : `The sound from 2 to 7 kHz varied by ${span} over the day.`;
+}
+
+const PHONE = '(max-width: 639px)';
+const isPhone = () => typeof window.matchMedia === 'function' && window.matchMedia(PHONE).matches;
+function subscribePhone(notify: () => void) {
+  if (typeof window.matchMedia !== 'function') return () => undefined;
+  const list = window.matchMedia(PHONE);
+  list.addEventListener('change', notify);
+  return () => list.removeEventListener('change', notify);
+}
 
 export interface ReefDayProps {
   /** Heading level of the headline: 1 where this is the page's main picture. */
@@ -46,7 +69,7 @@ export function ReefDay({ headingLevel = 2 }: ReefDayProps) {
   const Heading = `h${headingLevel}` as 'h1' | 'h2';
   const heading = (
     <Heading id="reef-day-heading" className="type-display text-display-m text-balance">
-      The crackle rises after dark.
+      The crackle thins by day.
     </Heading>
   );
   return (
@@ -73,6 +96,7 @@ function ReefDayLoaded({ manifest, heading }: { manifest: ReefDayManifest; headi
   // What the line points at, and what is loaded to play: dragging moves the first, settling moves the second.
   const [at, setAt] = useState(() => ({ row: Math.max(0, manifest.sites.findIndex((s) => s.site_id === FIRST_VIEW.site)), hour: FIRST_VIEW.hour }));
   const [open, setOpen] = useState(at);
+  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
   const [band, setBand] = useState<BandId | null>(null);
   const site = manifest.sites[open.row]!;
   const entry = site.hours[open.hour]!;
@@ -116,13 +140,13 @@ function ReefDayLoaded({ manifest, heading }: { manifest: ReefDayManifest; headi
       recordedAt: excerpt.recorded_at_recorder_clock,
       durationS: excerpt.duration_s,
       sampleRateHz: excerpt.sample_rate_hz,
+      clockNote: recorderClockNote(excerpt.timezone),
       fftSize: SPECTROGRAM_SPEC.fftSize,
     }),
     [excerpt, manifest.citation.dataset],
   );
 
-  const rise = useMemo(() => midnightOverNoon(manifest).map(Math.round), [manifest]);
-  const riseText = Math.min(...rise) === Math.max(...rise) ? `${rise[0]}` : `${Math.min(...rise)} to ${Math.max(...rise)}`;
+  const range = useMemo(() => crackleRange(manifest), [manifest]);
   const failed = clip.status === 'error';
   const noWebAudio = transport.status === 'unsupported';
   const reefName = REEF_NAMES[pointed.status] ?? pointed.status;
@@ -132,9 +156,9 @@ function ReefDayLoaded({ manifest, heading }: { manifest: ReefDayManifest; headi
     <div ref={observeRef} data-testid="reef-day-loaded" data-site={site.site_id} data-hour={open.hour} data-playing={sounding ? 'true' : 'false'}>
       <div className="grid gap-x-12 gap-y-4 px-(--gutter) pt-6 pb-4 lg:grid-cols-[auto_1fr] lg:items-end">
         {heading}
-        <p className="max-w-[60ch] text-body text-pretty text-on-band-muted lg:justify-self-end">
-          Four reefs in South Sulawesi, one minute recorded every hour of 8 September 2022. Brighter is stronger sound: at each
-          reef, the sound from 2 to 7 kHz was {riseText} dB stronger at midnight than at noon. Press any hour to hear it.
+        <p className="max-w-[60ch] text-small text-pretty text-on-band-muted sm:text-body lg:justify-self-end">
+          Four sites on one reef in South Sulawesi, one minute recorded at the top of each hour of 8 September 2022. Brighter is
+          stronger sound. {rangeSentence(range)} Press any hour to hear ten seconds of it.
         </p>
       </div>
       <ReefDayPicture
@@ -143,6 +167,7 @@ function ReefDayLoaded({ manifest, heading }: { manifest: ReefDayManifest; headi
         hour={at.hour}
         playing={sounding}
         second={entry.excerpt_offset_s + (at.row === open.row && at.hour === open.hour ? transport.positionS : 0)}
+        heard={{ from: entry.excerpt_offset_s, to: entry.excerpt_offset_s + entry.excerpt_s }}
         onMove={(row, hour) => {
           setAt({ row, hour });
         }}
@@ -151,19 +176,20 @@ function ReefDayLoaded({ manifest, heading }: { manifest: ReefDayManifest; headi
       />
       <div className="px-(--gutter) py-4">
         <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
-        <div className="flex items-baseline gap-x-4" data-testid="reef-day-readout">
+        <div className="flex items-center gap-x-5" data-testid="reef-day-readout">
           <p className="font-numeral tabular text-display-m leading-none" data-testid="reef-day-time">
             {hourLabel(at.hour)}
           </p>
-          <p className="text-body">
-            {reefName} <span className="font-data text-small text-on-band-muted">{pointed.site_id}</span>
+          <p className="text-body sm:min-w-[14rem]">
+            {reefName}
+            <span className="block font-data text-small text-on-band-muted">{pointed.site_id}</span>
           </p>
         </div>
         {noWebAudio ? (
           <NativeAudioFallback urlPath={excerpt.url_path} label={`Play ${site.site_id} at ${hourLabel(open.hour)}`} wells={wells} />
         ) : (
           <Transport
-            size="medium"
+            size={phone ? 'compact' : 'medium'}
             tone="band"
             status={failed ? 'error' : transport.status}
             position={transport.positionS}
@@ -209,19 +235,32 @@ function ReefDayLoaded({ manifest, heading }: { manifest: ReefDayManifest; headi
           )}
           <div className="flex flex-col gap-4">
             <SourceLine excerpt={excerpt} tone="ground" withChip />
-            <ReferenceLabelCluster excerpt={excerpt} />
+            <ReferenceLabelCluster excerpt={excerpt} compact />
           </div>
           <div className="flex flex-col gap-3 text-body text-muted" data-testid="reef-day-method">
             <p>
-              Each column of the day is the one minute recorded from the top of that hour. The other 59 minutes were not recorded.
-              Pitch runs up each strip from {manifest.axis.frequency.low_hz} Hz to {manifest.axis.frequency.high_hz / 1000} kHz on the
-              mel scale.
+              Each column of the day is the one minute recorded from the top of that hour. The other 59 were not recorded, and one day
+              is not every day. Pitch runs up each strip from {manifest.axis.frequency.low_hz} Hz to{' '}
+              {manifest.axis.frequency.high_hz / 1000} kHz on the mel scale; the opened recording above uses an even scale.
             </p>
             <p>
-              The recorders are not calibrated against each other: compare hours along a strip, not brightness between reefs. Hours
-              are the recorder&apos;s clock, UTC+{manifest.utc_offset_hours} in the file headers. Sunrise and sunset are calculated for
-              the site.
+              The recorders are not calibrated against each other: compare hours along a strip, not brightness between sites. This one
+              read {entry.recorder_temp_c.toFixed(1)} °C inside its case at {hourLabel(open.hour)}. Thin constant lines at 1 and 1.5 kHz,
+              clearest at ind_N1, are probably the recorder. Sunrise and sunset are calculated for the site.
             </p>
+            <details>
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-ink underline underline-offset-2">What the notes rest on</summary>
+              <ul className="mt-2 flex flex-col gap-2">
+                {manifest.notes.map((note) => (
+                  <li key={note.hour}>
+                    <span className="font-semibold text-ink">
+                      {hourLabel(note.hour)}, {note.text}.
+                    </span>{' '}
+                    {note.basis}
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
         </div>
       </div>

@@ -13,8 +13,6 @@ import { AnalysisResult } from '@/types';
 import {
   Upload,
   Sparkles,
-  BarChart3,
-  Zap,
   RefreshCw,
   MapPin,
   Play,
@@ -450,7 +448,7 @@ export default function EnhancedAnalyzePage() {
             </h2>
             <div className="space-y-4">
               <div className="flex items-start space-x-3">
-                <div className="w-8 h-8 text-ochre rounded-full flex items-center justify-center shrink-0 font-semibold" style={{ background: 'rgba(150, 169, 255, 0.15)' }}>
+                <div className="w-8 shrink-0 font-(family-name:--font-newsreader-roman) text-3xl leading-none">
                   1
                 </div>
                 <div>
@@ -462,7 +460,7 @@ export default function EnhancedAnalyzePage() {
               </div>
 
               <div className="flex items-start space-x-3">
-                <div className="w-8 h-8 text-ochre rounded-full flex items-center justify-center shrink-0 font-semibold" style={{ background: 'rgba(150, 169, 255, 0.15)' }}>
+                <div className="w-8 shrink-0 font-(family-name:--font-newsreader-roman) text-3xl leading-none">
                   2
                 </div>
                 <div>
@@ -474,7 +472,7 @@ export default function EnhancedAnalyzePage() {
               </div>
 
               <div className="flex items-start space-x-3">
-                <div className="w-8 h-8 text-ochre rounded-full flex items-center justify-center shrink-0 font-semibold" style={{ background: 'rgba(150, 169, 255, 0.15)' }}>
+                <div className="w-8 shrink-0 font-(family-name:--font-newsreader-roman) text-3xl leading-none">
                   3
                 </div>
                 <div>
@@ -486,7 +484,7 @@ export default function EnhancedAnalyzePage() {
               </div>
 
               <div className="flex items-start space-x-3">
-                <div className="w-8 h-8 text-ochre rounded-full flex items-center justify-center shrink-0 font-semibold" style={{ background: 'rgba(150, 169, 255, 0.15)' }}>
+                <div className="w-8 shrink-0 font-(family-name:--font-newsreader-roman) text-3xl leading-none">
                   4
                 </div>
                 <div>
@@ -498,7 +496,7 @@ export default function EnhancedAnalyzePage() {
               </div>
 
               <div className="flex items-start space-x-3">
-                <div className="w-8 h-8 text-ochre rounded-full flex items-center justify-center shrink-0 font-semibold" style={{ background: 'rgba(150, 169, 255, 0.15)' }}>
+                <div className="w-8 shrink-0 font-(family-name:--font-newsreader-roman) text-3xl leading-none">
                   5
                 </div>
                 <div>
@@ -512,22 +510,13 @@ export default function EnhancedAnalyzePage() {
           </div>
 
           {/* Quick Stats */}
-          <div className="bg-glass-bg border border-glass-border p-6 text-bone">
-            <h2 className="text-lg font-semibold mb-4">Quick Facts</h2>
-            <div className="space-y-3">
-              <div className="flex items-center space-x-3">
-                <BarChart3 className="w-5 h-5 opacity-80" />
-                <span className="text-sm">1280-dimensional embeddings</span>
-              </div>
-              <div className="flex items-center space-x-3">
-                <Zap className="w-5 h-5 opacity-80" />
-                <span className="text-sm">Asynchronous analysis</span>
-              </div>
-              <div className="flex items-center space-x-3">
-                <Sparkles className="w-5 h-5 opacity-80" />
-                <span className="text-sm">SurfPerch AI model</span>
-              </div>
-            </div>
+          <div className="glass-panel py-6">
+            <h2 className="mb-4 text-lg font-semibold">Quick Facts</h2>
+            <ul className="space-y-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
+              <li>1280-dimensional embeddings</li>
+              <li>Asynchronous analysis</li>
+              <li>SurfPerch AI model</li>
+            </ul>
           </div>
 
           {/* Supported Formats */}

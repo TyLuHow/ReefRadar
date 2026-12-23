@@ -98,7 +98,7 @@ export function SiteFilters({ sites, onFilteredSitesChange, className = '' }: Si
           <Filter className="w-5 h-5 text-ochre" />
           <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>Filters</span>
           {hasActiveFilters && (
-            <span className="bg-ochre text-abyss text-xs px-2 py-0.5 rounded-full">
+            <span className="bg-ochre text-abyss text-xs px-2 py-0.5">
               {selectedStatuses.size + selectedCountries.size + (searchQuery ? 1 : 0)}
             </span>
           )}
@@ -157,9 +157,9 @@ export function SiteFilters({ sites, onFilteredSitesChange, className = '' }: Si
                     key={status}
                     onClick={() => toggleStatus(status)}
                     className={cn(
-                      'px-3 py-1.5 rounded-full text-sm font-medium transition-all',
+                      'px-3 py-1.5 text-sm font-medium transition-all',
                       isSelected
-                        ? 'text-white shadow-xs'
+                        ? 'text-abyss'
                         : 'hover:bg-white/10'
                     )}
                     style={
@@ -189,7 +189,7 @@ export function SiteFilters({ sites, onFilteredSitesChange, className = '' }: Si
                     key={country}
                     onClick={() => toggleCountry(country)}
                     className={cn(
-                      'px-3 py-1.5 rounded-full text-sm font-medium transition-all flex items-center space-x-1',
+                      'px-3 py-1.5 text-sm font-medium transition-all flex items-center space-x-1',
                       isSelected
                         ? 'bg-ochre text-abyss shadow-xs'
                         : 'hover:bg-white/10'
@@ -204,7 +204,7 @@ export function SiteFilters({ sites, onFilteredSitesChange, className = '' }: Si
                     <span
                       className={cn(
                         'text-xs',
-                        isSelected ? 'text-white/80' : ''
+                        isSelected ? 'text-abyss' : ''
                       )}
                       style={!isSelected ? { color: 'var(--text-dim)' } : undefined}
                     >

@@ -13,7 +13,7 @@ interface GlassButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantStyles = {
   primary: 'glass-button text-bone',
-  ghost: 'bg-transparent text-bone border border-transparent hover:bg-(--glass-bg) rounded-full transition-all duration-200',
+  ghost: 'bg-transparent text-bone border border-transparent hover:bg-(--glass-bg) transition-all duration-200',
   danger: 'glass-button text-warm-amber border-warm-amber/30 hover:border-warm-amber/50',
 };
 
@@ -25,7 +25,7 @@ export function GlassButton({
   ...props
 }: GlassButtonProps) {
   const classes = cn(
-    'inline-flex items-center justify-center px-6 py-2.5 font-medium text-sm rounded-full transition-all duration-200',
+    'inline-flex items-center justify-center px-6 py-2.5 font-medium text-sm transition-all duration-200',
     variantStyles[variant],
     className
   );

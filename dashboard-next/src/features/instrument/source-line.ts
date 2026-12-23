@@ -27,7 +27,14 @@ export function formatRecorderTime(raw: string): string {
   return `${date} ${time.slice(0, 5)}`;
 }
 
+/** What is known of the recorder clock's zone: stated when the file's own header gives it, otherwise unverified. */
+export function recorderClockNote(timezone: string | undefined): string {
+  return timezone !== undefined && /^UTC[+-]\d+ per file header$/.test(timezone) ? timezone : 'timezone unverified';
+}
+
 export interface SourceLineFacts {
+  /** "timezone unverified", or "UTC+8 per file header". */
+  clockNote?: string;
   siteId: string;
   /** The dataset's own name ("MARRS"), or its citation id when the record names none. */
   dataset: string;
@@ -54,6 +61,7 @@ export function sourceLineFactsFrom(excerpt: AudioExcerpt, citation: CitationRec
     dataset: present(citation.short_name) ? citation.short_name : citation.id,
     datasetHref: safeHttpsUrl(citation.url),
     recorded: formatRecorderTime(excerpt.recorded_at_recorder_clock),
+    clockNote: recorderClockNote(excerpt.timezone),
     doi: doi ?? NOT_RECORDED,
     doiHref: doi === undefined ? undefined : safeHttpsUrl(doiUrl(doi)),
     licence: licence ?? NOT_RECORDED,
@@ -71,7 +79,7 @@ export function sourceLineTextFrom(facts: SourceLineFacts): string {
   return [
     facts.siteId,
     facts.dataset,
-    `recorded ${facts.recorded} on the recorder clock (timezone unverified)`,
+    `recorded ${facts.recorded} on the recorder clock (${facts.clockNote ?? 'timezone unverified'})`,
     `DOI ${facts.doi}`,
     facts.licence,
   ].join(' · ');

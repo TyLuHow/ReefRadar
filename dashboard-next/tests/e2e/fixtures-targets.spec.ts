@@ -197,7 +197,14 @@ const INLINE_FOOTER_LINKS = ['CC BY 4.0', 'doi.org/10.5522/04/29958062'];
  * (place-selected and cluster; the sound lens hides the basemap and its attribution) and the sound lens's "Methods and
  * limits". The Bench, which carries the dataset footer, is not drawn below 1024 px.
  */
-const INLINE_WORKSPACE_LINKS = ['Methods and limits', 'OpenStreetMap', 'OpenStreetMap'];
+const INLINE_WORKSPACE_LINKS = [
+  'Methods and limits',
+  'OpenStreetMap',
+  'OpenStreetMap',
+  // The two citations inside the sentence "Bands from A and B." and the region notes' sources, in every Bench (07-10).
+  ...Array<string>(12).fill('Lamont et al. 2021, Journal of'),
+  ...Array<string>(12).fill('Williams et al. 2022, Ecologic'),
+];
 // tests/e2e -> tests -> dashboard-next -> repo root
 const CONTRACT_SITE_COUNT = (
   JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', '..', 'contracts', 'bucket', 'v1', 'sites.json'), 'utf8')) as { sites: unknown[] }

@@ -64,7 +64,7 @@ export function SourceLine({ excerpt, tone = 'ground', withChip = false, classNa
         {' · '}
         {facts.dataset}
         {' · '}
-        recorded {facts.recorded} on the recorder clock (timezone unverified)
+        recorded {facts.recorded} on the recorder clock ({facts.clockNote ?? 'timezone unverified'})
         {' · '}
         DOI <Fact href={facts.doiHref}>{facts.doi}</Fact>
         {' · '}

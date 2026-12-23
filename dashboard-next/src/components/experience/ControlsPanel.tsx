@@ -113,7 +113,7 @@ export function ControlsPanel({
                   key={id}
                   onClick={() => audioPlayback.toggleBand(id)}
                   className={cn(
-                    'px-3 py-1.5 rounded-full text-xs border transition-all',
+                    'px-3 py-1.5 text-xs border transition-all',
                     active
                       ? 'border-current bg-white/5'
                       : 'border-white/10 opacity-40',

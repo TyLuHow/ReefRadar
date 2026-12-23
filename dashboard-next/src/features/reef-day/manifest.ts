@@ -22,6 +22,10 @@ export interface ReefDayHour {
   excerpt_s: number;
   excerpt_rms_dbfs: number;
   band_mean_db: { low: number; high: number };
+  band_median_db: { low: number; high: number };
+  gain_setting: string;
+  /** The recorder's own thermometer, inside its case. Not the water. */
+  recorder_temp_c: number;
 }
 
 export interface ReefDaySite {
@@ -48,6 +52,8 @@ export interface ReefDayManifest {
     time: { hours: number; columns_per_hour: number; each_hour: string };
     level: { db_min: number; db_max: number; steps: number; unit: string; fft: number; hop: number; window: string };
   };
+  /** Notes on the record: what is seen in an hour, and what that rests on. */
+  notes: { hour: number; text: string; basis: string }[];
   bands: Record<'low' | 'high', { low_hz: number; high_hz: number }>;
   sites: ReefDaySite[];
 }
@@ -93,7 +99,7 @@ export function hourAsExcerpt(manifest: ReefDayManifest, site: ReefDaySite, hour
     source_zip: `${site.site_id}.zip`,
     recorded_at_recorder_clock: hour.recorded_at,
     time_of_day_recorder_clock: time,
-    timezone: `UTC+${manifest.utc_offset_hours} (WAV header)`,
+    timezone: `UTC+${manifest.utc_offset_hours} per file header`,
     offset_s: hour.excerpt_offset_s,
     duration_s: hour.excerpt_s,
     gain_db: 0,

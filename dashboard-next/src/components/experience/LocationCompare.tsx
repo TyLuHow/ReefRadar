@@ -111,7 +111,7 @@ export function LocationCompare({ onGoLanding, onGoDemo }: LocationCompareProps)
                   <button
                     key={loc.id}
                     onClick={() => audio.setSelectedLocation(loc.id)}
-                    className={`relative px-3 py-1.5 rounded-full text-xs border transition-all ${
+                    className={`relative px-3 py-1.5 text-xs border transition-all ${
                       isSelected
                         ? 'ring-2 ring-ochre border-ochre text-ochre bg-ochre/10'
                         : 'border-white/10 text-bone/50 hover:border-white/20 hover:text-bone/70'

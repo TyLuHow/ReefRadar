@@ -29,6 +29,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import struct
 import sys
 import wave
@@ -57,6 +58,17 @@ ROWS = 192
 F_LOW, F_HIGH = 50.0, 8000.0
 EXCERPT_OFFSET_S, EXCERPT_S = 25.0, 10.0
 BANDS = {"low": (50.0, 800.0), "high": (2000.0, 7000.0)}
+# Notes on the record, each with what it rests on. Interpretations say "probably"; no species is named.
+NOTES = [
+    {"hour": 0, "text": "steady tones, probably an engine",
+     "basis": "Steady lines below 800 Hz in the 00:00 minute only, one near 485 Hz at both ind_N1 and ind_R1, 1 km apart; absent at 23:00 and 01:00."},
+    {"hour": 6, "text": "crackle at its strongest",
+     "basis": "The highest median level from 2 to 7 kHz of the 24 minutes, at all four sites."},
+    {"hour": 11, "text": "probably boats",
+     "basis": "Gliding harmonics and swelling passes below about 250 Hz; ind_R1 and ind_H1, 70 m apart, both show it at 11:00."},
+    {"hour": 14, "text": "crackle at its thinnest",
+     "basis": "The lowest median level from 2 to 7 kHz of the 24 minutes, at all four sites."},
+]
 CITATION = {
     "dataset": "MARRS",
     "title": "Coral Reef Soundscapes from a Global Restoration Programme",
@@ -120,6 +132,22 @@ def band_mean_db(power: np.ndarray, rate: int, lo: float, hi: float) -> float:
     freqs = np.arange(power.shape[1]) * rate / FFT
     sel = (freqs >= lo) & (freqs < hi)
     return round(10 * math.log10(max(float(power[:, sel].mean()), 1e-20)), 2)
+
+
+def band_median_db(power: np.ndarray, rate: int, lo: float, hi: float) -> float:
+    """The median frame's level in [lo, hi): what the band is usually doing, not carried by a few loud snaps."""
+    freqs = np.arange(power.shape[1]) * rate / FFT
+    sel = (freqs >= lo) & (freqs < hi)
+    return round(10 * math.log10(max(float(np.median(power[:, sel].mean(axis=1))), 1e-20)), 2)
+
+
+def header_facts(raw: bytes) -> dict:
+    """What the AudioMoth wrote into the file: its clock's offset, gain and its own temperature (inside the case)."""
+    m = re.search(rb"Recorded at (\d\d:\d\d:\d\d) (\d\d)/(\d\d)/(\d{4}) \((UTC[+-]\d+)\).*? at (\w+) gain .*?temperature was (-?[\d.]+)C", raw[:1024])
+    if not m:
+        raise ValueError("no AudioMoth comment in the header")
+    clock, dd, mm, yyyy, zone, gain, temp = (g.decode() for g in m.groups())
+    return {"recorded_at": f"{yyyy}-{mm}-{dd}T{clock}", "zone": zone, "gain": gain, "recorder_temp_c": float(temp)}
 
 
 def rms_dbfs(samples: np.ndarray) -> float:
@@ -192,6 +220,9 @@ def build() -> dict[str, bytes]:
             path = SRC_DIR / name
             samples, rate, raw = read_wav(path)
             power = power_spectrogram(samples)
+            header = header_facts(path.read_bytes())
+            if header["recorded_at"] != f"{DAY}T{h:02d}:00:00" or header["zone"] != f"UTC+{UTC_OFFSET_H}":
+                raise ValueError(f"{name}: the header says {header}")
             tiles.append(hour_tile(power, rate))
             start = int(EXCERPT_OFFSET_S * rate)
             excerpt = samples[start:start + int(EXCERPT_S * rate)]
@@ -210,6 +241,9 @@ def build() -> dict[str, bytes]:
                 "excerpt_s": EXCERPT_S,
                 "excerpt_rms_dbfs": rms_dbfs(excerpt),
                 "band_mean_db": {k: band_mean_db(power, rate, lo, hi) for k, (lo, hi) in BANDS.items()},
+                "band_median_db": {k: band_median_db(power, rate, lo, hi) for k, (lo, hi) in BANDS.items()},
+                "gain_setting": header["gain"],
+                "recorder_temp_c": header["recorder_temp_c"],
             })
         image = np.concatenate(tiles, axis=1)
         png = png_gray(image)
@@ -243,6 +277,7 @@ def build() -> dict[str, bytes]:
             "time": {"hours": 24, "columns_per_hour": HOUR_COLS, "each_hour": "the one minute recorded from HH:00:00, power-averaged into equal slices"},
             "level": {"db_min": DB_MIN, "db_max": DB_MAX, "steps": 255, "unit": "dB re full scale of the file, uncalibrated", "fft": FFT, "hop": HOP, "window": "hann (periodic)"},
         },
+        "notes": NOTES,
         "bands": {k: {"low_hz": lo, "high_hz": hi} for k, (lo, hi) in BANDS.items()},
         "sites": manifest_sites,
     }

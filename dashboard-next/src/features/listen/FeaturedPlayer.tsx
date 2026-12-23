@@ -129,7 +129,7 @@ function Notice({ text }: { text: string | null }) {
 function FeaturedEmpty({ notice }: { notice: string | null }) {
   return (
     <section aria-label="Featured recording" id="featured" data-testid="featured-player" data-playing-band="all">
-      <BandSection as="div" eyebrow={LISTEN_EYEBROW} headline={LISTEN_HEADLINE} headingLevel={1} className="pt-8 pb-8">
+      <BandSection as="div" insetHeading eyebrow={LISTEN_EYEBROW} headline={LISTEN_HEADLINE} headingLevel={1} className="pt-8 pb-8">
         <Notice text={notice} />
         <div className="mt-6 px-(--gutter)">
           <div className="bg-ground p-3 text-ink">
@@ -201,6 +201,7 @@ function FeaturedClip({
     <section aria-label="Featured recording" id="featured" data-testid="featured-player" data-playing-band={playingBand}>
       <BandSection
         as="div"
+        insetHeading
         eyebrow={LISTEN_EYEBROW}
         headline={LISTEN_HEADLINE}
         headingLevel={1}

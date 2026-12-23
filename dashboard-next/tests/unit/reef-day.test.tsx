@@ -15,12 +15,14 @@ import {
   hourWidth,
   hourX,
   isReefDayManifest,
-  midnightOverNoon,
+  crackleRange,
+  daylightHours,
   minuteX,
   rowAt,
   rowY,
   type ReefDayManifest,
 } from '@/features/reef-day';
+import { rangeSentence } from '@/features/reef-day/ReefDay';
 
 const PUBLIC = path.resolve(__dirname, '../../public');
 const manifest = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'reef-day/20220908/manifest.json'), 'utf8')) as ReefDayManifest;
@@ -49,9 +51,15 @@ describe('the reef-day record', () => {
     expect(isReefDayManifest({ ...manifest, sites: [{ ...manifest.sites[0], hours: manifest.sites[0].hours.slice(1) }] })).toBe(false);
   });
 
-  it('backs the headline: at every reef the high band is stronger at midnight than at noon, by 6 to 9 dB', () => {
-    const rise = midnightOverNoon(manifest);
-    expect(rise.map(Math.round)).toEqual([7, 8, 9, 6]);
+  it('backs the headline and the intro: at every site the high band peaks at 06:00 and bottoms out at 14:00', () => {
+    const range = crackleRange(manifest);
+    expect(range.map((r) => [r.strongest, r.weakest])).toEqual(Array(4).fill([6, 14]));
+    expect(rangeSentence(range)).toBe('At every site the sound from 2 to 7 kHz was strongest in the 06:00 minute and weakest at 14:00, by 8 to 14 dB.');
+    expect(rangeSentence([{ ...range[0], strongest: 5 }, ...range.slice(1)])).not.toContain('every site');
+  });
+
+  it('puts the 18:00 minute in daylight: it ends before the 18:02 sunset', () => {
+    expect(daylightHours(manifest.sun)).toEqual([6, 18]);
   });
 
   it('gives an hour the source facts of its own file', () => {
@@ -66,7 +74,7 @@ describe('the layout', () => {
 
   it('fills the width with 24 equal columns and fits the four strips', () => {
     expect(hourX(layout, 23) + hourWidth(layout)).toBeCloseTo(1440);
-    expect(rowY(layout, 3) + layout.rowHeight).toBe(dayHeight(layout));
+    expect(rowY(layout, 3) + layout.rowHeight + layout.notes).toBe(dayHeight(layout));
   });
 
   it.each([320, 390, 768, 1440, 2560])('finds the same hour and reef again from the middle of each cell at %i px', (width) => {
@@ -89,7 +97,7 @@ describe('the layout', () => {
     expect(frequencyY(layout, 1, 8000, 50, 8000)).toBeCloseTo(rowY(layout, 1));
     expect(frequencyY(layout, 1, 50, 50, 8000)).toBeCloseTo(rowY(layout, 1) + layout.rowHeight);
     // mel(1000) = 1000: a published anchor of the scale.
-    expect(frequencyY(layout, 0, 1000, 50, 8000)).toBeCloseTo(layout.ruler + ((2840.02 - 999.99) / (2840.02 - 77.75)) * layout.rowHeight, 1);
+    expect(frequencyY(layout, 0, 1000, 50, 8000)).toBeCloseTo(rowY(layout, 0) + ((2840.02 - 999.99) / (2840.02 - 77.75)) * layout.rowHeight, 1);
     expect(hourLabel(5)).toBe('05:00');
   });
 });
@@ -106,14 +114,14 @@ describe('the picture as a control', () => {
     const onMove = vi.fn();
     const onSettle = vi.fn();
     const onActivate = vi.fn();
-    render(<ReefDayPicture manifest={manifest} row={row} hour={hour} playing={false} second={25} onMove={onMove} onSettle={onSettle} onActivate={onActivate} />);
+    render(<ReefDayPicture manifest={manifest} row={row} hour={hour} playing={false} second={25} heard={{ from: 25, to: 35 }} onMove={onMove} onSettle={onSettle} onActivate={onActivate} />);
     return { slider: screen.getByRole('slider'), onMove, onSettle, onActivate };
   }
 
   it('says the hour and the reef in words', () => {
     const { slider } = setup();
     expect(slider).toHaveAttribute('aria-valuenow', '19');
-    expect(slider).toHaveAttribute('aria-valuetext', '19:00, Healthy reef, ind_H1');
+    expect(slider).toHaveAttribute('aria-valuetext', '19:00, Healthy site, ind_H1');
   });
 
   it('moves by keyboard, stops at the ends, and Enter plays', () => {

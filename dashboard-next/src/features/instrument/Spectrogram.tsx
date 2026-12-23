@@ -69,6 +69,8 @@ export interface SpectrogramCaption {
   dataset: string;
   /** Recorder-clock time as `YYYY-MM-DDTHH:MM:SS` (timezone unverified). */
   recordedAt: string;
+  /** What is known of that clock's zone; default "timezone unverified". */
+  clockNote?: string;
   durationS: number;
   sampleRateHz: number;
   fftSize: number;
@@ -207,7 +209,7 @@ export function spectrogramCaption(
   const fftSize = matrix ? matrix.fftSize : caption.fftSize;
   const range = `${formatDb(SPECTROGRAM_SPEC.dbMin)} to ${formatDb(SPECTROGRAM_SPEC.dbMax)} dB`;
   const text =
-    `${caption.siteId}, ${caption.dataset}, recorded ${date} ${time.slice(0, 5)} on the recorder clock (timezone unverified). ` +
+    `${caption.siteId}, ${caption.dataset}, recorded ${date} ${time.slice(0, 5)} on the recorder clock (${caption.clockNote ?? 'timezone unverified'}). ` +
     `${formatDuration(duration)} s, 0 to ${formatKhz(sampleRate / 2)} kHz, ${fftSize}-point windows, ` +
     `level in dB re full scale, uncalibrated, shared range ${range}.`;
   const full = variant === 'hero' ? `${text} Brighter is louder. Levels are relative, not calibrated sound pressure.` : text;

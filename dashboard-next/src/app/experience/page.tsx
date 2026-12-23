@@ -644,7 +644,7 @@ function SamplePlaybackState({
             {/* Reference label badge + country */}
             <div className="flex items-center justify-between gap-2">
               <span
-                className="text-xs font-medium px-2.5 py-1 rounded-full border bg-transparent"
+                className="text-xs font-medium px-2.5 py-1 border bg-transparent"
                 style={{ color: badgeColor, borderColor: `color-mix(in srgb, ${badgeColor} 50%, transparent)` }}
                 title="A reference label assigned by the dataset, not a model output"
               >

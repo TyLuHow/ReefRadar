@@ -29,7 +29,15 @@ function osmRasterStyle(attribution: string): StyleSpecification {
         attribution,
       },
     },
-    layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
+    // Muted so the markers carry the colour and the map sits on the dark page.
+    layers: [
+      {
+        id: 'osm',
+        type: 'raster',
+        source: 'osm',
+        paint: { 'raster-saturation': -0.75, 'raster-brightness-max': 0.42, 'raster-contrast': 0.25 },
+      },
+    ],
   };
 }
 

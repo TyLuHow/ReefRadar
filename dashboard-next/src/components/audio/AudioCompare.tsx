@@ -8,8 +8,7 @@ import {
 } from 'react';
 import Link from 'next/link';
 import { Play, Pause, Volume2, Info, AlertTriangle, Loader2 } from 'lucide-react';
-import { SpectrogramCanvas } from './SpectrogramCanvas';
-import { FrequencyBandLabels } from './FrequencyBandLabels';
+import { ClipPicture } from '@/features/reef-day';
 import { ABCrossfader } from './ABCrossfader';
 import { cn } from '@/lib/utils';
 import { demoPair, excerptCaption, attributionLine, type AudioExcerpt } from '@/lib/audio-manifest';
@@ -42,7 +41,7 @@ export function AudioCompare({ compact = false, className }: AudioCompareProps) 
   const [isPlaying, setIsPlaying] = useState(false);
   const [crossfade, setCrossfade] = useState(0); // 0 = healthy, 1 = degraded
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(15);
+  const [duration, setDuration] = useState(pair.a.duration_s);
   const [webAudioSupported, setWebAudioSupported] = useState(true);
 
   // --- Refs ----------------------------------------------------------------
@@ -51,8 +50,6 @@ export function AudioCompare({ compact = false, className }: AudioCompareProps) 
   const degradedSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const healthyGainRef = useRef<GainNode | null>(null);
   const degradedGainRef = useRef<GainNode | null>(null);
-  const healthyAnalyserRef = useRef<AnalyserNode | null>(null);
-  const degradedAnalyserRef = useRef<AnalyserNode | null>(null);
   const healthyBufferRef = useRef<AudioBuffer | null>(null);
   const degradedBufferRef = useRef<AudioBuffer | null>(null);
   const startTimeRef = useRef<number>(0);
@@ -115,27 +112,8 @@ export function AudioCompare({ compact = false, className }: AudioCompareProps) 
       healthyGainRef.current = healthyGain;
       degradedGainRef.current = degradedGain;
 
-      // Create analyser nodes
-      const healthyAnalyser = ctx.createAnalyser();
-      healthyAnalyser.fftSize = 2048;
-      healthyAnalyser.minDecibels = -90;
-      healthyAnalyser.maxDecibels = -10;
-      healthyAnalyser.smoothingTimeConstant = 0.8;
-
-      const degradedAnalyser = ctx.createAnalyser();
-      degradedAnalyser.fftSize = 2048;
-      degradedAnalyser.minDecibels = -90;
-      degradedAnalyser.maxDecibels = -10;
-      degradedAnalyser.smoothingTimeConstant = 0.8;
-
-      healthyAnalyserRef.current = healthyAnalyser;
-      degradedAnalyserRef.current = degradedAnalyser;
-
-      // Routing: source -> gain -> analyser -> destination
-      healthyGain.connect(healthyAnalyser);
-      healthyAnalyser.connect(ctx.destination);
-      degradedGain.connect(degradedAnalyser);
-      degradedAnalyser.connect(ctx.destination);
+      healthyGain.connect(ctx.destination);
+      degradedGain.connect(ctx.destination);
 
       setLoadState('ready');
     } catch {
@@ -282,20 +260,17 @@ export function AudioCompare({ compact = false, className }: AudioCompareProps) 
     );
   }
 
-  const spectrogramHeight = compact ? 120 : 200;
-  const sampleRate = audioCtxRef.current?.sampleRate ?? 44100;
-
   const progressPct = duration > 0 ? (currentTime / duration) * 100 : 0;
 
   return (
     <div className={cn('rounded-xl overflow-hidden', className)}>
       {/* Header banner */}
-      <div className="flex items-center gap-2 px-4 py-2 text-xs" style={{ background: '#161a22', color: '#b9becb' }}>
+      <div className="flex items-center gap-2 pb-3 text-sm" style={{ color: '#b9becb' }}>
         <Info className="w-3.5 h-3.5 text-ochre shrink-0" />
         <span>{attributionLine()}</span>
       </div>
 
-      <div style={{ background: '#05070a' }} className="p-4 space-y-4">
+      <div className="space-y-6 border-t border-(--glass-border-bright) py-6">
         {/* Play controls + Crossfader */}
         <div className="flex items-center gap-4">
           <button
@@ -349,48 +324,23 @@ export function AudioCompare({ compact = false, className }: AudioCompareProps) 
           <span>{formatTime(duration)}</span>
         </div>
 
-        {/* Spectrograms */}
-        <div className={cn(compact ? 'space-y-3' : 'grid grid-cols-2 gap-4')}>
-          {/* Healthy spectrogram */}
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="w-2 h-2 rounded-full" style={{ background: '#95daf7' }} />
-              <span className="text-xs font-semibold" style={{ color: '#95daf7' }}>
-                {spectrogramHeading(pair.a)}
-              </span>
+        {/* Spectrograms: each whole clip on the project's one colour scale, with the shared playhead. */}
+        <div className="space-y-6">
+          {([[pair.a, '#95daf7'], [pair.b, '#d77540']] as const).map(([excerpt, color], index) => (
+            <div key={excerpt.excerpt_id}>
+              <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-bone">
+                <span className="h-3 w-3" style={{ background: color }} />
+                {spectrogramHeading(excerpt)}
+              </p>
+              <div style={{ opacity: 0.45 + 0.55 * (index === 0 ? 1 - crossfade : crossfade) }}>
+                <ClipPicture clipId={excerpt.excerpt_id} progress={duration > 0 ? currentTime / duration : 0} />
+              </div>
             </div>
-            <div className="relative">
-              <SpectrogramCanvas
-                analyser={isPlaying ? healthyAnalyserRef.current : null}
-                height={spectrogramHeight}
-                colorPalette="ocean"
-                showFrequencyLabels={!compact}
-              />
-              {!compact && (
-                <div className="absolute inset-0" style={{ left: 50 }}>
-                  <FrequencyBandLabels height={spectrogramHeight} sampleRate={sampleRate} />
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Degraded spectrogram */}
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="w-2 h-2 rounded-full" style={{ background: '#d77540' }} />
-              <span className="text-xs font-semibold" style={{ color: '#d77540' }}>
-                {spectrogramHeading(pair.b)}
-              </span>
-            </div>
-            <div className="relative">
-              <SpectrogramCanvas
-                analyser={isPlaying ? degradedAnalyserRef.current : null}
-                height={spectrogramHeight}
-                colorPalette="thermal"
-                showFrequencyLabels={!compact}
-              />
-            </div>
-          </div>
+          ))}
+          <p className="text-sm" style={{ color: '#b9becb' }}>
+            Pitch runs up from 50 Hz to 8 kHz; brighter is stronger sound, on one fixed scale. The recording you hear less of is
+            dimmed.
+          </p>
         </div>
 
         {/* Compact CTA */}

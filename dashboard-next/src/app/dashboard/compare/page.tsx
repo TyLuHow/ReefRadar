@@ -23,7 +23,7 @@ export default function ComparePage() {
           <p className="text-lg max-w-2xl" style={{ color: '#b9becb' }}>
             Two real coral reef recordings from the MARRS dataset, same
             location, same recorder-clock time of day. Use the crossfader to
-            blend between them while watching their spectrograms in real time.
+            blend between them while the playhead crosses both spectrograms.
           </p>
         </div>
 

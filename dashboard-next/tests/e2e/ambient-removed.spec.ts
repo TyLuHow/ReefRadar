@@ -9,9 +9,10 @@ test.afterEach(({ page }) => {
  * DS-07 browser proof: static pages carry no ambient canvas.
  *
  * The background particle layer and the decorative spectrogram were canvas
- * elements; with them removed, these pages render no canvas at all.
+ * elements; with them removed, these pages render no canvas at all. The home page's canvases are its
+ * data pictures (docs/level-up.md): the reef's day and one picture per gallery clip, and nothing else.
  */
-const STATIC_PAGES = ['/', '/about/', '/dashboard/', '/experience/'];
+const STATIC_PAGES = ['/about/', '/dashboard/', '/experience/'];
 
 test.describe('no ambient canvas', () => {
   for (const pagePath of STATIC_PAGES) {
@@ -28,6 +29,16 @@ test.describe('no ambient canvas', () => {
       expect(pageErrors, `uncaught page errors on ${pagePath}`).toEqual([]);
     });
   }
+});
+
+test('/ draws only its data pictures', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/', { waitUntil: 'load' });
+  await expect(page.getByTestId('reef-day-picture')).toHaveAttribute('data-ready', 'true');
+  const strays = await page.evaluate(
+    () => [...document.querySelectorAll('canvas')].filter((c) => !c.closest('[data-testid="reef-day-picture"], [data-testid="reef-day-open-hour"], [data-testid="clip-picture"]')).length,
+  );
+  expect(strays).toBe(0);
 });
 
 test.describe('static crossfader slider', () => {

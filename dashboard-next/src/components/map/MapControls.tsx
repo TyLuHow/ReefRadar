@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
 import { STATUS_COLORS, type ReefStatus } from '@/types';
 import { REGIONS, type RegionBounds } from '@/lib/regions';
@@ -36,6 +36,13 @@ export function MapControls({
   className,
 }: MapControlsProps) {
   const [collapsed, setCollapsed] = useState(false);
+  // On a phone the open panel would cover most of the map, so it starts closed there.
+  useEffect(() => {
+    if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 639px)').matches) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCollapsed(true);
+    }
+  }, []);
 
   const hasFilters =
     selectedCountries.length < COUNTRIES.length ||
